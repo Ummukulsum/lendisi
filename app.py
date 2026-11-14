@@ -1,0 +1,189 @@
+# ============================================================
+# app.py — Lendisi (CreditLens) entry point + router
+#
+# The ONLY file Streamlit runs directly.
+# All screens are imported from ui/ and rendered based on
+# st.session_state.screen. This is the session-state routing
+# pattern — Streamlit reruns the full script on every
+# interaction, so we use session_state as memory.
+# ============================================================
+
+import os
+
+import streamlit as st
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FAVICON_PATH = os.path.join(BASE_DIR, "assets", "lendisi_favicon.png")
+MODEL_PATH = os.path.join(BASE_DIR, "model", "xgb_model.pkl")
+
+APP_NAME = "Lendisi"
+
+st.set_page_config(
+    page_title=APP_NAME,
+    # Fall back to an emoji so a missing asset never crashes the app.
+    page_icon=FAVICON_PATH if os.path.exists(FAVICON_PATH) else "💳",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+# ============================================================
+# INITIALISE SESSION STATE
+# Every key used anywhere in the app must be initialised here.
+# Calling init_state() on every rerun is safe — it only sets
+# keys that don't already exist.
+# ============================================================
+# Keys that belong to ONE application. They are cleared when the
+# user starts a new application or switches role, so a previous
+# applicant's SHAP values, counterfactuals or chat never leak into
+# the next one.
+APPLICATION_DEFAULTS = {
+    "form_data":        {},
+    "prediction":       None,
+    "approval_prob":    None,
+    "shap_values":      [],
+    "shap_summary":     "",
+    "shap_base_value":  None,   # SHAP expected value (probability space)
+    "shap_points":      None,   # SHAP values in approval probability
+    "counterfactuals":  [],
+    "chat_history":     [],
+    "decision":         {},     # all three checks, for the AI advisor (CG2)
+    "pii_notice_shown": False,  # IG5 notice shown once per chat
+    "approved":         None,
+    "repay_prob":       None,   # repayment model P(repay)
+    "repay_ok":         True,   # repayment model decision
+    "recourse_needed":  True,
+    "loan_type":        "personal",
+}
+
+# Keys that live for the whole browser session.
+SESSION_DEFAULTS = {
+    "screen":           "role_select",
+    "role":             None,
+    "fairness_metrics": {},
+    "fairness_alerts":  [],
+    "fairness_log":     [],
+    "analyst_tab":      "performance",
+    "analyst_ok":       False,  # passed the analyst passcode this session
+    "demo_mode":        not os.path.exists(MODEL_PATH),
+}
+
+
+def init_state():
+    for defaults in (SESSION_DEFAULTS, APPLICATION_DEFAULTS):
+        for k, v in defaults.items():
+            if k not in st.session_state:
+                # Copy mutable defaults so reruns never share one list/dict.
+                st.session_state[k] = v.copy() if isinstance(v, (list, dict)) else v
+
+
+def reset_application():
+    for k, v in APPLICATION_DEFAULTS.items():
+        st.session_state[k] = v.copy() if isinstance(v, (list, dict)) else v
+
+
+init_state()
+
+# ============================================================
+# GLOBAL STYLES
+# Fonts, colours and component styles live in ui/theme.py.
+# Pair with .streamlit/config.toml (base = "light"); night mode is CSS.
+# ============================================================
+from ui.theme import inject as inject_theme
+# Day/night: kept in session state; ?theme=night in the address bar
+# restores night mode after a page refresh.
+if "night" not in st.session_state:
+    st.session_state.night = st.query_params.get("theme") == "night"
+inject_theme(st.session_state.night)
+
+# ============================================================
+# NAVIGATION HELPERS
+# ============================================================
+def go_to(screen: str):
+    st.session_state.screen = screen
+    st.rerun()
+
+
+def start_over():
+    reset_application()
+    st.session_state.role = None
+    st.session_state.analyst_ok = False   # analyst must re-enter the passcode
+    go_to("role_select")
+
+
+# ============================================================
+# NAV BAR
+# ============================================================
+on_result = st.session_state.screen == "result" and st.session_state.prediction is not None
+hdr_left, hdr_right = st.columns([5, 6], vertical_alignment="center")
+with hdr_left:
+    fd = st.session_state.form_data
+    if fd and st.session_state.screen in ("result", "recourse", "chat"):
+        line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
+                f"income RM {fd['income']:,}/mo")
+    else:
+        line = "Explainable AI credit scoring"
+        if st.session_state.role:
+            line += f" · {st.session_state.role.capitalize()} mode"
+    from ui.theme import logo_html
+    st.markdown(f'<div class="ln-header">{logo_html("white" if st.session_state.night else "header", 40)}'
+                f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
+with hdr_right:
+    links = []
+    if on_result:
+        links += [("Edit application", lambda: go_to("form")), ("Ask the advisor", lambda: go_to("chat"))]
+    if st.session_state.role:
+        links.append(("Start over", start_over))
+    from ui.theme import theme_toggle
+    cols = st.columns([1.15] * len(links) + [1], gap="small")
+    for col, (label, action) in zip(cols, links):
+        with col:
+            if st.button(label, key=f"nav_{label}", type="tertiary"):
+                action()
+    with cols[-1]:
+        theme_toggle()      # day / night switch, on every screen
+
+if st.session_state.demo_mode:
+    st.warning(
+        "Demo mode: the trained model was not found, so results use "
+        "pre-computed example values, not a live prediction.",
+        icon="⚠️",
+    )
+st.divider()
+
+# ============================================================
+# ROUTER
+# Guards send the user back a step instead of letting a view
+# crash on missing state (e.g. after a browser refresh).
+# ============================================================
+s = st.session_state.screen
+
+if s in ("result", "recourse", "chat") and st.session_state.prediction is None:
+    s = "form" if st.session_state.role == "applicant" else "role_select"
+    st.session_state.screen = s
+if s == "analyst" and st.session_state.role != "analyst":
+    s = st.session_state.screen = "role_select"
+
+try:
+    if s == "role_select":
+        from ui.role_select import render; render(go_to)
+    elif s == "form":
+        from ui.applicant_form import render; render(go_to)
+    elif s == "result":
+        from ui.result_view import render; render(go_to)
+    elif s == "recourse":
+        from ui.recourse_view import render; render(go_to)
+    elif s == "chat":
+        from ui.chat_view import render; render(go_to)
+    elif s == "analyst":
+        from ui.analyst_view import render; render(go_to)
+    else:
+        st.error(f"Unknown screen: {s}")
+        if st.button("Go home", key="unknown_go_home"):
+            start_over()
+except Exception as exc:  # keep one failing screen from blanking the whole app
+    # st.rerun()/st.stop() raise BaseException subclasses, so they pass through.
+    st.error("Something went wrong on this screen.")
+    with st.expander("Technical details"):
+        st.exception(exc)
+    if st.button("Start over", key="error_start_over"):
+        start_over()

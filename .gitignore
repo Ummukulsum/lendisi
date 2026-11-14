@@ -1,0 +1,18 @@
+# Never commit these
+.streamlit/secrets.toml
+# model/*.pkl files ARE committed: the app needs them to make predictions
+# 159 MB raw Kaggle data, over GitHub's 100 MB file limit
+data/application_train.csv
+__pycache__/
+*.pyc
+.env
+venv/
+.venv/
+
+# Local audit log (SQLite)
+data/*.db
+
+# Local backups, staging copies and test output
+_backup_*/
+_staging/
+tests/results/

@@ -1,0 +1,26 @@
+# Pinned 2026-11-14 to the versions in the development .venv (Python 3.12.4).
+# The model files (preprocessor.pkl, *.json) were saved with scikit-learn
+# 1.9.0 and XGBoost 3.3.0; other versions can fail to load them or give
+# different results. On Streamlit Community Cloud choose Python 3.12 under
+# Advanced settings.
+xgboost==3.3.0
+scikit-learn==1.9.0
+imbalanced-learn==0.14.2
+joblib==1.5.3
+numpy==2.4.6
+pandas==3.0.3
+shap==0.52.0
+dice-ml==0.12
+fairlearn==0.14.0
+langgraph==1.2.9
+langchain==1.3.13
+langchain-core==1.4.9
+langchain-groq==1.1.3
+langchain-community==0.4.2
+streamlit==1.59.1
+jinja2==3.1.6     # pandas table styling on the analyst dashboard
+plotly==6.9.0
+matplotlib==3.11.0
+sqlalchemy==2.0.51
+psycopg2-binary==2.9.13
+pypdf>=4.0        # only for rag/build_index.py (rebuilding the PDS index)

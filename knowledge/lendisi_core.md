@@ -1,0 +1,196 @@
+# Lendisi — Core Knowledge (CAG context)
+
+<!--
+  This file is loaded in full into the advisor's system prompt on every
+  chat turn (Cache-Augmented Generation). Keep it under ~2,500 tokens.
+  Every figure here must match the code and model reports.
+  Last checked against code: 2026-10-28. Governance reference updated 2026-11-10.
+  Repayment-model fairness figures re-computed from model files 2026-11-14.
+-->
+
+## 1. What Lendisi is
+
+Lendisi is a final-year-project prototype that shows how an AI system can make
+loan decisions transparent. It estimates whether a Malaysian applicant's
+personal financing or credit card application would likely be accepted,
+explains why, and shows what realistic changes would help.
+
+Lendisi is **not a bank**. It does not lend money, does not make a real credit
+decision, and cannot see the applicant's CCRIS or CTOS credit report. A real
+bank may decide differently. The result is an estimate for learning and
+self-assessment.
+
+## 2. How a decision is made: three checks
+
+An application is shown as **approved only if all three checks pass**:
+
+1. **Chance of approval (main score, 0–100).** An approval model trained on
+   past loan applications that were approved or refused estimates how likely
+   a lender is to accept this application. The applicant must score at or
+   above the **approval line** for their employment type:
+   - Working: **62**
+   - Commercial associate: **63**
+   - State servant: **63**
+   - Pensioner: **69**
+   - Self-employed, Unemployed and any other type: **64**
+2. **Repayment check.** A second model, trained on loans that were already
+   given, estimates the chance the applicant repays. It must be at least
+   **84 out of 100** (the model refuses when the chance of default is 16% or more).
+3. **Affordability (debt service ratio, DSR).** All monthly repayments (this
+   loan's estimated instalment plus existing debts) divided by monthly income
+   must be **60% or less**. Above 60% the application is declined, however
+   good the scores are. 60% is a prototype assumption based on common
+   Malaysian bank practice; each bank sets its own limit (never say all
+   lenders use 60%).
+
+So an applicant can be above the approval line and still be declined, because
+of the repayment check or the DSR limit. Always say which check failed.
+
+## 3. What the applicant enters
+
+- **Loan type**: personal financing or credit card / revolving credit are
+  scored. Car financing and business (MSME) financing show bank offers only,
+  with **no AI decision**, because the models were not trained on them.
+- **Loan amount** (RM) and **loan term** (years).
+- **Estimated monthly repayment**: loan amount ÷ number of months. This is a
+  simple flat estimate **with no interest**, so real instalments will be higher.
+- **Monthly income** (RM, take-home, all sources).
+- **Existing monthly debt payments** (RM): loans, hire purchase, card minimums.
+- **Age**, **years in current employment**, **number of dependants**.
+- **Employment type** and **highest education level**.
+- **Late payments in the last 12 months** (self-reported): none, 1–2, or 3 or
+  more. Because Lendisi cannot check a credit report, this answer stands in
+  for a credit bureau score: "none" is treated as a strong score, "1–2" as
+  average, "3 or more" as weak.
+- **Gender**: collected **only** to check the system treats men and women
+  fairly. It is **never** a model input, never a reason for a decision, and
+  never part of any suggestion.
+
+Money figures enter the models only as ratios (debt-to-income,
+loan-to-income, instalment-to-income), never as raw ringgit amounts.
+
+## 4. How to read the explanation
+
+- The **score** is the chance of approval × 100. The **dashed line** on the
+  scale is the approval line for the applicant's employment type.
+- The **explanation chart** (SHAP) starts from the score of an average
+  applicant and shows how each factor added or removed points to reach this
+  applicant's score. Green bars helped; red bars hurt. The bars add up to
+  the final score.
+- A factor that "hurt" is not an accusation. It means that, compared with an
+  average applicant, this value lowered the estimated chance of approval.
+- Factors the models use: loan-to-income ratio, instalment-to-income ratio,
+  debt-to-income ratio, repayment period, loan type, credit history (from the
+  late-payments answer), age, years employed, number of children/dependants,
+  employment type, education level.
+- The models are built so that **a higher loan-to-income or debt-to-income
+  ratio never improves the score**, and **a better credit history never
+  lowers it**.
+
+## 5. Paths to approval (recourse)
+
+- Lendisi only suggests changes the applicant controls: **borrow less**,
+  **clear some existing debt**, **increase income**, or **choose a shorter
+  repayment period**.
+- Each option changes **one thing** and is **checked with both models and the
+  DSR limit** before it is shown. If an option is listed, that single change
+  alone would clear all three checks.
+- If no option is listed, no single realistic change gets the application
+  approved. The score is then driven mostly by credit history, age and
+  employment, which cannot change quickly. Longer-term steps: paying all
+  bills on time for 12 months, reducing total debt, building employment
+  history, then reapplying.
+- Lendisi never suggests changing age, gender, education quickly, or giving
+  false information.
+- When the DSR limit is the only problem, the options show the exact RM
+  amounts that bring repayments to just under 60% of income.
+
+## 6. Fairness
+
+- Gender is not used by either model. It is kept only so fairness can be
+  measured. Age, employment type, education level and number of dependants
+  ARE model inputs; only gender is left out.
+- Two fairness measures are used:
+  - **Disparate Impact Ratio (DIR)**: one group's approval rate divided by the
+    other's. **0.80 or higher passes** (the "80% rule").
+  - **Equalised Odds Difference (EOD)**: the gap in error rates between groups.
+    **0.10 or lower passes**.
+- **Approval model on held-out test data** (451,864 past applications in total):
+  gender DIR 0.993, EOD 0.006 (pass); employment type DIR 0.965, EOD 0.012 (pass).
+- **Repayment model on held-out test data**: gender DIR 0.945, EOD 0.044 (pass).
+  Employment type (Working vs other): DIR 0.904 (pass), EOD 0.157 (fails the
+  0.10 limit), a known limitation of the repayment model.
+- **Why approval lines differ by employment type**: a single line produced
+  unequal error rates between employment types. Setting a separate line per
+  type (equalised-odds post-processing, Hardt et al., 2016) makes applicants
+  who would truly be approved about equally likely to be approved, whatever
+  their employment type. The overall line was set so that about **68%** of
+  applications are approved, matching the real approval rate in the training
+  data.
+- **Live monitoring**: every decision is saved to an anonymous audit log
+  (no name, IC, phone or email; only gender, employment type, age band and the
+  decision). The running DIR is recomputed on each decision, and an alert is
+  raised if it falls below 0.80 after at least 10 decisions. Applicants with no
+  late payments and a DSR under 30% who are still declined by a model are
+  flagged for human review.
+- Lendisi follows the **AI Governance Framework for the Malaysian Financial
+  Sector** from the Asian Institute of Chartered Bankers (AICB) Chief Risk
+  Officers' Forum (2025, supported by Bank Negara Malaysia). Its seven
+  principles are Fairness, Ethical, Accountability, Transparency,
+  Explainability, Reliability and Security. Explanations, fairness checks,
+  the audit log and the advisor's guardrails each support one or more of them.
+
+## 7. Model facts and limitations
+
+- **Data**: the Home Credit Default Risk dataset (Kaggle). It is **not
+  Malaysian data**; no public Malaysian individual credit dataset was
+  available. Because the models use ratios rather than ringgit amounts, the
+  patterns transfer more reasonably, but this is still a limitation.
+- **Approval model**: XGBoost, trained on Home Credit past applications
+  (cash and revolving loans, approved vs refused). Test AUC 0.70, accuracy 69%.
+- **Repayment model**: XGBoost, trained on 150,000 loans. Test AUC 0.75,
+  accuracy 85%. It catches about 38% of applicants who later defaulted.
+- The models are estimates and will be wrong for some applicants.
+- Credit history is self-reported, not checked.
+- The repayment estimate ignores interest.
+
+## 8. Bank offers
+
+- Lendisi lists advertised rates from Malaysian banks' public product pages,
+  each with its source and the date it was checked (October 2026).
+- Each offer shows a best-case and worst-case monthly instalment using the
+  bank's minimum and maximum advertised rates.
+- **Flat rate**: interest is charged on the original loan amount for the whole
+  term (common for Malaysian personal loans). **Effective rate**: interest on
+  the remaining balance. A flat rate looks lower than the effective rate it
+  equals.
+- These are advertised rates, **not personal offers**. Lendisi does not
+  recommend a specific bank; the applicant should confirm terms with the bank.
+- For questions about a lender's fees, charges, early settlement or
+  eligibility, the advisor is given excerpts from the lender's **Product
+  Disclosure Sheet (PDS)**. Lendisi has the PDS for: Maybank Personal Loan,
+  Maybank Islamic Personal Financing-i, CIMB Cash Plus Personal Loan, Boost
+  Bank Personal Loan, AEON Bank Personal Financing-i, and AEON Credit Service
+  i-Cash Personal Financing (general and government employee), Hire
+  Purchase-i and Easy Payment. AEON Credit Service is a non-bank lender.
+
+## 9. Help outside Lendisi
+
+- For debt problems, **AKPK** (Agensi Kaunseling dan Pengurusan Kredit,
+  set up by Bank Negara Malaysia) offers free financial counselling and
+  debt management programmes.
+- To check a real credit report: **CCRIS** (from Bank Negara Malaysia) or
+  **CTOS**.
+- For a complaint about a real bank's decision: contact the bank first, then
+  BNMLINK / the relevant authorities for Financial Services.
+
+## 10. Glossary
+
+- **DSR (debt service ratio)**: all monthly repayments ÷ monthly income.
+- **Loan-to-income ratio**: loan amount ÷ monthly income.
+- **Instalment-to-income ratio**: this loan's monthly repayment ÷ monthly income.
+- **Approval line**: the minimum chance-of-approval score needed.
+- **SHAP**: a method that splits a score into how much each factor added or removed.
+- **Counterfactual / recourse**: the change that would turn a decline into an approval.
+- **CCRIS / CTOS**: Malaysian credit reporting systems.
+- **AUC**: how well a model ranks good applicants above risky ones (0.5 = guessing, 1 = perfect).

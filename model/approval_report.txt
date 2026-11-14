@@ -1,0 +1,27 @@
+Lendisi — Approval Model Training Report
+========================================
+Dataset     : Home Credit previous_application.csv joined to application_train.csv
+Products    : Cash loans, Revolving loans (Approved vs Refused)
+Applications: 451,864 (167,234 applicants)
+Refusal rate: 31.6%
+Train / test: 361,427 / 90,437 (split by applicant)
+Features    : 13 (LOAN_INCOME_RATIO, INSTAL_INCOME_RATIO, TERM_MONTHS, IS_REVOLVING, AGE_YEARS, YEARS_EMPLOYED, CNT_CHILDREN, EXT_SOURCE_1, EXT_SOURCE_2, EXT_SOURCE_3, EXT_SOURCE_MEAN, NAME_INCOME_TYPE, NAME_EDUCATION_TYPE)
+Threshold   : refuse when P(refused) >= 0.365 (matches the real approval rate, chosen on a validation split)
+Per-group   : {'Pensioner': 0.3147, 'Working': 0.3822, 'Commercial associate': 0.3672, 'State servant': 0.3672}
+Monotone    : refusal never falls as LOAN_INCOME_RATIO, INSTAL_INCOME_RATIO rise; never rises as EXT_SOURCE_1, EXT_SOURCE_2, EXT_SOURCE_3, EXT_SOURCE_MEAN rise
+
+Metrics (held-out test set):
+  roc_auc             : 0.7024
+  accuracy            : 0.6924
+  precision           : 0.5135
+  recall              : 0.5072
+  f1                  : 0.5103
+  approval_rate       : 0.6879
+  true_approval_rate  : 0.6840
+  DIR_gender          : 0.9934
+  EOD_gender          : 0.0060
+  DIR_income_type     : 0.9649
+  EOD_income_type     : 0.0117
+
+Confusion matrix [[TN FP] [FN TP]] (positive = refused):
+  [[48126, 13734], [14082, 14495]]

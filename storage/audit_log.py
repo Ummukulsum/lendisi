@@ -1,0 +1,265 @@
+# ============================================================
+# storage/audit_log.py
+#
+# PURPOSE
+#   Persistent, anonymous record of every credit decision the app
+#   makes, plus the fairness alerts raised from those records.
+#   The analyst dashboard reads it to monitor fairness ACROSS ALL
+#   applicants, not just one browser session.
+#
+# WHERE THE DATA LIVES
+#   * Supabase (hosted PostgreSQL) when AUDIT_DB_URL is set in
+#     .streamlit/secrets.toml or the environment. Survives app
+#     restarts and redeploys on Streamlit Community Cloud.
+#   * Otherwise a local SQLite file, data/lendisi.db — handy for
+#     offline development; reset whenever Streamlit Cloud restarts.
+#   SQLAlchemy Core is used so the same code and schema run on both.
+#
+# PRIVACY (PDPA 2010 — data minimisation)
+#   No name, IC number, income, loan amount or free text is stored.
+#   Only what fairness monitoring needs: the protected attributes,
+#   an age BAND, the score, the debt service ratio and the decision.
+#
+# TABLES
+#   prediction_log  one row per assessment
+#   fairness_alert  one row per alert; may point to a prediction
+#   guardrail_event one row per advisor guardrail trigger (added
+#                   2026-11-10). Stores the rule ID and a short detail,
+#                   NEVER the applicant's message text.
+# ============================================================
+
+import hashlib
+import os
+from datetime import datetime
+
+import pandas as pd
+from sqlalchemy import (
+    CheckConstraint, Column, DateTime, Float, ForeignKey, Integer,
+    MetaData, String, Table, Text, create_engine, insert, inspect, select, text,
+)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SQLITE_PATH = os.path.join(HERE, "..", "data", "lendisi.db")
+
+metadata = MetaData()
+
+prediction_log = Table(
+    "prediction_log", metadata,
+    Column("prediction_id", Integer, primary_key=True, autoincrement=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("gender", String(1)),                      # 'M' / 'F' (fairness only)
+    Column("income_type", String(40)),                # NAME_INCOME_TYPE category
+    Column("age_band", String(10)),                   # '18-25', '26-35', ...
+    Column("late_payments", String(10)),              # 'none' / 'some' / 'many'
+    Column("score", Float, nullable=False),           # repayment model: P(repaid) x 100
+    Column("prob_default", Float, nullable=False),
+    Column("dsr", Float, nullable=False),             # debt service ratio
+    Column("model_approved", Integer, nullable=False),    # repayment model's decision
+    Column("dsr_ok", Integer, nullable=False),
+    Column("decision", String(10), nullable=False),
+    Column("decline_reason", String(10)),             # 'model' (approval or repayment) / 'dsr' / 'both' / NULL
+    Column("threshold", Float, nullable=False),       # P(default) cut-off used
+    Column("model_version", String(16), nullable=False),  # short hash of xgb_model.json
+    # Approval model (added 21 Oct 2026; NULL on older rows)
+    Column("approval_chance", Float),                 # P(lender approves)
+    Column("approval_ok", Integer),
+    CheckConstraint("model_approved IN (0, 1)", name="ck_model_approved"),
+    CheckConstraint("dsr_ok IN (0, 1)", name="ck_dsr_ok"),
+    CheckConstraint("decision IN ('Approved', 'Declined')", name="ck_decision"),
+    CheckConstraint("decline_reason IN ('model', 'dsr', 'both')", name="ck_decline_reason"),
+)
+
+fairness_alert = Table(
+    "fairness_alert", metadata,
+    Column("alert_id", Integer, primary_key=True, autoincrement=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("alert_type", String(20), nullable=False),
+    Column("attribute", String(20)),                  # e.g. 'gender' (running_dir only)
+    Column("metric_value", Float),
+    Column("metric_limit", Float),
+    Column("n_predictions", Integer),                 # log size when raised
+    Column("message", Text, nullable=False),
+    Column("prediction_id", Integer, ForeignKey("prediction_log.prediction_id")),
+    CheckConstraint("alert_type IN ('running_dir', 'individual')", name="ck_alert_type"),
+)
+
+guardrail_event = Table(
+    "guardrail_event", metadata,
+    Column("event_id", Integer, primary_key=True, autoincrement=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("stage", String(10), nullable=False),          # 'input' / 'output'
+    Column("guardrail_id", String(8), nullable=False),    # e.g. 'IG7', 'OG2'
+    Column("intent", String(30)),                         # advisor intent, if known
+    Column("attempt", Integer),                           # 0 = first answer, 1 = retry
+    Column("action", String(10), nullable=False),         # blocked / redacted / retried / replaced
+    Column("detail", String(200)),                        # rule detail, never message text
+    CheckConstraint("stage IN ('input', 'output')", name="ck_ge_stage"),
+    CheckConstraint("action IN ('blocked', 'redacted', 'retried', 'replaced')", name="ck_ge_action"),
+)
+
+_engine = None
+
+
+def _database_url() -> str:
+    url = None
+    try:
+        import streamlit as st
+        url = st.secrets.get("AUDIT_DB_URL")
+    except Exception:                 # no secrets.toml, or not running in Streamlit
+        pass
+    url = url or os.environ.get("AUDIT_DB_URL")
+    if url:
+        # Supabase gives "postgres://" or "postgresql://"; use the psycopg2 driver
+        return url.replace("postgres://", "postgresql://", 1)
+    os.makedirs(os.path.dirname(SQLITE_PATH), exist_ok=True)
+    return f"sqlite:///{os.path.abspath(SQLITE_PATH)}"
+
+
+def get_engine():
+    """Create the engine once and make sure both tables exist."""
+    global _engine
+    if _engine is None:
+        # pool_pre_ping: Supabase's pooler closes idle connections
+        _engine = create_engine(_database_url(), pool_pre_ping=True)
+        metadata.create_all(_engine)
+        _add_missing_columns(_engine)
+    return _engine
+
+
+def _add_missing_columns(engine) -> None:
+    """create_all() never alters an existing table, so add columns that
+    were introduced after the table was first created (e.g. on Supabase)."""
+    existing = {c["name"] for c in inspect(engine).get_columns("prediction_log")}
+    with engine.begin() as conn:
+        for col in prediction_log.columns:
+            if col.name not in existing:
+                ddl_type = col.type.compile(dialect=engine.dialect)
+                conn.execute(text(f"ALTER TABLE prediction_log ADD COLUMN {col.name} {ddl_type}"))
+
+
+def backend() -> str:
+    """'PostgreSQL (Supabase)' or 'SQLite (local file)' — for the dashboard."""
+    return "PostgreSQL (Supabase)" if get_engine().dialect.name == "postgresql" else "SQLite (local file)"
+
+
+def age_band(age) -> str:
+    """Coarse age band — exact age is never stored."""
+    try:
+        age = int(age)
+    except (TypeError, ValueError):
+        return "Unknown"
+    for lo, hi in ((18, 25), (26, 35), (36, 45), (46, 55)):
+        if lo <= age <= hi:
+            return f"{lo}-{hi}"
+    return "56+" if age > 55 else "Under 18"
+
+
+def model_version() -> str:
+    path = os.path.join(HERE, "..", "model", "xgb_model.json")
+    try:
+        with open(path, "rb") as f:
+            return hashlib.md5(f.read()).hexdigest()[:8]
+    except OSError:
+        return "unknown"
+
+
+def log_prediction(form_data: dict, result: dict) -> int:
+    """Insert one assessment; returns its prediction_id."""
+    approval_ok = bool(result.get("approval_ok", True))
+    model_ok = bool(result["model_approved"]) and approval_ok
+    dsr_ok = bool(result["dsr_ok"])
+    reason = None if (model_ok and dsr_ok) else (
+        "both" if not (model_ok or dsr_ok) else "model" if not model_ok else "dsr"
+    )
+    row = {
+        "created_at":     datetime.now().replace(microsecond=0),
+        "gender":         form_data.get("gender"),
+        "income_type":    form_data.get("employment_type"),
+        "age_band":       age_band(form_data.get("age")),
+        "late_payments":  form_data.get("late_payments"),
+        "score":          round(float(result["probability"]) * 100, 2),
+        "prob_default":   float(result["prob_default"]),
+        "dsr":            round(float(result["dsr"]), 4),
+        "model_approved": int(bool(result["model_approved"])),
+        "dsr_ok":         int(dsr_ok),
+        "decision":       "Approved" if result["approved"] else "Declined",
+        "decline_reason": reason,
+        "threshold":      float(result["threshold"]),
+        "model_version":  model_version(),
+        "approval_chance": (None if result.get("approval_chance") is None
+                            else round(float(result["approval_chance"]), 4)),
+        "approval_ok":    int(approval_ok),
+    }
+    with get_engine().begin() as conn:
+        res = conn.execute(insert(prediction_log).values(**row)
+                           .returning(prediction_log.c.prediction_id))
+        return int(res.scalar_one())
+
+
+def log_alert(alert_type: str, message: str, attribute: str = None,
+              metric_value: float = None, metric_limit: float = None,
+              n_predictions: int = None, prediction_id: int = None) -> None:
+    with get_engine().begin() as conn:
+        conn.execute(insert(fairness_alert).values(
+            created_at=datetime.now().replace(microsecond=0),
+            alert_type=alert_type, attribute=attribute,
+            metric_value=metric_value, metric_limit=metric_limit,
+            n_predictions=n_predictions, message=message, prediction_id=prediction_id,
+        ))
+
+
+def last_alert(alert_type: str, attribute: str = None):
+    """Most recent alert of this type/attribute, as a dict (or None)."""
+    q = (select(fairness_alert)
+         .where(fairness_alert.c.alert_type == alert_type)
+         .where(fairness_alert.c.attribute.is_(None) if attribute is None
+                else fairness_alert.c.attribute == attribute)
+         .order_by(fairness_alert.c.alert_id.desc()).limit(1))
+    with get_engine().connect() as conn:
+        row = conn.execute(q).mappings().first()
+    return dict(row) if row else None
+
+
+def load_predictions() -> pd.DataFrame:
+    with get_engine().connect() as conn:
+        return pd.read_sql(select(prediction_log).order_by(prediction_log.c.prediction_id), conn)
+
+
+def log_guardrail_events(events: list, intent: str = "") -> None:
+    """Insert advisor guardrail triggers (agents/graph.py calls this)."""
+    if not events:
+        return
+    now = datetime.now().replace(microsecond=0)
+    rows = [{
+        "created_at":   now,
+        "stage":        e.get("stage", "input"),
+        "guardrail_id": e.get("guardrail_id", "?")[:8],
+        "intent":       (intent or "")[:30],
+        "attempt":      e.get("attempt"),
+        "action":       e.get("action", "blocked"),
+        "detail":       (e.get("detail") or "")[:200],
+    } for e in events]
+    with get_engine().begin() as conn:
+        conn.execute(insert(guardrail_event), rows)
+
+
+def load_guardrail_events() -> pd.DataFrame:
+    with get_engine().connect() as conn:
+        return pd.read_sql(select(guardrail_event).order_by(guardrail_event.c.event_id.desc()), conn)
+
+
+def load_alerts() -> pd.DataFrame:
+    with get_engine().connect() as conn:
+        return pd.read_sql(select(fairness_alert).order_by(fairness_alert.c.alert_id.desc()), conn)
+
+
+def disparate_impact(df: pd.DataFrame, column: str):
+    """
+    Approval-rate ratio (lowest group ÷ highest group) over logged decisions.
+    Returns (ratio, rates_by_group) or (None, rates) if fewer than two groups.
+    """
+    data = df.dropna(subset=[column])
+    rates = (data["decision"] == "Approved").groupby(data[column]).mean()
+    if len(rates) < 2 or rates.max() == 0:
+        return None, rates
+    return float(rates.min() / rates.max()), rates

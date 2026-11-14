@@ -1,0 +1,3 @@
+file,find,replace,reason
+MBD-HPI-F03-HP-i-Product-Disclosure-Sheet-REV-7.pdf,"Rebate = RP x ( RP+1) RP = Remaining period (no. of months), from point of early settlement until OP x (OP+1) original full settlement date.","Rebate = [RP x (RP+1)] / [OP x (OP+1)] (Rule 78). RP = Remaining period (no. of months), from point of early settlement until original full settlement date.","PDF prints the formula as a two-line fraction; text extraction loses the division line and moves the denominator into the next sentence"
+MBD-OF-F10-Credit-Sale-Scheme-Product-Disclosure-Sheet-REV-9-1.pdf,"Rebate = RP X (RP+1) OP X (OP+1)","Rebate = [RP x (RP+1)] / [OP x (OP+1)] (Rule 78)","PDF prints the formula as a two-line fraction; text extraction loses the division line"

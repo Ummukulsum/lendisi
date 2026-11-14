@@ -1,0 +1,10 @@
+file,provider,product,loan_type,include,note
+personalloan_pds.pdf,Maybank,Maybank Personal Loan,personal,yes,
+pds-mipfi-en.pdf,Maybank Islamic,Personal Financing-i,personal,yes,
+cash-plus-personal-loan-pds.pdf,CIMB,Cash Plus Personal Loan,personal,yes,
+Personal_Loan_PDS.pdf,Boost Bank,Personal Loan,personal,yes,
+PFI_PDS_V1_0_01032025_edf4ab5c3d.pdf,AEON Bank,Personal Financing-i,personal,yes,
+MBD-FRM-PFP-F09-PF-Tawarruq-Product-Disclosure-Sheet-REV-11-rev-11-1.pdf,AEON Credit Service,AEON i-Cash Personal Financing,personal,yes,non-bank lender
+MBD-FRM-PFP-F15-PF-Tawarruq-Product-Disclosure-Sheet-Government-Employee-Rev.1-Rev-1-1.pdf,AEON Credit Service,AEON i-Cash Personal Financing (Government Employee),personal,yes,non-bank lender
+MBD-HPI-F03-HP-i-Product-Disclosure-Sheet-REV-7.pdf,AEON Credit Service,Hire Purchase-i,car,yes,non-bank lender
+MBD-OF-F10-Credit-Sale-Scheme-Product-Disclosure-Sheet-REV-9-1.pdf,AEON Credit Service,Easy Payment (Credit Sale Scheme),other,yes,non-bank lender

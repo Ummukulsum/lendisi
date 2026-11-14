@@ -1,0 +1,766 @@
+# ============================================================
+# ui/analyst_view.py — Screen 6: Analyst / Researcher dashboard
+#
+# Four tabs:
+#   1. Model performance  — accuracy, F1, precision, recall, ROC-AUC
+#   2. Fairness metrics   — DIR + Equalised Odds via Fairlearn
+#   3. Global SHAP        — mean |SHAP| across test set
+#   4. Case explorer      — pick any real row from X_test.csv and
+#                           see the model's prediction + local SHAP
+#   5. Live monitoring    — every logged decision (audit log),
+#                           running DIR, fairness alerts, CSV export
+#
+# Access needs the analyst passcode (ANALYST_PASSCODE in
+# .streamlit/secrets.toml or the environment).
+#
+# If the model files are missing, the performance and SHAP tabs say so
+# instead of showing invented numbers.
+# ============================================================
+
+import hmac
+import os
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from ui.theme import style_fig
+
+MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "model")
+
+
+def _expected_passcode():
+    try:
+        code = st.secrets.get("ANALYST_PASSCODE")
+    except Exception:          # no secrets.toml at all
+        code = None
+    return code or os.environ.get("ANALYST_PASSCODE")
+
+
+def _passcode_gate() -> bool:
+    """True once this session has entered the analyst passcode."""
+    if st.session_state.get("analyst_ok"):
+        return True
+    st.markdown("#### 🔒 Analyst access")
+    expected = _expected_passcode()
+    if not expected:
+        st.error(
+            "No analyst passcode is set. Add a line like\n\n"
+            "`ANALYST_PASSCODE = \"choose-a-passcode\"`\n\n"
+            "to `.streamlit/secrets.toml` (or the Secrets box on Streamlit Cloud), "
+            "then restart the app."
+        )
+        return False
+    with st.form("analyst_login"):
+        entered = st.text_input("Passcode", type="password")
+        ok = st.form_submit_button("Open dashboard", type="primary")
+    if ok:
+        # Constant-time comparison, so timing does not leak the passcode
+        if hmac.compare_digest(entered.encode(), str(expected).encode()):
+            st.session_state.analyst_ok = True
+            st.rerun()
+        st.error("Incorrect passcode.")
+    return False
+
+
+def render(go_to):
+    if not _passcode_gate():
+        return
+
+    st.markdown("#### 📊 Model overview & fairness dashboard")
+    st.caption(
+        "XGBoost credit scoring model · Home Credit Default Risk dataset · "
+        "Explainability: TreeSHAP · Fairness: Fairlearn"
+    )
+    st.divider()
+
+    tabs = st.tabs([
+        "🎯 Model performance",
+        "⚖️ Fairness metrics",
+        "📈 Global SHAP",
+        "🔬 Case explorer",
+        "📡 Live monitoring",
+    ])
+
+    # ============================================================
+    # TAB 1: MODEL PERFORMANCE
+    # ============================================================
+    with tabs[0]:
+        _approval_model_section()
+        st.divider()
+        st.markdown("##### Repayment model · Test set")
+        st.caption("Will an approved applicant repay? Trained on approved loans only "
+                   "(application_train.csv). Second check on the applicant screen.")
+        metrics = _load_model_metrics()
+
+        if not metrics:
+            st.info("Model files not found in model/. Run `python model/train_model.py` "
+                    "to train the model and show its test-set results here.")
+        else:
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric(
+                "Accuracy", f"{metrics['accuracy']:.1%}",
+                delta="Meets 80% baseline ✓" if metrics["accuracy"] >= 0.80 else "Below 80% baseline ✗",
+                delta_color="normal" if metrics["accuracy"] >= 0.80 else "inverse",
+            )
+            c2.metric("F1-Score (default)",  f"{metrics['f1']:.3f}")
+            c3.metric("Precision (default)", f"{metrics['precision']:.3f}")
+            c4.metric("Recall (default)",    f"{metrics['recall']:.3f}")
+
+            c5, c6, c7 = st.columns(3)
+            c5.metric("ROC-AUC", f"{metrics['roc_auc']:.3f}")
+            c6.metric("Decision threshold", f"P(default) < {metrics['threshold']:.2f}",
+                      help="Chosen on a validation split of the training data (max F1). "
+                           "The same value draws the approval line on the applicant screen.")
+            c7.metric("Approval rate", f"{metrics['approval_rate']:.1%}")
+
+        info = _load_training_info()
+        st.divider()
+        st.markdown("##### Dataset & training configuration")
+        ca, cb = st.columns(2)
+        with ca:
+            st.markdown(f"""
+- **Dataset:** Home Credit Default Risk (Kaggle)
+- **Sample:** {info.get('n_sample', 150_000):,} records (stratified)
+- **Features:** {len(info.get('all_features', [])) or 33} model inputs ({len(info.get('engineered', [])) or 6} engineered)
+- **Money amounts:** ratios only (debt-to-income, loan-to-income, instalment-to-loan)
+- **Gender:** not a model input; used for fairness measurement only
+- **Class imbalance:** no resampling or weighting; threshold tuned on validation data
+- **Applicant app adds:** a DSR cap of 60% and a self-reported credit-history question (mapped to bureau-score percentiles)
+- **Split:** 80% train / 20% test (stratified)
+            """)
+        with cb:
+            st.markdown("""
+- **Algorithm:** XGBoost (XGBClassifier)
+- **n_estimators:** 800
+- **max_depth:** 6
+- **learning_rate:** 0.03
+- **Validation:** 5-fold cross-validation (ROC-AUC)
+- **Monotone constraints:** debt-to-income, loan-to-income, bureau scores
+- **eval_metric:** AUC
+            """)
+
+        st.caption("Every decision the applicant screen makes is logged anonymously — "
+                   "see the Live monitoring tab.")
+
+    # ============================================================
+    # TAB 2: FAIRNESS METRICS
+    # ============================================================
+    with tabs[1]:
+        st.markdown("##### Fairness evaluation · Fairlearn · Test set")
+        st.caption(
+            "Metrics evaluated at inference time for each prediction and "
+            "across the full test set. Per-prediction evaluation "
+            "approximates operational monitoring within Streamlit's "
+            "stateless architecture."
+        )
+
+        fairness = _load_fairness_metrics()
+
+        for alert in fairness.get("alerts", []):
+            st.error(alert)
+
+        for alert in st.session_state.get("fairness_alerts", [])[-3:]:
+            st.warning(f"Live session: {alert}")
+
+        st.divider()
+
+        df_m = fairness.get("summary_df", pd.DataFrame())
+        if not df_m.empty:
+            def _colour_status(val):
+                if val == "FAIL": return "color: #DC2626; font-weight: 600"
+                if val == "PASS": return "color: #16A34A; font-weight: 600"
+                return ""
+            st.dataframe(
+                df_m.style.map(_colour_status, subset=["status"]),
+                width="stretch",
+                hide_index=True,
+            )
+
+        st.divider()
+        with st.expander("ℹ️ About these metrics"):
+            st.markdown("""
+**Disparate Impact Ratio (DIR)**
+Ratio of approval rates between demographic groups.
+Threshold ≥ 0.80 — the "80% rule" from the US Equal Credit Opportunity Act.
+DIR < 0.80 means one group is approved at a significantly lower rate.
+
+**Equalised Odds difference**
+Whether false positive and false negative rates are equal across groups.
+Threshold ≤ 0.10 (Kozodoi et al., 2022).
+
+**Sensitive attributes:** Gender (Female/Male), Income type (Working vs Other)
+
+**Scope note:** Fairness is evaluated at inference time for each prediction,
+accumulating a session-level audit log. This approximates operational monitoring
+within the constraints of the Streamlit prototype architecture (Section 3.2.1).
+            """)
+
+    # ============================================================
+    # TAB 3: GLOBAL SHAP
+    # ============================================================
+    with tabs[2]:
+        st.markdown("##### Global feature importance · Mean |SHAP value| across test set")
+        st.caption(
+            "Which features influence the model's decisions most overall "
+            "— not just for one applicant."
+        )
+
+        importance = _load_global_shap()
+        if not importance:
+            st.info("Global SHAP needs the trained model and model/X_test_processed.pkl. "
+                    "Run `python model/train_model.py` first.")
+        else:
+            features_g = [f for f, _ in importance]
+            values_g   = [v for _, v in importance]
+
+            fig = go.Figure(go.Bar(
+                x=values_g, y=features_g,
+                orientation="h",
+                marker_color="#14532D",
+                text=[f"{v:.3f}" for v in values_g],
+                textposition="outside",
+                textfont=dict(color="#334E40", size=11),
+            ))
+            fig.update_layout(
+                xaxis=dict(
+                    title="Mean |SHAP value|",
+                    color="#5B7466",
+                    gridcolor="rgba(20,83,45,0.08)",
+                ),
+                yaxis=dict(color="#334E40", autorange="reversed"),
+                plot_bgcolor="#FFFFFF",
+                paper_bgcolor="#FFFFFF",
+                font=dict(family="Inter, sans-serif", color="#334E40"),
+                height=420,
+                margin=dict(l=10, r=80, t=20, b=40),
+            )
+            st.plotly_chart(style_fig(fig), width="stretch")
+            st.info(
+                "Global SHAP = mean absolute SHAP value across all test-set predictions. "
+                "Generated using TreeSHAP (Lundberg & Lee, 2017). "
+                "EXT_SOURCE scores are external credit bureau signals — the strongest "
+                "predictors in the Home Credit dataset (Misheva et al., 2021; Bücker et al., 2022)."
+            )
+
+    # ============================================================
+    # TAB 4: CASE EXPLORER
+    # Live rows from X_test.csv — analyst picks any real case.
+    # ============================================================
+    with tabs[3]:
+        st.markdown("##### Local SHAP · Individual case exploration")
+        st.caption(
+            "Select any real applicant from the held-out test set to see "
+            "the model's prediction and the instance-level SHAP explanation. "
+            "This is how a credit analyst would audit a specific decision."
+        )
+
+        x_path = os.path.join(MODEL_DIR, "X_test.csv")
+        y_path = os.path.join(MODEL_DIR, "y_test.csv")
+
+        if not os.path.exists(x_path) or not os.path.exists(y_path):
+            # ── Fallback: pre-loaded demo cases ──────────────────
+            st.info(
+                "X_test.csv not found in model/ — showing demo cases. "
+                "Download X_test.csv and y_test.csv from Colab and place "
+                "them in the model/ folder to explore real test cases."
+            )
+            _render_demo_cases()
+        else:
+            # ── Live case explorer ────────────────────────────────
+            _render_live_cases(x_path, y_path)
+
+    # ============================================================
+    # TAB 5: LIVE MONITORING
+    # ============================================================
+    with tabs[4]:
+        _live_monitoring()
+
+    if st.button("← Change role"):
+        go_to("role_select")
+
+
+# ============================================================
+# LIVE CASE EXPLORER
+# Loads real rows from X_test.csv and runs prediction + SHAP
+# ============================================================
+def _render_live_cases(x_path: str, y_path: str):
+    """
+    Let the analyst pick any row from the real test set.
+    Runs the full prediction + SHAP pipeline on the selected row
+    and displays the result — same as what a real applicant sees,
+    but the analyst controls which case they're inspecting.
+    """
+    import joblib
+
+    # Load test set
+    X_test = pd.read_csv(x_path)
+    y_test = pd.read_csv(y_path).squeeze()
+
+    total = len(X_test)
+    st.caption(f"Test set: {total:,} real cases available")
+
+    # ── Case selection controls ───────────────────────────────
+    col_filter, col_idx = st.columns([2, 1])
+
+    with col_filter:
+        filter_by = st.selectbox(
+            "Filter by outcome",
+            options=["All cases", "Actual defaults (TARGET=1)", "Actual repaid (TARGET=0)"],
+            help="Filter the test set to find interesting cases to inspect"
+        )
+
+    # Apply filter
+    if filter_by == "Actual defaults (TARGET=1)":
+        mask = y_test.values == 1
+    elif filter_by == "Actual repaid (TARGET=0)":
+        mask = y_test.values == 0
+    else:
+        mask = np.ones(total, dtype=bool)
+
+    filtered_idx = np.where(mask)[0]
+
+    with col_idx:
+        row_position = st.number_input(
+            f"Row number (0 – {len(filtered_idx)-1})",
+            min_value=0,
+            max_value=len(filtered_idx) - 1,
+            value=0,
+            step=1,
+            help="Pick which row from the filtered set to inspect"
+        )
+
+    selected_row = int(filtered_idx[row_position])
+    actual_label = int(y_test.iloc[selected_row])
+
+    # Show the raw feature values for this case
+    with st.expander("📋 View this applicant's raw feature values"):
+        row_df = X_test.iloc[[selected_row]].T.reset_index()
+        row_df.columns = ["Feature", "Value"]
+        row_df["Value"] = row_df["Value"].map(lambda v: "" if pd.isna(v) else str(v))
+        st.dataframe(row_df, width="stretch", hide_index=True)
+
+    st.markdown("---")
+
+    if st.button("Run prediction + SHAP for this case →", type="primary"):
+        with st.spinner("Running model and SHAP explanation…"):
+            try:
+                m_path = os.path.join(MODEL_DIR, "xgb_model.json")
+                if not os.path.exists(m_path):
+                    m_path = os.path.join(MODEL_DIR, "xgb_model.pkl")
+
+                preprocessor = joblib.load(os.path.join(MODEL_DIR, "preprocessor.pkl"))
+                feature_info = joblib.load(os.path.join(MODEL_DIR, "feature_names.pkl"))
+
+                if isinstance(feature_info, dict):
+                    all_features = feature_info["all_features"]
+                else:
+                    all_features = feature_info
+
+                # Load model
+                if m_path.endswith(".json"):
+                    from xgboost import XGBClassifier
+                    model = XGBClassifier()
+                    model.load_model(m_path)
+                else:
+                    model = joblib.load(m_path)
+
+                # Preprocess the selected row
+                available = [c for c in all_features if c in X_test.columns]
+                row_raw   = X_test.iloc[[selected_row]][available]
+                row_proc  = preprocessor.transform(row_raw)
+
+                # Predict
+                prob_array   = model.predict_proba(row_proc)[0]
+                prob_default = float(prob_array[1])
+
+                threshold_path = os.path.join(MODEL_DIR, "threshold.pkl")
+                threshold = (
+                    joblib.load(threshold_path)
+                    if os.path.exists(threshold_path) else 0.30
+                )
+                approved = prob_default < threshold
+                prob_approval = float(prob_array[0])
+
+                # Result banner
+                actual_str = "Repaid ✓" if actual_label == 0 else "Defaulted ✗"
+                model_str  = "Approved" if approved else "Rejected"
+
+                col_res1, col_res2 = st.columns(2)
+                with col_res1:
+                    if approved:
+                        st.success(f"**Model decision: {model_str}**\nApproval probability: {prob_approval:.1%}")
+                    else:
+                        st.error(f"**Model decision: {model_str}**\nApproval probability: {prob_approval:.1%}")
+                with col_res2:
+                    st.info(f"**Actual outcome:** {actual_str}\n\nRow {selected_row} from test set")
+
+                # Agreement / disagreement flag
+                model_correct = (approved and actual_label == 0) or (not approved and actual_label == 1)
+                if model_correct:
+                    st.success("✓ Model prediction matches actual outcome")
+                else:
+                    st.warning(
+                        "⚠️ Model prediction does NOT match actual outcome — "
+                        "this is a misclassification worth investigating"
+                    )
+
+                # SHAP explanation
+                st.markdown("##### Local SHAP values for this case")
+                st.caption("Why did the model make this decision for this specific applicant?")
+
+                from explainability.shap_explainer import make_tree_explainer
+                explainer = make_tree_explainer(model)
+                raw_shap  = explainer.shap_values(row_proc)
+
+                if isinstance(raw_shap, list):
+                    vals = raw_shap[0][0]
+                else:
+                    vals = raw_shap[0]
+
+                # Pair with readable feature names
+                from explainability.shap_explainer import _readable
+                pairs = sorted(
+                    [(_readable(f), float(v)) for f, v in zip(available, vals)],
+                    key=lambda x: abs(x[1]),
+                    reverse=True
+                )[:10]
+
+                features_l = [f for f, _ in pairs]
+                values_l   = [v for _, v in pairs]
+                colors_l   = ["#16A34A" if v >= 0 else "#DC2626" for v in values_l]
+
+                fig2 = go.Figure(go.Bar(
+                    x=values_l, y=features_l,
+                    orientation="h",
+                    marker_color=colors_l,
+                    text=[f"{v:+.3f}" for v in values_l],
+                    textposition="outside",
+                    textfont=dict(color="#334E40", size=11),
+                ))
+                fig2.update_layout(
+                    title=dict(
+                        text=f"Local SHAP — Row {selected_row} ({model_str})",
+                        font=dict(color="#0F2A1B", size=13)
+                    ),
+                    xaxis=dict(
+                        color="#5B7466",
+                        gridcolor="rgba(20,83,45,0.08)",
+                        zeroline=True,
+                        zerolinecolor="rgba(20,83,45,0.35)",
+                    ),
+                    yaxis=dict(color="#334E40", autorange="reversed"),
+                    plot_bgcolor="#FFFFFF",
+                    paper_bgcolor="#FFFFFF",
+                    font=dict(family="Inter, sans-serif", color="#334E40"),
+                    height=max(300, len(pairs) * 42),
+                    margin=dict(l=10, r=90, t=40, b=40),
+                )
+                st.plotly_chart(style_fig(fig2), width="stretch")
+
+            except Exception as e:
+                st.error(f"Error running case analysis: {e}")
+                st.exception(e)
+
+
+# ============================================================
+# DEMO CASES — fallback when X_test.csv is not available
+# ============================================================
+def _render_demo_cases():
+    """Pre-loaded example cases shown when test set files are missing."""
+    case_options = {
+        "High-risk rejection (22% prob · Female · Self-employed · RM 1,800/mo)": "high_risk",
+        "Borderline case (52% prob · Male · Working · RM 4,200/mo)":             "borderline",
+        "Clear approval (88% prob · Male · State servant · RM 7,500/mo)":        "approval",
+    }
+    selected_label = st.selectbox("Select a demo case:", list(case_options.keys()))
+    case_key       = case_options[selected_label]
+    case           = DEMO_CASES[case_key]
+
+    approved = case["approved"]
+    pct      = case["prob"]
+
+    if approved:
+        st.success(f"**Approved · {pct}%** — {selected_label}")
+    else:
+        st.error(f"**Rejected · {pct}%** — {selected_label}")
+
+    shap_vals  = case["shap"]
+    features_d = [f for f, _ in shap_vals]
+    values_d   = [v for _, v in shap_vals]
+    colors_d   = ["#16A34A" if v > 0 else "#DC2626" for v in values_d]
+
+    fig3 = go.Figure(go.Bar(
+        x=values_d, y=features_d,
+        orientation="h",
+        marker_color=colors_d,
+        text=[f"{v:+.3f}" for v in values_d],
+        textposition="outside",
+        textfont=dict(color="#334E40", size=11),
+    ))
+    fig3.update_layout(
+        title=dict(text="Local SHAP values (demo case)", font=dict(color="#0F2A1B", size=13)),
+        xaxis=dict(
+            color="#5B7466",
+            gridcolor="rgba(20,83,45,0.08)",
+            zeroline=True,
+            zerolinecolor="rgba(20,83,45,0.35)",
+        ),
+        yaxis=dict(color="#334E40", autorange="reversed"),
+        plot_bgcolor="#FFFFFF",
+        paper_bgcolor="#FFFFFF",
+        font=dict(family="Inter, sans-serif", color="#334E40"),
+        height=340,
+        margin=dict(l=10, r=90, t=40, b=40),
+    )
+    st.plotly_chart(style_fig(fig3), width="stretch")
+
+
+DEMO_CASES = {
+    "high_risk": {
+        "approved": False, "prob": 22,
+        "shap": [
+            ("External credit score 2",  -0.31),
+            ("Monthly repayment amount", -0.24),
+            ("Total income",             -0.18),
+            ("Years employed",           -0.12),
+            ("Employment type",          -0.09),
+            ("Age",                      +0.05),
+        ]
+    },
+    "borderline": {
+        "approved": True, "prob": 52,
+        "shap": [
+            ("External credit score 3",  +0.14),
+            ("Total income",             +0.11),
+            ("Monthly repayment amount", -0.10),
+            ("Years employed",           +0.08),
+            ("External credit score 2",  -0.06),
+            ("Employment type",          +0.04),
+        ]
+    },
+    "approval": {
+        "approved": True, "prob": 88,
+        "shap": [
+            ("External credit score 2",  +0.38),
+            ("External credit score 3",  +0.29),
+            ("Years employed",           +0.21),
+            ("Total income",             +0.18),
+            ("Age",                      +0.12),
+            ("Monthly repayment amount", -0.04),
+        ]
+    },
+}
+
+
+# ============================================================
+# TAB 5: LIVE MONITORING — reads the audit log
+# ============================================================
+def _live_monitoring():
+    st.markdown("##### Live monitoring · every logged decision")
+    st.caption(
+        "Anonymous record of each assessment made on the applicant screen "
+        "(storage/audit_log.py). No names, incomes or loan amounts are stored. "
+        "Equalised Odds needs real repayment outcomes, so it is measured on the "
+        "test set (Fairness metrics tab), not here."
+    )
+    try:
+        from storage import audit_log
+        from fairness.fairness_evaluator import DIR_THRESHOLD
+        df = audit_log.load_predictions()
+        alerts = audit_log.load_alerts()
+    except Exception as e:
+        st.error(f"Audit log could not be read: {e}")
+        return
+
+    st.caption(f"Storage: {audit_log.backend()}")
+
+    if df.empty:
+        st.info("No decisions logged yet. Run an assessment on the applicant screen.")
+        return
+
+    approved = (df["decision"] == "Approved")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Decisions logged", f"{len(df):,}")
+    c2.metric("Approval rate", f"{approved.mean():.1%}")
+    c3.metric("Declined by model", f"{df['decline_reason'].isin(['model', 'both']).sum():,}")
+    c4.metric("Declined on DSR", f"{df['decline_reason'].isin(['dsr', 'both']).sum():,}")
+
+    st.markdown("###### Running Disparate Impact Ratio (approval rates)")
+    df["income_group"] = df["income_type"].apply(lambda x: "Working" if x == "Working" else "Other")
+    rows = []
+    for column, label in (("gender", "Gender"), ("income_group", "Income type (Working vs Other)"),
+                          ("age_band", "Age band")):
+        dir_val, rates = audit_log.disparate_impact(df, column)
+        rows.append({
+            "attribute": label,
+            "approval rate by group": ", ".join(f"{g}: {r:.0%}" for g, r in rates.items()),
+            "DIR": "—" if dir_val is None else round(dir_val, 3),
+            "status": "Not enough groups" if dir_val is None else
+                      ("PASS" if dir_val >= DIR_THRESHOLD else "FAIL"),
+        })
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    st.caption(f"DIR threshold ≥ {DIR_THRESHOLD}. Small samples are noisy — "
+               f"alerts are raised only after 10 logged decisions.")
+
+    st.markdown(f"###### Fairness alerts ({len(alerts)})")
+    if alerts.empty:
+        st.caption("No alerts raised.")
+    else:
+        st.dataframe(alerts[["created_at", "alert_type", "message", "prediction_id"]],
+                     width="stretch", hide_index=True)
+
+    _guardrail_monitoring(audit_log)
+
+    st.markdown("###### Decision log")
+    st.dataframe(df.drop(columns=["income_group"]).iloc[::-1], width="stretch", hide_index=True)
+    st.download_button("Download log as CSV", df.drop(columns=["income_group"]).to_csv(index=False),
+                       file_name="lendisi_prediction_log.csv", mime="text/csv")
+
+
+def _guardrail_monitoring(audit_log):
+    """AI advisor guardrail triggers (guardrail_event table)."""
+    st.markdown("###### AI advisor guardrails")
+    try:
+        from agents.guardrails import RULE_NAMES
+        events = audit_log.load_guardrail_events()
+    except Exception as e:
+        st.caption(f"Guardrail log could not be read: {e}")
+        return
+    if events.empty:
+        st.caption("No guardrail triggers logged yet. Rules: knowledge/guardrails_spec.md")
+        return
+    counts = (events.groupby("guardrail_id").size().rename("triggers").reset_index())
+    counts["rule"] = counts["guardrail_id"].map(lambda r: f"{r} {RULE_NAMES.get(r, '')}")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Guardrail triggers", f"{len(events):,}")
+    c2.metric("Inputs blocked", f"{(events['action'] == 'blocked').sum():,}")
+    c3.metric("LLM answers replaced", f"{(events['action'] == 'replaced').sum():,}")
+    st.bar_chart(counts.set_index("rule")["triggers"], horizontal=True)
+    st.caption("Each trigger names the rule that fired. The applicant's message text is never stored.")
+    st.dataframe(events[["created_at", "stage", "guardrail_id", "intent", "attempt", "action", "detail"]].head(50),
+                 width="stretch", hide_index=True)
+
+
+# ============================================================
+# DATA LOADERS
+# ============================================================
+def _approval_model_section():
+    """Test-set results of the approval model (train_approval_model.py)."""
+    st.markdown("##### Approval model · Test set")
+    st.caption("Would a lender accept the application? Trained on past Approved / Refused "
+               "applications (previous_application.csv). Its chance of approval is the main "
+               "score on the applicant screen.")
+    from model.predict import load_approval_model
+    bundle = load_approval_model()
+    if bundle is None:
+        st.info("Approval model not found. Run `python model/train_approval_model.py`.")
+        return
+    m, groups = bundle["metrics"], bundle["group_thresholds"]
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("ROC-AUC", f"{m['roc_auc']:.3f}")
+    c2.metric("Accuracy", f"{m['accuracy']:.1%}")
+    c3.metric("Approval rate", f"{m['approval_rate']:.1%}",
+              help=f"Home Credit's real approval rate on the same applications: "
+                   f"{m['true_approval_rate']:.1%}. The line is set to match it.")
+    c4.metric("Approval line", f"{(1 - bundle['threshold']) * 100:.0f} points",
+              help="Chance of approval needed. Chosen on a validation split so the model "
+                   "approves the same share Home Credit did.")
+    c5, c6, c7, c8 = st.columns(4)
+    for col, key, label, limit, good in (
+        (c5, "DIR_gender", "DIR · gender", 0.80, lambda v: v >= 0.80),
+        (c6, "EOD_gender", "EOD · gender", 0.10, lambda v: v <= 0.10),
+        (c7, "DIR_income_type", "DIR · income type", 0.80, lambda v: v >= 0.80),
+        (c8, "EOD_income_type", "EOD · income type", 0.10, lambda v: v <= 0.10),
+    ):
+        v = m.get(key)
+        if v is not None:
+            col.metric(label, f"{v:.3f}", delta="Pass ✓" if good(v) else "Fail ✗",
+                       delta_color="normal" if good(v) else "inverse")
+    if groups:
+        st.caption("Per-employment-type approval lines (equalised-odds post-processing): "
+                   + ", ".join(f"{k} {(1 - v) * 100:.0f}" for k, v in sorted(groups.items())))
+
+
+def _load_model_metrics() -> dict:
+    try:
+        import joblib
+        from sklearn.metrics import (
+            accuracy_score, precision_score,
+            recall_score, f1_score, roc_auc_score
+        )
+
+        p_path = os.path.join(MODEL_DIR, "preprocessor.pkl")
+        f_path = os.path.join(MODEL_DIR, "feature_names.pkl")
+        x_path = os.path.join(MODEL_DIR, "X_test.csv")
+        y_path = os.path.join(MODEL_DIR, "y_test.csv")
+        j_path = os.path.join(MODEL_DIR, "xgb_model.json")
+        k_path = os.path.join(MODEL_DIR, "xgb_model.pkl")
+
+        for p in [p_path, f_path, x_path, y_path]:
+            if not os.path.exists(p):
+                raise FileNotFoundError(p)
+
+        if os.path.exists(j_path):
+            from xgboost import XGBClassifier
+            model = XGBClassifier()
+            model.load_model(j_path)
+        else:
+            model = joblib.load(k_path)
+
+        preprocessor = joblib.load(p_path)
+        feature_info = joblib.load(f_path)
+        all_features = feature_info["all_features"] if isinstance(feature_info, dict) else feature_info
+
+        X_test = pd.read_csv(x_path)
+        y_test = pd.read_csv(y_path).squeeze()
+
+        available = [c for c in all_features if c in X_test.columns]
+        X_proc    = preprocessor.transform(X_test[available])
+
+        y_prob = model.predict_proba(X_proc)[:, 1]
+        t_path = os.path.join(MODEL_DIR, "threshold.pkl")
+        threshold = joblib.load(t_path) if os.path.exists(t_path) else 0.30
+        y_pred = (y_prob >= threshold).astype(int)
+
+        return {
+            "accuracy":  accuracy_score(y_test, y_pred),
+            "f1":        f1_score(y_test, y_pred, zero_division=0),
+            "precision": precision_score(y_test, y_pred, zero_division=0),
+            "recall":    recall_score(y_test, y_pred, zero_division=0),
+            "roc_auc":   roc_auc_score(y_test, y_prob),
+            "threshold": float(threshold),
+            "approval_rate": float((y_pred == 0).mean()),
+        }
+    except Exception:
+        return {}
+
+
+def _load_training_info() -> dict:
+    try:
+        import joblib
+        info = joblib.load(os.path.join(MODEL_DIR, "feature_names.pkl"))
+        return info if isinstance(info, dict) else {}
+    except Exception:
+        return {}
+
+
+def _load_fairness_metrics() -> dict:
+    try:
+        from fairness.fairness_evaluator import evaluate_model_fairness
+        return evaluate_model_fairness()
+    except Exception:
+        from fairness.fairness_evaluator import _placeholder_metrics
+        return _placeholder_metrics()
+
+
+def _load_global_shap() -> list:
+    try:
+        from explainability.shap_explainer import explain_global
+        res = explain_global()
+        if res.get("placeholder"):
+            st.warning("Showing placeholder values from the literature: model/X_test_processed.pkl "
+                       "could not be read with the current model. Re-run model/train_model.py.")
+        return res["feature_importance"]
+    except Exception:
+        return []

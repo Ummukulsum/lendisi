@@ -1,0 +1,26 @@
+Lendisi — XGBoost Training Report
+========================================
+Dataset     : Home Credit Default Risk (Kaggle)
+Sample size : 150,000
+Features    : 33 (23 numeric, 10 categorical)
+Fairness-only attributes (not model inputs): CODE_GENDER
+Train size  : 120,000
+Test size   : 30,000
+Imbalance   : no resampling, no class weighting; threshold chosen on a validation split (max F1)
+Threshold   : reject when P(default) >= 0.16
+Monotone    : risk never falls as DEBT_INCOME_RATIO, LOAN_INCOME_RATIO rise; never rises as EXT_SOURCE_1, EXT_SOURCE_2, EXT_SOURCE_3, EXT_SOURCE_MEAN rise
+
+Metrics (held-out test set):
+  threshold     : 0.1600
+  accuracy      : 0.8502
+  precision     : 0.2358
+  recall        : 0.3815
+  f1            : 0.2914
+  roc_auc       : 0.7504
+  approval_rate : 0.8694
+  mean_p_default: 0.0796
+  cv_mean       : 0.7534
+  cv_std        : 0.0032
+
+Confusion matrix [[TN FP] [FN TP]]:
+  [[24583, 2995], [1498, 924]]
