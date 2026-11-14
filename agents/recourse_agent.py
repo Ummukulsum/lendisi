@@ -155,8 +155,10 @@ Boundaries:
 - Use only numbers that appear in the DECISION, PROFILE, OPTIONS or REFERENCE KNOWLEDGE.
   Copy them exactly. Do not calculate new figures.
 - When naming the main factors, use only the TOP FACTORS listed, in that order.
-- Suggest only the listed options (borrow less, clear some existing debt, increase income,
-  shorter repayment period). Never suggest changing age, gender or education.
+- Suggest only the changes listed under VERIFIED OPTIONS. Never suggest changing age,
+  gender or education.
+- Write plain text only. No LaTeX, no maths markup such as \\frac or \\text, no brackets around
+  formulas. Give a formula in words, e.g. "quick ratio = (current assets - inventory) / current liabilities".
 - Never give gender, race, religion or marital status as a reason. Gender is not a model input.
 - Never promise approval. Never suggest hiding or misreporting information.
 - Do not recommend a specific bank, and give no investment, EPF, tax or legal advice.
@@ -180,14 +182,28 @@ REFERENCE KNOWLEDGE (Lendisi facts; treat as true):
     sections = [decision_prompt_block(decision)]
     if profile_lines:
         sections.append("APPLICANT PROFILE:\n" + "\n".join(profile_lines))
+    msme = decision.get("kind") == "msme"
+    if msme:
+        shap_lines = _format_shap_lines(shap_vals, limit=3 if intent in {"approval_reason", "summary"} else 2,
+                                        msme=True)
     if shap_lines and intent in {"approval_reason", "summary", "recourse"}:
-        sections.append("TOP FACTORS (most influential first):\n" + "\n".join(shap_lines))
+        if msme:
+            head = "FAILURE-RISK FACTORS (explain check 1 only, most influential first):"
+            if not decision.get("approved") and decision.get("health_ok"):
+                head = ("FAILURE-RISK FACTORS (check 1 PASSED, so these did NOT cause the decline. "
+                        "Do not give them as reasons for the decline; only mention them if asked "
+                        "about the failure risk or the ratios):")
+            sections.append(head + "\n" + "\n".join(shap_lines))
+        else:
+            sections.append("TOP FACTORS (most influential first):\n" + "\n".join(shap_lines))
     if intent in {"recourse", "approval_reason", "summary"}:
         if cf_lines:
-            sections.append("VERIFIED OPTIONS (each checked with both models and the DSR limit):\n"
-                            + "\n".join(cf_lines))
+            head = ("VERIFIED OPTIONS (failure-risk options re-scored with the model; repayment-cover "
+                    "options are exact arithmetic; each changes one thing):" if msme else
+                    "VERIFIED OPTIONS (each checked with both models and the DSR limit):")
+            sections.append(head + "\n" + "\n".join(cf_lines))
         elif not decision.get("approved"):
-            sections.append("VERIFIED OPTIONS: none. No single realistic change clears all three checks.")
+            sections.append("VERIFIED OPTIONS: none. No single realistic change clears all the checks.")
     if intent == "bank_product" or state.get("retrieved"):
         from agents.retriever import documents_prompt_block
         sections.append(documents_prompt_block(state.get("retrieved", []) or []))
@@ -264,7 +280,7 @@ def recourse_advisor_node(state: dict) -> dict:
         st.caption(f"ℹ️ LLM fallback active: {str(e)[:60]}")
         return template()
 
-    return {**state, "agent_response": response_text, "response_source": "llm"}
+    return {**state, "agent_response": strip_latex(response_text), "response_source": "llm"}
 
 
 def _history_lines(chat_history, turns: int = 4) -> str:
@@ -277,13 +293,36 @@ def _history_lines(chat_history, turns: int = 4) -> str:
     return "\n".join(lines)
 
 
-def _format_shap_lines(shap_values, limit: int = 3) -> list[str]:
+def strip_latex(text: str) -> str:
+    """Safety net: the chat shows plain markdown, so LaTeX appears as raw code.
+    Turn \\text{a}, \\frac{a}{b}, \\times and \\[ \\] / [ ... ] wrappers into plain text."""
+    import re
+    if not text or "\\" not in text:
+        return text
+    t = text
+    for _ in range(3):
+        t = re.sub(r"\\(?:text|mathrm|textbf|operatorname)\{([^{}]*)\}", r"\1", t)
+    for _ in range(3):
+        t = re.sub(r"\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}", r"(\1) / (\2)", t)
+    t = re.sub(r"\\(?:times|cdot)", "x", t)
+    t = re.sub(r"\\(?:left|right)", "", t)
+    t = re.sub(r"\\[\[\]()]", "", t)                       # \[ \] \( \)
+    t = re.sub(r"\$\$?([^$\n]+)\$\$?", r"\1", t)              # $...$
+    t = re.sub(r"^[ \t]*\[[ \t]*(.+?)[ \t]*\][ \t]*$", r"\1", t, flags=re.M)  # a line that is just [ ... ]
+    t = re.sub(r"\(\(([^()]*)\)\)", r"(\1)", t)
+    return t.replace("\\", "")
+
+
+def _format_shap_lines(shap_values, limit: int = 3, msme: bool = False) -> list[str]:
     lines = []
     for item in shap_values[:limit]:
         feature, value = _parse_shap_item(item)
         if feature is None:
             continue
-        direction = "helped approval" if value > 0 else "worked against approval"
+        if msme:   # MSME SHAP explains failure risk: negative value = raised the risk
+            direction = "lowered the failure risk" if value > 0 else "raised the failure risk"
+        else:
+            direction = "helped approval" if value > 0 else "worked against approval"
         lines.append(f"- {feature}: {direction}")
     return lines
 

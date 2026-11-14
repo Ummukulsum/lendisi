@@ -38,6 +38,12 @@ def render(go_to):
     # Outside the form so changing it immediately updates the
     # amount and term limits below.
     loan_type, loan_cfg = render_loan_type_picker()
+
+    # Business financing has its own form and model (ui/msme_view.py)
+    if loan_type == "msme":
+        from ui.msme_view import render_form as render_msme_form
+        render_msme_form(go_to, loan_cfg)
+        return
     min_amount, max_amount = loan_cfg["amount_range"]
     min_months, max_months = loan_cfg["tenure_range"]
     term_options = [y for y in [1, 2, 3, 4, 5, 7, 9, 10, 15, 20]
@@ -244,6 +250,8 @@ def render(go_to):
 
         # Store form data in session state so result/recourse/chat
         # screens can access it without re-collecting from the user
+        st.session_state.app_kind = "personal"
+        st.session_state.msme_result = None
         st.session_state.form_data = {
             "income":          income,
             "loan_amount":     loan_amount,

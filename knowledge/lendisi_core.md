@@ -48,9 +48,9 @@ of the repayment check or the DSR limit. Always say which check failed.
 
 ## 3. What the applicant enters
 
-- **Loan type**: personal financing or credit card / revolving credit are
-  scored. Car financing and business (MSME) financing show bank offers only,
-  with **no AI decision**, because the models were not trained on them.
+- **Loan type**: personal financing and credit card / revolving credit are
+  scored by the personal models. Business (MSME) financing has its own model
+  (section 8b). Car financing shows bank offers only, with **no AI decision**.
 - **Loan amount** (RM) and **loan term** (years).
 - **Estimated monthly repayment**: loan amount ÷ number of months. This is a
   simple flat estimate **with no interest**, so real instalments will be higher.
@@ -173,6 +173,36 @@ loan-to-income, instalment-to-income), never as raw ringgit amounts.
   Bank Personal Loan, AEON Bank Personal Financing-i, and AEON Credit Service
   i-Cash Personal Financing (general and government employee), Hire
   Purchase-i and Easy Payment. AEON Credit Service is a non-bank lender.
+
+## 8b. Business (MSME) financing
+
+- Business applications get two checks instead of three:
+  1. **Failure risk (AI).** An XGBoost model estimates the risk that the
+     business fails within 3 years from 12 ratios of its latest annual
+     accounts (profit margins, return on assets, debt ratio, current and
+     quick ratio, short-term debt, inventory days). Limit **7.5%**.
+     The loan amount is not an input, so asking for more money cannot
+     change this check. Company size is not an input either.
+  2. **Repayment cover (rule).** Debt service coverage ratio (DSCR) =
+     yearly operating profit ÷ yearly loan repayments (this loan + existing
+     business loans, flat, no interest). Must be at least **1.25×**, a
+     common bank benchmark (prototype assumption).
+- Data: Polish Companies Bankruptcy dataset (UCI, CC BY 4.0), 10,416 Polish
+  companies, 2000–2013. No public Malaysian SME credit data with outcomes
+  exists. AUC 0.76 on unseen companies. Fairness between smaller and larger
+  companies: DIR 0.96 (pass), Equalised Odds 0.14 (above the 0.10 limit).
+- Limits: Polish accounting and economy differ from Malaysia (MFRS/MPERS);
+  covers registered companies, not necessarily micro-businesses; predicts
+  business failure, not loan default. It is a financial-health indicator.
+- Paths to approval for businesses: pay down short-term debt, add owner's
+  capital, improve yearly profit (each re-checked with the model), or for
+  repayment cover: borrow less, a longer term (up to 7 years), clear some
+  existing loans, or higher operating profit.
+- A U.S. small-business loan dataset (SBA) was tested and rejected: its loan
+  term field revealed the outcome, and without it the model could be gamed
+  by asking for a bigger loan.
+- Car financing is not scored: the only vehicle loans in the training data
+  are short plans (median 12 months), not 5–9 year car financing.
 
 ## 9. Help outside Lendisi
 

@@ -50,7 +50,7 @@ LOAN_TYPES = {
     "msme": {
         "label": "Business (MSME) financing",
         "model_contract_type": "Cash loans",
-        "scored": False,
+        "scored": True,          # separate business model: model/predict_msme.py
         "amount_range": (5_000, 500_000),
         "tenure_range": (12, 84),
         "rate_type": "effective",
@@ -136,9 +136,9 @@ def render_loan_type_picker():
     st.session_state.loan_type = choice
     cfg = LOAN_TYPES[choice]
     if not cfg["scored"]:
-        st.info("Our AI model was trained on personal and revolving credit only, so for "
-                f"{cfg['label'].lower()} we can compare bank offers but cannot give an AI "
-                "eligibility decision.")
+        st.info(f"Lendisi does not score {cfg['label'].lower()}. The only vehicle loans in our training "
+                "data are short plans (median 12 months), not 5–9 year car financing, so a model would be "
+                "guessing. You can compare bank offers here and ask the advisor about hire purchase terms.")
     return choice, cfg
 
 

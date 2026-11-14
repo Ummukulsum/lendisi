@@ -1,0 +1,297 @@
+# ============================================================
+# ui/msme_view.py — business (MSME) financing: form + result
+#
+# Shown when the loan type is "Business (MSME) financing".
+#   render_form()   the loan and 8 figures from the latest annual accounts
+#   render_result() two checks, each clickable, like the personal result:
+#       1. Failure risk (AI)    model/predict_msme.py, SHAP explained
+#       2. Repayment cover      DSCR >= 1.25 (rule)
+#     plus model-checked paths to approval and the data's limitations.
+# ============================================================
+
+import html
+
+import streamlit as st
+
+from ui.theme import CSS_BAD as BAD, CSS_GOOD as GOOD, CSS_INK as INK, CSS_MUTED as MUTED
+
+ACCOUNT_FIELDS = [
+    # key, label, help, default
+    ("revenue", "Annual revenue (RM)", "Total sales for the last financial year.", 600_000),
+    ("operating_profit", "Operating profit (RM)",
+     "Profit from the business's operations, before interest and tax (EBIT).", 90_000),
+    ("net_profit", "Net profit after tax (RM)", "The bottom line. Enter a negative number for a loss.", 60_000),
+    ("total_assets", "Total assets (RM)", "Everything the business owns: cash, stock, receivables, equipment, property.", 400_000),
+    ("total_liabilities", "Total liabilities (RM)", "Everything the business owes: loans, suppliers, other debts.", 150_000),
+    ("current_assets", "Current assets (RM)", "Cash, stock and money owed to you that turn into cash within 12 months.", 180_000),
+    ("inventory", "Of which inventory / stock (RM)", "Part of current assets. Enter 0 for service businesses.", 30_000),
+    ("current_liabilities", "Current liabilities (RM)", "Debts due within 12 months: suppliers, short-term loans, overdraft.", 80_000),
+]
+TERMS = [1, 2, 3, 4, 5, 6, 7]
+
+
+def _prev(key, default):
+    return (st.session_state.get("msme_form") or {}).get(key, default)
+
+
+# ── Form ──────────────────────────────────────────────────────
+def render_form(go_to, cfg):
+    from model.predict_msme import DSCR_MIN, available
+    if not available():
+        st.warning("The business model files (model/msme_model.json, msme_features.pkl) are missing. "
+                   "Run model/train_msme_model.py.")
+        return
+
+    st.info("Business financing is assessed differently from personal loans: an AI model reads your "
+            "latest annual accounts to estimate the risk of business failure, and a repayment-cover "
+            "check makes sure profit can carry the loan.")
+
+    st.markdown('<div class="ln-h2 ln-form-h">Loan details</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns(2)
+    lo, hi = cfg["amount_range"]
+    with c1:
+        loan = st.number_input("Loan amount requested (RM)", min_value=lo, max_value=hi, step=5_000,
+                               value=int(min(max(_prev("loan_amount", 100_000), lo), hi)))
+        years = st.selectbox("Loan term", TERMS, index=TERMS.index(_prev("term_years", 5)),
+                             format_func=lambda y: f"{y} year{'s' if y > 1 else ''}")
+        existing = st.number_input("Existing business loan repayments (RM per month)", min_value=0,
+                                   max_value=500_000, step=500, value=int(_prev("existing_monthly", 0)),
+                                   help="All current monthly repayments on business loans, hire purchase and financing.")
+    with c2:
+        instal = int(loan / (years * 12))
+        st.markdown(
+            f'<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div>'
+            f'<strong>RM {instal:,}</strong>'
+            f'<p class="ln-caption">RM {loan:,} over {years * 12} months, flat, no interest. '
+            f'Your yearly operating profit should cover all loan repayments at least {DSCR_MIN}×.</p></div>',
+            unsafe_allow_html=True)
+
+    st.markdown('<div class="ln-h2 ln-form-h">Your latest annual accounts</div>', unsafe_allow_html=True)
+    st.caption("From your most recent financial statements (MPERS / SSM filing). Lendisi uses them only "
+               "to compute ratios; the figures are not stored.")
+    with st.form("msme_accounts_form"):
+        cols = st.columns(2)
+        values = {}
+        for i, (key, label, help_, default) in enumerate(ACCOUNT_FIELDS):
+            with cols[i % 2]:
+                values[key] = st.number_input(label, value=int(_prev(key, default)), step=1_000,
+                                              min_value=None if key == "net_profit" or key == "operating_profit" else 0,
+                                              help=help_)
+        submitted = st.form_submit_button("Check my business application", type="primary", width="stretch")
+
+    if not submitted:
+        return
+    from model.predict_msme import assess, validate
+    form = {**values, "loan_amount": loan, "term_years": years, "existing_monthly": existing}
+    errors = validate(form)
+    if errors:
+        for e in errors:
+            st.error(e)
+        return
+    with st.spinner("Assessing the business…"):
+        res = assess(form)
+    _store(form, res)
+    go_to("msme_result")
+
+
+def _store(form, res):
+    """Keep the result, and fill the shared keys the advisor and step bar use."""
+    from agents.decision_context import build_msme_decision
+    ss = st.session_state
+    ss.msme_form, ss.msme_result, ss.app_kind = form, res, "msme"
+    ss.prediction = 0 if res["approved"] else 1
+    ss.approved = res["approved"]
+    ss.approval_prob = 1 - res["p_bankrupt"]
+    # Advisor convention: positive = helped the application (lowered the risk)
+    ss.shap_values = [(r["label"], -r["points"]) for r in res["shap"]]
+    ss.counterfactuals = res["options"]
+    ss.decision = build_msme_decision(form, res)
+    ss.chat_history = []
+    ss.form_data = {"loan_type": "msme", "loan_amount": form["loan_amount"], "loan_term_years": form["term_years"]}
+
+
+# ── Result ────────────────────────────────────────────────────
+def render_result(go_to):
+    from ui.steps import step_nav
+    step_nav("result", go_to)
+    res, form = st.session_state.get("msme_result"), st.session_state.get("msme_form")
+    if not res:
+        go_to("form")
+        return
+
+    _hero(res)
+    _checks(res, form)
+
+    st.divider()
+    left, right = st.columns([5, 7], gap="large")
+    with left:
+        _ratios_table(res)
+    with right:
+        _waterfall(res)
+
+    st.divider()
+    _paths(res)
+    st.divider()
+    st.markdown('<div class="ln-h2">Bank offers</div>', unsafe_allow_html=True)
+    st.caption("Lendisi's bank rate table does not list business financing products yet. "
+               "Ask the advisor about financing terms, or compare SME products directly with banks.")
+    c1, c2 = st.columns(2)
+    with c1:
+        if st.button("Ask the advisor →", type="primary", width="stretch", key="msme_chat"):
+            go_to("chat")
+    with c2:
+        if st.button("Edit my business figures", width="stretch", key="msme_edit"):
+            go_to("form")
+    _limitations(res)
+
+
+def _hero(res):
+    risk, limit = res["risk_pct"], res["limit_pct"]
+    if res["approved"]:
+        head = "Your business is likely to qualify."
+        sub = "Both checks pass: low risk of business failure, and profit covers the repayments."
+    elif not res["health_ok"] and not res["dscr_ok"]:
+        head = "Declined: high failure risk, and profit does not cover the repayments."
+        sub = "Both checks fail. The paths below show what would change each one."
+    elif not res["health_ok"]:
+        head = f"Declined: the model sees a {risk:.1f}% risk of business failure. The limit is {limit:.1f}%."
+        sub = "Profit covers the repayments, but the accounts look too fragile for this loan."
+    else:
+        head = (f"Declined: profit would cover repayments only {res['dscr']:.2f}×. "
+                f"Banks usually need {res['dscr_min']}×.")
+        sub = "The business itself looks healthy; the loan is too large for its profit."
+    colour = GOOD if res["health_ok"] else BAD
+    st.markdown(
+        f'<div class="ln-hero"><div><h1 class="ln-headline">{html.escape(head)}</h1>'
+        f'<p class="ln-sub">{html.escape(sub)}</p></div>'
+        f'<div class="ln-verdict" style="color:{colour}">{risk:.1f}%'
+        f'<small>risk of business failure within 3 years</small></div></div>',
+        unsafe_allow_html=True)
+
+
+def _checks(res, form):
+    def label(ok, title, value, rule):
+        return f"{':green[✓]' if ok else ':red[✗]'} {title} **{value}** · {rule}"
+    with st.container(key="ln_checks", horizontal=True, gap="small"):
+        with st.popover(label(res["health_ok"], "Failure risk", f"{res['risk_pct']:.1f}%",
+                              f"limit {res['limit_pct']:.1f}%"), key="msme_chk_health"):
+            m = res["metrics"]
+            st.markdown(
+                "**What it is.** An AI model's estimate of the chance the business fails within 3 years, "
+                "from 12 ratios of your annual accounts (profitability, debt and liquidity). It was trained "
+                "on 10,416 Polish companies, 2000–2013 (UCI Polish Companies Bankruptcy data).\n\n"
+                f"**Your result.** {res['risk_pct']:.1f}% against a limit of {res['limit_pct']:.1f}%, so this check "
+                f"{'passes' if res['health_ok'] else 'does not pass'}. The average company in the data has "
+                f"about {res['shap_base']:.1f}%.\n\n"
+                "**Why this limit.** It was chosen on held-out data to balance catching companies that later "
+                "failed against flagging healthy ones.\n\n"
+                f"**How reliable.** AUC {m['roc_auc']:.2f} on unseen companies (0.5 = guessing, 1 = perfect). "
+                "Your loan amount is not an input, so asking for more money cannot change this check.")
+        with st.popover(label(res["dscr_ok"], "Repayment cover", f"{res['dscr']:.2f}×",
+                              f"needs {res['dscr_min']}×"), key="msme_chk_dscr"):
+            annual = 12 * (res["instalment"] + form["existing_monthly"])
+            st.markdown(
+                "**What it is.** The debt service coverage ratio (DSCR): yearly operating profit divided by "
+                "yearly loan repayments.\n\n"
+                f"**Your numbers.** This loan RM {res['instalment']:,.0f} a month + existing RM "
+                f"{form['existing_monthly']:,.0f} = RM {annual:,.0f} a year. Operating profit RM "
+                f"{form['operating_profit']:,.0f} ÷ RM {annual:,.0f} = **{res['dscr']:.2f}×**.\n\n"
+                f"**The limit.** {res['dscr_min']}× is a common bank benchmark (a prototype assumption; each "
+                "bank sets its own). The repayment estimate is flat and ignores interest, so a real bank's "
+                "figure will be lower.")
+    st.caption("Click a check to see how it was worked out.")
+
+
+def _ratios_table(res):
+    from model.predict_msme import SHORT_LABELS, fmt_ratio
+    st.markdown('<div class="ln-h2">Your ratios</div>', unsafe_allow_html=True)
+    rows = "".join(f'<tr><td>{html.escape(SHORT_LABELS[k])}</td><td class="num">{fmt_ratio(k, v)}</td></tr>'
+                   for k, v in res["ratios"].items())
+    st.markdown(f'<div class="ln-table-wrap"><table class="ln-table"><tr><th>Ratio</th><th class="num">Value</th></tr>'
+                f'{rows}</table></div>', unsafe_allow_html=True)
+    st.caption("Computed from the figures you entered. The model uses ratios only, so currency does not matter.")
+
+
+def _waterfall(res, top=6):
+    st.markdown('<div class="ln-h2 ln-h2-row"><span>What drives your failure risk</span>'
+                '<small>SHAP, in percentage points</small></div>', unsafe_allow_html=True)
+    if res["health_ok"] and not res["dscr_ok"]:
+        st.markdown(f'<div class="ln-wf-note">This chart explains the <b>failure risk</b>, which passes '
+                    f'({res["risk_pct"]:.1f}%, limit {res["limit_pct"]:.1f}%). The decline comes from '
+                    f'repayment cover ({res["dscr"]:.2f}×, needs {res["dscr_min"]}×), a separate check.</div>',
+                    unsafe_allow_html=True)
+    factors = res["shap"][:top]
+    other = sum(r["points"] for r in res["shap"][top:])
+    base = res["shap_base"]
+    span = max(res["limit_pct"] * 2, res["risk_pct"] * 1.15, base * 1.6)
+    pct = lambda v: max(0.0, min(100.0, v / span * 100))
+    line = pct(res["limit_pct"])
+
+    def row(label, left, width, value, colour, total=False):
+        cls = "ln-wf-row total" if total else "ln-wf-row"
+        return (f'<div class="{cls}"><span>{html.escape(label)}</span>'
+                f'<div class="ln-wf-track line" style="--ln-line:{line}%"><div class="ln-wf-bar" '
+                f'style="left:{left}%;width:{max(width, 0.4)}%;background:{colour}"></div></div>'
+                f'<span class="ln-wf-val" style="color:{colour}">{value}</span></div>')
+
+    rows = [row("Average company", 0, pct(base), f"{base:.1f}%", "#A7BFB0")]
+    run = base
+    for r in factors + ([{"label": "Other ratios", "value": "", "points": other}] if abs(other) > 0.005 else []):
+        v = r["points"]
+        a, b = pct(run), pct(run + v)
+        colour = BAD if v > 0.005 else GOOD if v < -0.005 else MUTED
+        lab = f'{r["label"]} ({r["value"]})' if r.get("value") else r["label"]
+        rows.append(row(lab, min(a, b), abs(b - a), f'{"+" if v >= 0 else "−"}{abs(v):.1f}', colour))
+        run += v
+    rows.append(row("Your failure risk", 0, pct(res["risk_pct"]), f'{res["risk_pct"]:.1f}%',
+                    GOOD if res["health_ok"] else BAD, total=True))
+    st.markdown("".join(rows) + f'<p class="ln-caption">Every company starts from the average risk, '
+                f'{base:.1f}%. Red factors raise it, green lower it. The dashed line is the limit, '
+                f'{res["limit_pct"]:.1f}%.</p>', unsafe_allow_html=True)
+
+
+def _paths(res):
+    st.markdown('<div class="ln-h2">Paths to approval</div>', unsafe_allow_html=True)
+    if res["approved"]:
+        st.success("Both checks pass. No changes are needed for this loan.")
+        return
+    if not res["options"]:
+        st.info("No single realistic change clears the failing check. The advisor can talk you through "
+                "longer-term steps.")
+        return
+    st.caption("Each option changes one thing. Failure-risk options were re-scored with the model before "
+               "being shown; repayment-cover options are exact arithmetic.")
+    cols = st.columns(min(3, len(res["options"])))
+    for i, o in enumerate(res["options"]):
+        ch = o["changes"][0]
+        with cols[i % len(cols)]:
+            with st.container(border=True):
+                st.markdown(f"**{o['badge']}**")
+                f0, t0 = int(float(ch["from"])), int(float(ch["to"]))
+                if "(RM)" in ch["label"]:
+                    st.markdown(f"{ch['label'].replace(' (RM)', '')}: RM {f0:,} → **RM {t0:,}**")
+                else:
+                    st.markdown(f"{ch['label']}: {f0} → **{t0}**")
+                st.caption(o["note"])
+
+
+def _limitations(res):
+    m = res["metrics"]
+    with st.expander("About this business model and its limits"):
+        st.markdown(
+            f"""
+**Data.** Polish Companies Bankruptcy dataset (UCI ML Repository, CC BY 4.0): 10,416 Polish companies,
+2000–2013, labelled by whether they went bankrupt within 3 years. No public Malaysian SME credit dataset
+with outcomes was available.
+
+**How well it works.** AUC {m['roc_auc']:.2f} on unseen companies (cross-validated {m['cv_auc_mean']:.2f}).
+It flags about {m['recall']:.0%} of companies that later failed.
+
+**Fairness (smaller vs larger companies).** Approval rates are similar (DIR {m['DIR_small_large']:.2f},
+passes ≥ 0.80), but error rates differ more than the 0.10 limit (Equalised Odds {m['EOD_small_large']:.2f}).
+Company size is not a model input.
+
+**Limits.** Polish accounting standards and economic conditions differ from Malaysia (MFRS / MPERS);
+the data covers registered companies that file accounts, not necessarily micro-businesses; it predicts
+business failure, not loan default. Treat the result as a financial-health indicator, not a bank decision.
+""")

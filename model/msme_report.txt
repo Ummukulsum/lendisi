@@ -1,0 +1,30 @@
+Lendisi — MSME Financial-Health Model Report
+==============================================
+Dataset     : Polish Companies Bankruptcy (UCI #365, CC BY 4.0), file 3year
+Label       : bankrupt within 3 years (1) vs still operating (0)
+Companies   : 10,416 after removing duplicates; bankrupt 4.7%
+Train/val/test: 6,665 / 1,667 / 2,084 (stratified)
+Features    : 12 ratios (NP_TA, TL_TA, WC_TA, CA_CL, SALES_TA, OP_TA, NP_SALES, OP_SALES, QUICK, CA_TL, CL_TA, INV_DAYS)
+Not inputs  : company size (fairness only), the requested loan (judged by DSCR in the app)
+Monotone    : {'NP_TA': -1, 'TL_TA': 1, 'WC_TA': -1, 'CA_CL': -1, 'OP_TA': -1, 'NP_SALES': -1, 'OP_SALES': -1, 'QUICK': -1, 'CA_TL': -1, 'CL_TA': 1}
+Threshold   : flag when P(bankrupt) >= 0.075 (max F1 on validation); health line 92 points
+
+Metrics (held-out test set unless stated):
+  roc_auc                   : 0.762
+  cv_auc_mean               : 0.7386
+  cv_auc_std                : 0.0225
+  cv_auc_unconstrained      : 0.7582
+  cv_auc_logistic_baseline  : 0.7276
+  accuracy                  : 0.8536
+  precision                 : 0.1321
+  recall                    : 0.3737
+  f1                        : 0.1953
+  approval_rate             : 0.8656
+  bankrupt_rate_test        : 0.0475
+  auc_other_horizons        : {'1year': 0.7354, '5year': 0.8298}
+  DIR_small_large           : 0.962
+  EOD_small_large           : 0.139
+  approval_rate_small_large : {0: 0.882, 1: 0.849}
+
+Confusion matrix [[TN FP] [FN TP]] (positive = bankrupt):
+  [[1742, 243], [62, 37]]

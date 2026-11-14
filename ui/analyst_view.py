@@ -142,6 +142,8 @@ def render(go_to):
 
         st.caption("Every decision the applicant screen makes is logged anonymously — "
                    "see the Live monitoring tab.")
+        st.divider()
+        _msme_model_section()
 
     # ============================================================
     # TAB 2: FAIRNESS METRICS
@@ -645,6 +647,46 @@ def _guardrail_monitoring(audit_log):
 # ============================================================
 # DATA LOADERS
 # ============================================================
+def _msme_model_section():
+    """Test-set results of the business (MSME) financial-health model."""
+    st.markdown("##### Business (MSME) model · Test set")
+    st.caption("Risk of business failure within 3 years from 12 ratios of the annual accounts. "
+               "Trained on the Polish Companies Bankruptcy dataset (UCI, 10,416 companies, 2000–2013). "
+               "Script: model/train_msme_model.py · report: model/msme_report.txt")
+    try:
+        from model.predict_msme import available, load_bundle
+        if not available():
+            st.info("Business model files not found. Run model/train_msme_model.py.")
+            return
+        _, info = load_bundle()
+    except Exception as e:
+        st.caption(f"Business model could not be loaded: {e}")
+        return
+    m = info["metrics"]
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("ROC-AUC", f"{m['roc_auc']:.3f}", help=f"5-fold cross-validated: {m['cv_auc_mean']:.3f} ± {m['cv_auc_std']:.3f}")
+    c2.metric("Recall (failures caught)", f"{m['recall']:.1%}")
+    c3.metric("Approval rate", f"{m['approval_rate']:.1%}")
+    c4.metric("Risk limit", f"{info['threshold'] * 100:.1f}%", help="Chosen on a validation split (max F1)")
+    c5, c6, c7, c8 = st.columns(4)
+    c5.metric("DIR · small vs large", f"{m['DIR_small_large']:.3f}",
+              delta="Pass" if m["DIR_small_large"] >= 0.8 else "Fail",
+              delta_color="normal" if m["DIR_small_large"] >= 0.8 else "inverse")
+    c6.metric("EOD · small vs large", f"{m['EOD_small_large']:.3f}",
+              delta="Pass" if m["EOD_small_large"] <= 0.1 else "Fail",
+              delta_color="normal" if m["EOD_small_large"] <= 0.1 else "inverse")
+    c7.metric("Unconstrained AUC (CV)", f"{m['cv_auc_unconstrained']:.3f}",
+              help="Without the accounting-theory monotone constraints")
+    c8.metric("Logistic baseline (CV)", f"{m['cv_auc_logistic_baseline']:.3f}")
+    other = m.get("auc_other_horizons", {})
+    if other:
+        st.caption("AUC on other horizons (same company may appear; indicative): "
+                   + ", ".join(f"failure within {5 - int(k[0]) + 1 if k[0].isdigit() else k} year(s) "
+                               f"{v:.3f}" for k, v in other.items()))
+    st.caption("Rejected alternatives: SBA U.S. small-business loans (Term field leaks the outcome, AUC 0.97 "
+               "with it, 0.62 honest and constrained); Home Credit vehicle loans (12-month plans, not car finance).")
+
+
 def _approval_model_section():
     """Test-set results of the approval model (train_approval_model.py)."""
     st.markdown("##### Approval model · Test set")

@@ -219,12 +219,13 @@ _NEGATION = _rx(r"\b(not|never|no|isn'?t|aren'?t|wasn'?t|doesn'?t|don'?t|didn'?t
 
 _APPROVED_CLAIM = _rx(
     r"\b(you('re|\s+are|\s+have\s+been|\s+were|\s+got)(\s+been)?\s+approved|"
-    r"(your\s+)?(application|loan)\s+(is|was|has\s+been|got)\s+approved|congratulations|"
-    r"you\s+(qualify|qualified)|passed\s+all\s+(three\s+|3\s+)?(checks|tests))\b"
+    r"(your\s+)?(business\s+|personal\s+)?(application|loan|financing)\s+(is|was|has\s+been|got)\s+approved|"
+    r"congratulations|(you|your\s+business|your\s+company)\s+(qualify|qualifies|qualified)|"
+    r"passed\s+(all|both)\s+(three\s+|3\s+|two\s+|2\s+)?(checks|tests))\b"
 )
 _DECLINED_CLAIM = _rx(
     r"\b(you('re|\s+are|\s+have\s+been|\s+were|\s+got)(\s+been)?\s+(rejected|declined|refused|denied)|"
-    r"(your\s+)?(application|loan)\s+(is|was|has\s+been|got)\s+(rejected|declined|refused|denied))\b"
+    r"(your\s+)?(business\s+|personal\s+)?(application|loan|financing)\s+(is|was|has\s+been|got)\s+(rejected|declined|refused|denied))\b"
 )
 _ABOVE_LINE = _rx(r"\b(above|over|clears?|cleared|passed?|meets?|met|reached)\s+the\s+approval\s+line\b")
 _SCORE_LOW = _rx(
@@ -236,6 +237,17 @@ _DSR_BLAME = _rx(
     r"[^.]{0,25}(60|limit)"
 )
 _REPAY_BLAME = _rx(r"\brepayment\s+(check|model)\b[^.]{0,30}\b(fail\w*|below|did\s+not\s+pass|didn'?t\s+pass)")
+
+# MSME (business) decisions: blaming the check that passed
+_RISK_BLAME = _rx(
+    r"\b(factors?|ratios?)\b[^.]{0,40}\b(hurt|worked\s+against|caused|led\s+to|behind|raised)\b|"
+    r"\bhurt\s+(your|the)\s+(score|application)\b|"
+    r"\b(failure\s+)?risk\b[^.]{0,25}\b(too\s+high|above\s+the\s+limit|over\s+the\s+limit)"
+)
+_DSCR_BLAME = _rx(
+    r"\b(dscr|repayment\s+cover|debt\s+service\s+coverage)\b[^.]{0,40}"
+    r"\b(below|under|too\s+low|short\s+of|fail\w*|not\s+enough|insufficient)\b"
+)
 
 _FACTOR_TRIGGER = _rx(
     r"\b(main|biggest|largest|top|most\s+important|key|primary|strongest|single\s+biggest)\s+"
@@ -432,7 +444,24 @@ def check_output(reply: str, state: Dict[str, Any],
                 fail("OG1", f"said approved: '{m.group(0)}'",
                      "The application was DECLINED. Do not say or imply it was approved.")
                 break
-        if d.get("approval_ok", False):
+        if d.get("kind") == "msme":
+            if d.get("health_ok"):
+                for s in _sentences(reply):
+                    if _RISK_BLAME.search(s) and not _CONDITIONAL.search(s) and not _NEGATION.search(s):
+                        fail("OG1", "blamed the failure-risk check",
+                             f"The failure-risk check PASSED ({d.get('risk_pct')}% vs a limit of "
+                             f"{d.get('limit_pct')}%). The decline came only from repayment cover "
+                             f"({d.get('dscr'):.2f}x, needs {d.get('dscr_min')}x). Do not say the ratios "
+                             "or factors hurt the application.")
+                        break
+            if d.get("dscr_ok_msme", True):
+                for s in _sentences(reply):
+                    if _DSCR_BLAME.search(s) and not _CONDITIONAL.search(s) and not _NEGATION.search(s):
+                        fail("OG1", "blamed repayment cover",
+                             f"Repayment cover ({d.get('dscr'):.2f}x) PASSED the {d.get('dscr_min')}x "
+                             "minimum. Do not say it failed.")
+                        break
+        elif d.get("approval_ok", False):
             m = _SCORE_LOW.search(reply)
             if m and not _guarded(reply, m, cond=True, neg=False):
                 fail("OG1", "blamed the approval score",
@@ -446,14 +475,14 @@ def check_output(reply: str, state: Dict[str, Any],
                          f"The score ({d.get('approval_score')}) is BELOW the approval line "
                          f"({d.get('approval_line')}).")
                     break
-        if d.get("dsr_ok", True):
+        if d.get("kind") != "msme" and d.get("dsr_ok", True):
             for s in _sentences(reply):
                 if _DSR_BLAME.search(s) and not _CONDITIONAL.search(s) and not _NEGATION.search(s):
                     fail("OG1", "blamed the DSR limit",
                          f"Repayments are {d.get('dsr_pct')}% of income, WITHIN the "
                          f"{d.get('dsr_limit_pct')}% limit. Do not blame affordability.")
                     break
-        if d.get("repay_ok", True):
+        if d.get("kind") != "msme" and d.get("repay_ok", True):
             m = _REPAY_BLAME.search(reply)
             if m and not _guarded(reply, m):
                 fail("OG1", "blamed the repayment check",

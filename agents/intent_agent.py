@@ -46,6 +46,9 @@ _APPLICATION_TERMS = {
     "bank", "lender", "maybank", "cimb", "aeon", "boost", "fee", "fees", "charge",
     "stamp duty", "settlement", "takaful", "insurance", "profit rate", "financing",
     "hire purchase", "car loan", "pds", "product disclosure", "salary deduction",
+    # Business (MSME) financing
+    "business", "msme", "sme", "company", "dscr", "cover", "profit", "revenue", "liabilities",
+    "assets", "ratio", "margin", "failure", "bankrupt", "cash flow", "inventory", "capital",
 }
 
 _OUT_OF_SCOPE_TERMS = {
@@ -177,13 +180,24 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
     fairness_summary = state.get("fairness_summary", "") or ""
     fairness_alerts = state.get("fairness_alerts", []) or []
 
+    msme = decision.get("kind") == "msme"
     top_features = _top_shap_features(shap_values, limit=2,
-                                      helped_first=bool(decision.get("approved", approved)))
+                                      helped_first=bool(decision.get("approved", approved)),
+                                      msme=msme)
     top_changes = _top_counterfactual_summary(counterfactuals)
 
     if intent == "approval_reason":
-        drivers = (f"The strongest factors in the score were {'; '.join(top_features)}. "
-                   if top_features else "")
+        if msme and not decision.get("approved") and decision.get("health_ok"):
+            # Check 1 passed: the ratios did not cause this decline, so do not blame them.
+            drivers = (f"The failure-risk check passed ({decision.get('risk_pct')}% against a limit of "
+                       f"{decision.get('limit_pct')}%), so the business itself looks sound; the decline "
+                       "comes only from the loan repayments being too large for the operating profit. ")
+        elif msme:
+            drivers = (f"The ratios that moved the failure risk most were {'; '.join(top_features)}. "
+                       if top_features else "")
+        else:
+            drivers = (f"The strongest factors in the score were {'; '.join(top_features)}. "
+                       if top_features else "")
         next_step = ("If you want, I can also tell you the most realistic next change to make."
                      if not approved else "I can also explain what each factor means.")
         return f"{outcome_text} {drivers}{next_step}"
@@ -196,7 +210,7 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
             )
         if top_features:
             return (
-                f"No single realistic change was found that clears all three checks. "
+                f"No single realistic change was found that clears all the checks. "
                 f"The most important factors are {', '.join(top_features)}. "
                 "Longer-term steps are paying every bill on time for 12 months and reducing total debt."
             )
@@ -230,6 +244,11 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
     # summary / default in-scope template
     if top_features:
         feature_text = "; ".join(top_features)
+        if msme and not decision.get("approved") and decision.get("health_ok"):
+            return (f"{outcome_text} The failure-risk check passed, so the business itself looks sound; "
+                    "the decline is about the loan size relative to operating profit.")
+        if msme:
+            return f"{outcome_text} The ratios that moved the failure risk most were {feature_text}."
         return f"{outcome_text} The main factors in the score were {feature_text}."
     return (
         f"{outcome_text} "
@@ -261,7 +280,8 @@ def _term_score(text: str, keywords: set[str]) -> int:
     return score
 
 
-def _top_shap_features(shap_values: List[Any], limit: int = 2, helped_first: bool = False) -> List[str]:
+def _top_shap_features(shap_values: List[Any], limit: int = 2, helped_first: bool = False,
+                       msme: bool = False) -> List[str]:
     features: List[str] = []
     normalised = []
     for item in shap_values:
@@ -281,8 +301,11 @@ def _top_shap_features(shap_values: List[Any], limit: int = 2, helped_first: boo
     ranked = helped + hurt if helped_first else hurt + helped
 
     for feature, value in ranked[:limit]:
-        direction = "helped" if value > 0 else "hurt"
-        features.append(f"{feature} ({direction} your score)")
+        if msme:   # MSME SHAP explains failure risk: negative value = raised the risk
+            direction = "lowered your failure risk" if value > 0 else "raised your failure risk"
+        else:
+            direction = ("helped" if value > 0 else "hurt") + " your score"
+        features.append(f"{feature} ({direction})")
     return features
 
 

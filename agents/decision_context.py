@@ -86,8 +86,73 @@ def fallback_decision(approved: bool, probability: float,
     }
 
 
+# ── Business (MSME) financing ─────────────────────────────────
+def build_msme_decision(form: Dict[str, Any], res: Dict[str, Any]) -> Dict[str, Any]:
+    """Decision dict for a business application (model/predict_msme.py).
+    kind="msme" switches the sentence, prompt block and number list.
+    approval_ok / dsr_ok / repay_ok mirror the checks so the existing
+    output guardrails stay meaningful."""
+    return {
+        "kind": "msme",
+        "approved": bool(res["approved"]),
+        "risk_pct": round(res["risk_pct"], 1), "limit_pct": round(res["limit_pct"], 1),
+        "health_ok": bool(res["health_ok"]),
+        "dscr": round(res["dscr"], 2), "dscr_min": res["dscr_min"], "dscr_ok_msme": bool(res["dscr_ok"]),
+        "approval_ok": bool(res["health_ok"]), "dsr_ok": True, "repay_ok": True,
+        "decline_reasons": list(res["decline_reasons"]),
+        "loan_amount": float(form["loan_amount"]), "term_years": float(form["term_years"]),
+        "instalment": round(res["instalment"]), "existing_monthly": float(form["existing_monthly"]),
+        "revenue": float(form["revenue"]), "operating_profit": float(form["operating_profit"]),
+        "net_profit": float(form["net_profit"]), "total_assets": float(form["total_assets"]),
+        "total_liabilities": float(form["total_liabilities"]), "current_assets": float(form["current_assets"]),
+        "current_liabilities": float(form["current_liabilities"]), "inventory": float(form["inventory"]),
+        "ratios": dict(res["ratios"]),
+    }
+
+
+def _msme_reason_text(d):
+    parts = []
+    if "health" in d.get("decline_reasons", []):
+        parts.append(f"the model estimates a {d['risk_pct']}% risk of business failure within 3 years, "
+                     f"above the {d['limit_pct']}% limit")
+    if "dscr" in d.get("decline_reasons", []):
+        parts.append(f"operating profit covers the loan repayments only {d['dscr']:.2f} times, "
+                     f"below the {d['dscr_min']} times banks usually need")
+    return "; ".join(parts)
+
+
+def _msme_sentence(d):
+    if d.get("approved"):
+        return (f"Your business passed both checks: a {d['risk_pct']}% risk of failure within 3 years "
+                f"(limit {d['limit_pct']}%) and repayment cover of {d['dscr']:.2f} times (needs {d['dscr_min']}).")
+    return f"Your business application was declined because {_msme_reason_text(d)}."
+
+
+def _msme_prompt_block(d):
+    from model.predict_msme import SHORT_LABELS, fmt_ratio
+    mark = lambda ok: "PASS" if ok else "FAIL"
+    lines = [f"DECISION: {'APPROVED' if d['approved'] else 'DECLINED'} (business / MSME financing)",
+             f"- Check 1, failure risk within 3 years (AI model on annual accounts): {d['risk_pct']}% "
+             f"(limit {d['limit_pct']}%) -> {mark(d['health_ok'])}",
+             f"- Check 2, repayment cover (DSCR = operating profit / yearly repayments): {d['dscr']:.2f}x "
+             f"(needs {d['dscr_min']}x) -> {mark(d['dscr_ok_msme'])}"]
+    if not d["approved"]:
+        names = {"health": "check 1 (failure risk)", "dscr": "check 2 (repayment cover)"}
+        lines.append("- Declined by: " + ", ".join(names[r] for r in d["decline_reasons"]))
+    lines.append(f"- Loan RM {d['loan_amount']:,.0f} over {d['term_years']:g} years: about RM {d['instalment']:,} "
+                 f"a month (flat, no interest); existing business repayments RM {d['existing_monthly']:,.0f} a month")
+    lines.append(f"- Accounts: revenue RM {d['revenue']:,.0f}, operating profit RM {d['operating_profit']:,.0f}, "
+                 f"net profit RM {d['net_profit']:,.0f}, total assets RM {d['total_assets']:,.0f}, "
+                 f"total liabilities RM {d['total_liabilities']:,.0f}")
+    lines.append("- Ratios: " + ", ".join(f"{SHORT_LABELS.get(k, k)} {fmt_ratio(k, v)}" for k, v in d["ratios"].items()))
+    lines.append("- The loan amount is not an input to check 1; only check 2 depends on it.")
+    return "\n".join(lines)
+
+
 def decision_sentence(d: Dict[str, Any]) -> str:
     """One correct, plain-English sentence about the outcome."""
+    if d.get("kind") == "msme":
+        return _msme_sentence(d)
     score, line = d.get("approval_score"), d.get("approval_line")
     score_txt = f"Your chance-of-approval score is {score} out of 100"
     if line is not None:
@@ -111,6 +176,8 @@ def decision_sentence(d: Dict[str, Any]) -> str:
 
 def decision_prompt_block(d: Dict[str, Any]) -> str:
     """The DECISION section of the LLM prompt."""
+    if d.get("kind") == "msme":
+        return _msme_prompt_block(d)
     def mark(ok):
         return "PASS" if ok else "FAIL"
 
@@ -137,6 +204,18 @@ def decision_prompt_block(d: Dict[str, Any]) -> str:
 def decision_numbers(d: Dict[str, Any]) -> List[float]:
     """Every number the advisor may legitimately quote about the decision."""
     vals: List[float] = []
+    if d.get("kind") == "msme":
+        for k in ("risk_pct", "limit_pct", "dscr", "dscr_min", "loan_amount", "term_years", "instalment",
+                  "existing_monthly", "revenue", "operating_profit", "net_profit", "total_assets",
+                  "total_liabilities", "current_assets", "current_liabilities", "inventory"):
+            if isinstance(d.get(k), (int, float)):
+                vals.append(float(d[k]))
+        vals += [d["term_years"] * 12, 12 * (d["instalment"] + d["existing_monthly"]),
+                 abs(d["risk_pct"] - d["limit_pct"]), d["total_assets"] - d["total_liabilities"],
+                 d["current_assets"] - d["current_liabilities"]]
+        for v in d.get("ratios", {}).values():
+            vals += [float(v), float(v) * 100]
+        return vals
     for k in ("approval_score", "approval_line", "repay_score", "repay_line", "dsr_pct",
               "dsr_limit_pct", "loan_amount", "income", "monthly_debt", "instalment", "term_years"):
         v = d.get(k)

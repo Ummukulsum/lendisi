@@ -38,6 +38,9 @@ st.set_page_config(
 # the next one.
 APPLICATION_DEFAULTS = {
     "form_data":        {},
+    "app_kind":         "personal",  # "personal" or "msme" (business financing)
+    "msme_form":        {},          # business application inputs
+    "msme_result":      None,        # model/predict_msme.assess() output
     "prediction":       None,
     "approval_prob":    None,
     "shap_values":      [],
@@ -113,11 +116,16 @@ def start_over():
 # ============================================================
 # NAV BAR
 # ============================================================
-on_result = st.session_state.screen == "result" and st.session_state.prediction is not None
+on_result = (st.session_state.screen in ("result", "msme_result")
+             and st.session_state.prediction is not None)
 hdr_left, hdr_right = st.columns([5, 6], vertical_alignment="center")
 with hdr_left:
     fd = st.session_state.form_data
-    if fd and st.session_state.screen in ("result", "recourse", "chat"):
+    mf = st.session_state.get("msme_form") or {}
+    if st.session_state.get("app_kind") == "msme" and mf and st.session_state.screen in ("msme_result", "chat"):
+        line = (f"Business financing · RM {mf['loan_amount']:,} · {mf['term_years'] * 12} mo · "
+                f"revenue RM {mf['revenue']:,}/yr")
+    elif fd and st.session_state.screen in ("result", "recourse", "chat") and "income" in fd and fd.get("income"):
         line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
                 f"income RM {fd['income']:,}/mo")
     else:
@@ -157,7 +165,7 @@ st.divider()
 # ============================================================
 s = st.session_state.screen
 
-if s in ("result", "recourse", "chat") and st.session_state.prediction is None:
+if s in ("result", "recourse", "chat", "msme_result") and st.session_state.prediction is None:
     s = "form" if st.session_state.role == "applicant" else "role_select"
     st.session_state.screen = s
 if s == "analyst" and st.session_state.role != "analyst":
@@ -172,6 +180,8 @@ try:
         from ui.result_view import render; render(go_to)
     elif s == "recourse":
         from ui.recourse_view import render; render(go_to)
+    elif s == "msme_result":
+        from ui.msme_view import render_result; render_result(go_to)
     elif s == "chat":
         from ui.chat_view import render; render(go_to)
     elif s == "analyst":
