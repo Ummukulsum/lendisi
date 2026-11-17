@@ -50,7 +50,8 @@ of the repayment check or the DSR limit. Always say which check failed.
 
 - **Loan type**: personal financing and credit card / revolving credit are
   scored by the personal models. Business (MSME) financing has its own model
-  (section 8b). Car financing shows bank offers only, with **no AI decision**.
+  (section 8b). Car financing (hire purchase) has its own two-layer check
+  (section 8c).
 - **Loan amount** (RM) and **loan term** (years).
 - **Estimated monthly repayment**: loan amount ÷ number of months. This is a
   simple flat estimate **with no interest**, so real instalments will be higher.
@@ -201,8 +202,59 @@ loan-to-income, instalment-to-income), never as raw ringgit amounts.
 - A U.S. small-business loan dataset (SBA) was tested and rejected: its loan
   term field revealed the outcome, and without it the model could be gamed
   by asking for a bigger loan.
-- Car financing is not scored: the only vehicle loans in the training data
-  are short plans (median 12 months), not 5–9 year car financing.
+- Car financing does not use a car-specific model: the only vehicle loans in
+  the Home Credit data are short plans (median 12 months). See section 8c.
+
+## 8c. Car financing (hire purchase)
+
+An early, indicative soft check before going to a bank. It does not pull a
+credit record, so it does not affect the credit score; a later bank
+application creates an enquiry and can. Results: **Likely eligible**,
+**Borderline**, **Unlikely**, or **Can't be financed as entered**. Never
+"approved" or "declined": the bank decides after verifying documents.
+
+- **Layer 1, rules (checked first).** Law: deposit at least 10% of the cash
+  price (Hire-Purchase Act 1967, s.31), so at most 90% is financed; EIR cap
+  17% a year for tenures up to 5 years, 16% for longer (Hire-Purchase
+  (Amendment) Act, in force 1 June 2026). BNM: vehicle financing up to 9
+  years. Bank practice (differs by bank): used cars up to 7 years; car age +
+  tenure up to 15 years; applicant age at the end of the loan up to 70; DSR
+  up to 60% typical, 60–70% borderline, above 70% unlikely, on net income
+  (after tax and EPF; some banks use gross). Lendisi assumption: minimum net
+  income RM 2,000; 4+ credit enquiries in 12 months makes it Borderline.
+- **A legal failure** ("can't be financed as entered") is about the deal, not
+  the person. Any other rule failure gives **Unlikely**.
+- **Layer 2, repayment model** (Home Credit, AUC 0.75, recall 0.38) for
+  applicants who pass the rules. It judges the borrower, not the car. Its
+  risk only makes a result **Borderline** (from about 9.6%), never Unlikely:
+  on held-out data about 3 in 4 people at its 16% line went on to repay.
+- **Adapted for car loans:** repayment speed (instalment ÷ loan) is fixed at
+  a typical value, because its learned effect would make longer tenures look
+  safer; credit enquiries are a rule, because the model learned the opposite
+  of what banks expect. Deal features (deposit share, tenure, car age) are
+  rules only.
+- **DSR is a rule, not just a model input:** fewer than 1% of training loans
+  had DSR above 48%, and above that the model's output stops changing.
+- **Paths:** a bigger deposit, a cheaper car, a different tenure (longer
+  lowers the instalment but adds total interest), clearing a debt, a clean
+  repayment record (about 12 months), pausing new credit applications. Each
+  changes one thing and is re-checked; none is a guarantee.
+- **How much car can I afford:** the highest car price at a comfortable
+  budget (instalment within 20% of net income, a rule of thumb), at the usual
+  60% DSR limit, and at the 70% stretch, with the legal 10% deposit or the
+  applicant's savings. Running costs are not included.
+- **How hire purchase works now:** EIR on a reducing balance means interest is
+  charged only on what is still owed, so paying more or settling early saves
+  interest. The flat rate and the Rule of 78 are not allowed for new loans
+  from 1 June 2026. Some existing flat-rate loans may get an early-settlement
+  goodwill discount during a transition period to 31 March 2027.
+- **Why a bank may decide differently:** it verifies income and documents,
+  checks CCRIS and CTOS directly, has its own limits, and assesses the car.
+- **If the bank says no:** ask the bank for the reason; check your own CCRIS
+  (eCCRIS) or CTOS report; compare with Lendisi's result. AKPK only if there
+  are signs of debt strain.
+- Lendisi never recommends a car, brand, bank or product, and never predicts
+  a particular bank's decision.
 
 ## 9. Help outside Lendisi
 

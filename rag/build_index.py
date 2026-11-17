@@ -12,6 +12,12 @@
 # never needs the PDFs or a rebuild. agents/retriever.py builds
 # the TF-IDF search index from it at start-up (a fraction of a second).
 #
+# Hire-purchase documents are checked for the 2026 rules by their wording,
+# not their date (lenders had a transition period to 31 March 2027, so a
+# late-2026 sheet can still describe flat rates). A car PDS that mentions a
+# flat rate or Rule 78 but not EIR / reducing balance is marked
+# "pre-2026" and the advisor is told so when it quotes it.
+#
 # Run from the project folder after adding or replacing a PDF:
 #   python rag/build_index.py
 # ============================================================
@@ -39,6 +45,14 @@ def clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def pre_2026_terms(text: str) -> bool:
+    """True when hire-purchase wording is the old flat-rate / Rule 78 kind."""
+    t = text.lower()
+    new = bool(re.search(r"\b(effective\s+(interest|profit)?\s*rate|eir|reducing\s+balance)\b", t))
+    old = bool(re.search(r"\b(flat\s+(interest\s+|profit\s+)?rates?|rule\s+(of\s+)?78)\b", t))
+    return old and not new
+
+
 def chunk_words(words, size=WORDS, overlap=OVERLAP):
     if len(words) <= size:
         yield words
@@ -60,6 +74,7 @@ def main():
     for src in sources:
         path = os.path.join(PDS_DIR, src["file"])
         reader = PdfReader(path)
+        first = len(chunks)
         for page_no, page in enumerate(reader.pages, 1):
             text = clean(page.extract_text() or "")
             # Documented fixes for text the PDF extraction scrambles
@@ -85,6 +100,11 @@ def main():
                     "text": " ".join(piece),
                 })
         print(f"{src['provider']:20} {src['product'][:45]:45} pages {len(reader.pages)}")
+        if src["loan_type"] == "car" and pre_2026_terms(" ".join(c["text"] for c in chunks[first:])):
+            for c in chunks[first:]:
+                c["terms"] = "pre-2026"
+            print(f"   WARNING: {src['file']} describes flat-rate / Rule 78 terms, not EIR on a reducing "
+                  "balance. Marked pre-2026; look for an updated PDS.")
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump({"built_from": [s["file"] for s in sources], "chunks": chunks}, f, indent=1)
     print(f"\n{len(chunks)} English chunks from {len(sources)} documents "

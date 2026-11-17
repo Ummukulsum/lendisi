@@ -53,9 +53,16 @@ def render(go_to):
     # ---- Suggested questions (only on first message) ----
     if len(st.session_state.chat_history) == 1:
         st.markdown("**Try asking:**")
-        approved_now = (st.session_state.get("decision") or {}).get(
-            "approved", st.session_state.get("approved", False))
-        if approved_now:
+        dec = st.session_state.get("decision") or {}
+        approved_now = dec.get("approved", st.session_state.get("approved", False))
+        if dec.get("kind") == "car":
+            suggestions = [
+                "Why did I get this result?",
+                "Which path is easiest for me?" if dec.get("outcome") != "likely" else "How much car can I afford?",
+                "What is EIR and how is it different from a flat rate?",
+                "What should I do if the bank says no?",
+            ]
+        elif approved_now:
             suggestions = [
                 "Explain my result in plain English",
                 "What helped my score the most?",
@@ -94,7 +101,8 @@ def render(go_to):
     c1, c2, c3 = st.columns(3)
     with c1:
         if st.button("← Back to options", width="stretch"):
-            go_to("recourse")
+            kind = st.session_state.get("app_kind")
+            go_to(f"{kind}_result" if kind in ("msme", "car") else "recourse")
     with c2:
         if st.button("Start new chat", width="stretch"):
             _new_chat()
@@ -170,6 +178,11 @@ def _build_opening() -> str:
     positives   = [f for f, v in shap_values if v > 0]
 
     text = decision_sentence(decision) + "\n\n"
+    if decision.get("kind") == "car":
+        return text + ("I can explain each rule, your repayment risk, the paths, how much car fits your budget, "
+                       "how hire purchase works under the 2026 rules, or what to do if a bank says no. I can't "
+                       "recommend a car or a bank, or predict a particular bank's decision. What would you like "
+                       "to know?")
     if decision.get("approved"):
         top_pos = positives[0] if positives else "your financial profile"
         text += (f"The strongest positive factor in your score is **{top_pos.lower()}**. "

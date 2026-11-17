@@ -42,10 +42,10 @@ LOAN_TYPES = {
     "car": {
         "label": "Car financing (hire purchase)",
         "model_contract_type": "Cash loans",
-        "scored": False,
-        "amount_range": (10_000, 300_000),
+        "scored": True,          # rules + repayment model: model/predict_car.py
+        "amount_range": (10_000, 1_000_000),   # car price
         "tenure_range": (12, 108),
-        "rate_type": "flat",
+        "rate_type": "effective",               # EIR, reducing balance since 1 June 2026
     },
     "msme": {
         "label": "Business (MSME) financing",

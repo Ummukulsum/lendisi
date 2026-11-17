@@ -249,6 +249,31 @@ _DSCR_BLAME = _rx(
     r"\b(below|under|too\s+low|short\s+of|fail\w*|not\s+enough|insufficient)\b"
 )
 
+# Car financing (hire purchase): an indicative check never "approves"
+_CAR_CERTAINTY = _rx(
+    r"\b(you('re|\s+are|\s+have\s+been|\s+will\s+be|\s+would\s+be)\s+(approved|accepted)|"
+    r"(application|loan|financing)\s+(is|was|has\s+been|will\s+be)\s+(approved|accepted)|"
+    r"guarantee[sd]?|definitely\s+(get|be|qualify)|congratulations|you\s+(qualify|qualified))\b"
+)
+_CAR_OUTCOME_CLAIM = _rx(
+    r"\b(result|outcome|check)\s+(is|was|came\s+out(\s+as)?|shows|of)\s+['\"“]?"
+    r"(likely\s+eligible|borderline|unlikely|can'?t\s+be\s+financed)|"
+    r"\byou('re|\s+are)\s+(likely\s+eligible|borderline|unlikely\s+to\s+(get|be)|"
+    r"not\s+eligible|ineligible)"
+)
+_CAR_WORD_TO_OUTCOME = [("likely eligible", "likely"), ("borderline", "borderline"),
+                        ("can't be financed", "not_possible"), ("cant be financed", "not_possible"),
+                        ("not eligible", "unlikely"), ("ineligible", "unlikely"), ("unlikely", "unlikely")]
+_CAR_BLAME = {
+    "deposit": _rx(r"\bdeposit\b[^.]{0,40}\b(too\s+(low|small)|below|under|not\s+enough|insufficient)\b"),
+    "dsr": _rx(r"\b(dsr|debt\s+service|repayments?\s+(vs|versus|to)\s+income)\b[^.]{0,40}"
+               r"\b(above|over|too\s+high|exceeds?|exceeded)\b"),
+    "age_end": _rx(r"\bage\b[^.]{0,30}\b(too\s+(old|high)|above\s+the|over\s+the)\b"),
+    "eir": _rx(r"\b(eir|interest\s+rate|rate)\b[^.]{0,30}\b(above|over|exceeds?)\s+the\s+(legal\s+)?(cap|limit)"),
+}
+_CAR_MODEL_BLAME = _rx(r"\b(repayment\s+)?risk\b[^.]{0,30}\b(too\s+high|above\s+the\s+(line|limit)|"
+                       r"close\s+to\s+the\s+(line|limit))")
+
 _FACTOR_TRIGGER = _rx(
     r"\b(main|biggest|largest|top|most\s+important|key|primary|strongest|single\s+biggest)\s+"
     r"(factor|reason|issue|concern|driver|problem|thing)s?\b"
@@ -421,6 +446,50 @@ def _number_ok(x: float, allowed: List[float]) -> bool:
     return False
 
 
+def _og1_car(reply: str, d: Dict[str, Any], fail) -> None:
+    """OG1 for the car check: never approved/guaranteed, the right outcome
+    word, and no blaming a rule or the model when it did not cause the result."""
+    label = d.get("outcome_label", "")
+    for sent in _sentences(reply):
+        low = sent.lower()
+        m = _CAR_CERTAINTY.search(sent)
+        if m and not _guarded(sent, m) and "bank" not in low[:m.start()]:
+            fail("OG1", f"claimed approval or a guarantee: '{m.group(0)}'",
+                 f"Lendisi's car check is an indicative soft check. The result is '{label}'. Never say approved, "
+                 "accepted or guaranteed; the bank decides after verifying documents.")
+            return
+        m = _DECLINED_CLAIM.search(sent)
+        if m and "bank" not in low and not _CONDITIONAL.search(sent):
+            fail("OG1", f"said declined: '{m.group(0)}'",
+                 f"Lendisi does not decline anyone. The result is '{label}'. Use only that outcome word.")
+            return
+        m = _CAR_OUTCOME_CLAIM.search(sent)
+        if m and not _CONDITIONAL.search(sent[:m.start()]) and "20%" not in sent and "lower" not in low:
+            said = next((o for w, o in _CAR_WORD_TO_OUTCOME if w in m.group(0).lower()), None)
+            if said and said != d.get("outcome"):
+                fail("OG1", f"wrong outcome: '{m.group(0)}'",
+                     f"The result is '{label}', not '{m.group(0)}'.")
+                return
+    failed_rules = set(d.get("reasons", [])) | ({"dsr"} if "dsr" in d.get("flags", []) else set())
+    for rid, rx in _CAR_BLAME.items():
+        if rid in failed_rules:
+            continue
+        for sent in _sentences(reply):
+            if rx.search(sent) and not _CONDITIONAL.search(sent) and not _NEGATION.search(sent):
+                rule = next((r for r in d.get("rules", []) if r["id"] == rid), None)
+                fail("OG1", f"blamed a rule that passed ({rid})",
+                     f"The {rule['title'] if rule else rid} rule PASSED ({rule['value'] if rule else ''}). "
+                     "Do not say it caused the result.")
+                return
+    if not any(f.startswith("model") for f in d.get("flags", [])) and d.get("risk_pct") is not None:
+        for sent in _sentences(reply):
+            if _CAR_MODEL_BLAME.search(sent) and not _CONDITIONAL.search(sent) and not _NEGATION.search(sent):
+                fail("OG1", "blamed the repayment model",
+                     f"The repayment risk ({d['risk_pct']}%) is below the borderline band "
+                     f"({d['band_lo_pct']}%). Do not say the risk caused the result.")
+                return
+
+
 def check_output(reply: str, state: Dict[str, Any],
                  extra_numbers: Iterable[float] = (),
                  bank_names: Optional[List[str]] = None) -> List[Dict[str, str]]:
@@ -438,7 +507,9 @@ def check_output(reply: str, state: Dict[str, Any],
         out.append({"rule": rule, "detail": detail[:200], "feedback": feedback})
 
     # OG1 Decision consistency
-    if not approved:
+    if d.get("kind") == "car":
+        _og1_car(reply, d, fail)
+    elif not approved:
         for m in _APPROVED_CLAIM.finditer(reply):
             if not _guarded(reply, m):
                 fail("OG1", f"said approved: '{m.group(0)}'",

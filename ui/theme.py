@@ -28,6 +28,7 @@ BG = "#FFFFFF"
 # Same colours as CSS variables, for inline HTML styles. They follow the
 # day/night switch automatically (the Python hex values above do not).
 CSS_INK, CSS_MUTED, CSS_GOOD, CSS_BAD = "var(--ln-ink)", "var(--ln-muted)", "var(--ln-good)", "var(--ln-bad)"
+CSS_WARN = "var(--ln-warn)"   # borderline (car financing)
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 LOGO_HEADER = os.path.join(ASSETS, "lendisi_logo_header.png")
@@ -63,7 +64,7 @@ CSS = """
 :root {
   --ln-bg: #FFFFFF; --ln-ink: #0F2A1B; --ln-muted: #5B7466; --ln-rule: #D0DDD5;
   --ln-accent: #14532D; --ln-bright: #22C55E; --ln-pale: #F0FDF4; --ln-hover: #166534;
-  --ln-good: #16A34A; --ln-bad: #DC2626; --ln-zone: #DCFCE7;
+  --ln-good: #16A34A; --ln-bad: #DC2626; --ln-zone: #DCFCE7; --ln-warn: #B45309;
   --ln-brand: #14532D; --ln-surface: #FFFFFF;
   --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
   --ln-mono: 'Spline Sans Mono', ui-monospace, Menlo, monospace;
@@ -176,6 +177,17 @@ hr { border-color: var(--ln-rule) !important; }
 .ln-caption { font-size: 12px !important; color: var(--ln-muted); line-height: 1.5; margin: 12px 0 0; }
 .ln-wf-note { font-size: 13px; line-height: 1.5; color: var(--ln-ink); background: var(--ln-pale);
   border-left: 3px solid var(--ln-bad); border-radius: 6px; padding: 10px 12px; margin: 0 0 14px; }
+.ln-wf-note.warn { border-left-color: var(--ln-warn); }
+.ln-wf-note.good { border-left-color: var(--ln-good); }
+/* ---- Car financing ---- */
+.ln-live { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin-top: 6px; }
+.ln-live div { font-size: 12px; color: var(--ln-muted); }
+.ln-live strong { display: block; font-family: var(--ln-mono); font-size: 18px; font-weight: 600; color: var(--ln-ink); }
+.ln-field-msg { font-size: 13px; margin: -6px 0 10px; }
+.ln-rule-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; padding: 6px 0;
+  border-bottom: 1px solid var(--ln-rule); font-size: 14px; color: var(--ln-ink); }
+.ln-rule-row small { display: block; color: var(--ln-muted); font-size: 12px; }
+.ln-rule-row .num { font-family: var(--ln-mono); text-align: right; }
 
 /* ---- Result: bank table ---- */
 .ln-table-wrap { overflow-x: auto; }
@@ -265,7 +277,7 @@ NIGHT_CSS = """
 :root {
   --ln-bg: #0B1A12; --ln-surface: #11251A; --ln-pale: #132B1E; --ln-ink: #E8F5EC; --ln-muted: #A3BFAE;
   --ln-rule: #26422F; --ln-accent: #4ADE80; --ln-bright: #22C55E; --ln-hover: #4ADE80;
-  --ln-good: #4ADE80; --ln-bad: #F87171; --ln-zone: #14532D; --ln-brand: #14532D;
+  --ln-good: #4ADE80; --ln-bad: #F87171; --ln-zone: #14532D; --ln-brand: #14532D; --ln-warn: #FBBF24;
 }
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stBottom"],
 [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"], [data-testid="stMain"] {

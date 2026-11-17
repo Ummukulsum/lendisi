@@ -27,12 +27,12 @@ def step_nav(current: str, go_to) -> None:
     current_i = ids.index(current)
     assessed = st.session_state.get("prediction") is not None
 
-    business = st.session_state.get("app_kind") == "msme"
+    kind = st.session_state.get("app_kind")
     with st.container(key="ln_steps", horizontal=True, gap="medium"):
         for i, (sid, label, screen) in enumerate(STEPS):
-            # Business applications show result and paths on one screen
-            if business and screen in ("result", "recourse"):
-                screen = "msme_result"
+            # Business and car applications show result and paths on one screen
+            if kind in ("msme", "car") and screen in ("result", "recourse"):
+                screen = f"{kind}_result"
             active = i == current_i
             text = f"✓ {label}" if i < current_i else f"{i + 1} {label}"
             reachable = (screen is not None and not active

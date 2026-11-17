@@ -149,10 +149,161 @@ def _msme_prompt_block(d):
     return "\n".join(lines)
 
 
+# ── Car financing (hire purchase) ─────────────────────────────
+CAR_OUTCOME_WORDS = {"likely": "Likely eligible", "borderline": "Borderline", "unlikely": "Unlikely",
+                     "not_possible": "Can't be financed as entered"}
+
+
+def build_car_decision(form: Dict[str, Any], res: Dict[str, Any]) -> Dict[str, Any]:
+    """Decision dict for a car application (model/predict_car.py).
+    kind="car" switches the sentence, prompt block, numbers and OG1 rules.
+    The approval model's score is deliberately NOT included: it is an
+    analyst-only signal and must never reach the applicant."""
+    import re as _re
+    from model.car_policy import affordability_table, policy
+    from model.predict import CREDIT_HISTORY_OPTIONS
+    fig = res["fig"]
+    row = next((r for r in affordability_table(form) if r["years"] == form["term_years"]), None)
+    path_numbers: List[float] = []
+    for p in res.get("paths", []):
+        for txt in (p.get("change", ""), p.get("note", "")):
+            for n in _re.findall(r"\d[\d,]*(?:\.\d+)?", txt or ""):
+                try:
+                    path_numbers.append(float(n.replace(",", "")))
+                except ValueError:
+                    pass
+    sens = None
+    if res["outcome"] != "not_possible":
+        from model.predict_car import evaluate
+        ev = evaluate([{**form, "net_income": form["net_income"] * 0.8}])[0]
+        sens = {"outcome": ev["outcome"], "dsr_pct": round(ev["fig"]["dsr_pct"]),
+                "income": round(form["net_income"] * 0.8)}
+    return {
+        "kind": "car",
+        "outcome": res["outcome"], "outcome_label": CAR_OUTCOME_WORDS[res["outcome"]],
+        "approved": res["outcome"] == "likely",
+        "reasons": list(res["reasons"]), "flags": list(res["flags"]), "notes": list(res["notes"]),
+        "rules": [{k: r[k] for k in ("id", "title", "layer", "ok", "value", "limit", "type", "message")}
+                  for r in res["rules"]],
+        "car_price": float(form["car_price"]), "is_new": bool(form["is_new"]), "car_age": form.get("car_age", 0),
+        "deposit": float(form["deposit"]), "deposit_pct": round(fig["deposit_pct"], 1),
+        "deposit_min_pct": policy("deposit_min_pct"),
+        "loan": round(fig["loan"]), "ltv_pct": round(fig["ltv_pct"]), "term_years": form["term_years"],
+        "months": fig["months"], "eir_pct": float(form["eir_pct"]), "instalment": round(fig["instalment"]),
+        "total_interest": round(fig["total_interest"]), "total_repayable": round(fig["instalment"] * fig["months"]),
+        "net_income": float(form["net_income"]), "commitments": float(form["commitments"]),
+        "dsr_pct": round(fig["dsr_pct"]), "dsr_ok_pct": policy("dsr_ok_pct"), "dsr_max_pct": policy("dsr_max_pct"),
+        "risk_pct": None if res["risk_pct"] is None else round(res["risk_pct"], 1),
+        "threshold_pct": round(res["threshold_pct"]), "band_lo_pct": round(res["band_lo_pct"], 1),
+        "late_payments": CREDIT_HISTORY_OPTIONS[form["late_payments"]][0],
+        "debt_strain": fig["dsr_pct"] > policy("dsr_ok_pct") or form["late_payments"] == "many",
+        "enquiries": int(form.get("enquiries", 0)), "enquiries_flag": policy("enquiries_flag"),
+        "age": form["age"], "age_at_end": form["age"] + form["term_years"], "max_age_at_end": policy("max_age_at_end"),
+        "afford": None if not row else {k: round(row[k]["price"]) for k in ("comfortable", "likely", "stretch")},
+        "comfortable_pct": policy("comfortable_instalment_pct"),
+        "sensitivity": sens, "path_numbers": path_numbers,
+    }
+
+
+def _car_reason_text(d):
+    by = {r["id"]: r for r in d["rules"]}
+    if d["outcome"] in ("not_possible", "unlikely"):
+        return " ".join(by[r]["message"] for r in d["reasons"] if r in by)
+    parts = []
+    if "dsr" in d["flags"]:
+        parts.append(f"repayments would take {d['dsr_pct']}% of net income, above the usual {d['dsr_ok_pct']}% "
+                     f"but within {d['dsr_max_pct']}%")
+    if "model_high" in d["flags"]:
+        parts.append(f"the repayment model sees some risk signals in your credit profile ({d['risk_pct']}%, "
+                     f"above its {d['threshold_pct']}% line)")
+    if "model" in d["flags"]:
+        parts.append(f"your repayment risk of {d['risk_pct']}% is close to the model's {d['threshold_pct']}% line")
+    if "enquiries" in d["flags"]:
+        parts.append(f"there were {d['enquiries']} credit enquiries in 12 months ({d['enquiries_flag']} or more "
+                     "suggests credit hunger to banks)")
+    return "; ".join(parts) + "."
+
+
+def _car_sentence(d):
+    tail = " This is indicative only; the bank decides after verifying your documents."
+    if d["outcome"] == "likely":
+        near = (f" It is close to the usual DSR limit." if "dsr_near" in d["notes"] else "")
+        return (f"Your car financing check is Likely eligible: every rule passes, repayments would take "
+                f"{d['dsr_pct']}% of your net income (usual limit {d['dsr_ok_pct']}%), and the repayment model "
+                f"puts your risk at {d['risk_pct']}% (its line is {d['threshold_pct']}%).{near}{tail}")
+    if d["outcome"] == "not_possible":
+        return f"Your car financing can't be financed as entered: {_car_reason_text(d)}{tail}"
+    return f"Your car financing check is {d['outcome_label']} because {_car_reason_text(d)}{tail}"
+
+
+def _car_prompt_block(d):
+    mark = lambda ok: "PASS" if ok else "FAIL"
+    lines = [f"RESULT: {d['outcome_label'].upper()} (car financing / hire purchase; an indicative soft check, "
+             "not a bank decision)"]
+    lines.append("- Layer 1 rules (checked before the model):")
+    for r in d["rules"]:
+        lines.append(f"  - {r['title']}: {r['value']} (limit: {r['limit']}; {r['type']}) -> {mark(r['ok'])}")
+    lines.append(f"- DSR {d['dsr_pct']}%: up to {d['dsr_ok_pct']}% is typical, {d['dsr_ok_pct']}-{d['dsr_max_pct']}% "
+                 f"is borderline, above {d['dsr_max_pct']}% is unlikely (bank practice, net income basis)")
+    if d["risk_pct"] is None:
+        lines.append("- Repayment model: NOT RUN, because a legal rule failed")
+    else:
+        lines.append(f"- Layer 2 repayment model: {d['risk_pct']}% risk of missed repayments; borderline from "
+                     f"{d['band_lo_pct']}%, model line {d['threshold_pct']}%. The model alone can only make the "
+                     "result Borderline, never Unlikely.")
+    if d["reasons"]:
+        lines.append("- Result decided by rule(s): " + ", ".join(d["reasons"]))
+    if d["flags"]:
+        lines.append("- Borderline because of: " + ", ".join(d["flags"]))
+    car = "new" if d["is_new"] else "used, %s years old" % d["car_age"]
+    lines.append(f"- Car RM {d['car_price']:,.0f} ({car}); "
+                 f"deposit RM {d['deposit']:,.0f} ({d['deposit_pct']}%, legal minimum {d['deposit_min_pct']}%); "
+                 f"amount financed RM {d['loan']:,}")
+    lines.append(f"- {d['term_years']} years ({d['months']} months) at {d['eir_pct']:.2f}% EIR, reducing balance: "
+                 f"RM {d['instalment']:,} a month; total interest RM {d['total_interest']:,}; total repayable "
+                 f"RM {d['total_repayable']:,}")
+    lines.append(f"- Net income RM {d['net_income']:,.0f} a month; existing commitments RM {d['commitments']:,.0f}; "
+                 f"late payments: {d['late_payments']}; credit enquiries in 12 months: {d['enquiries']} "
+                 f"(flag at {d['enquiries_flag']}; enquiries are a rule, not a model input)")
+    if d["afford"]:
+        a = d["afford"]
+        lines.append(f"- Affordable car price at this tenure: comfortable RM {a['comfortable']:,} (instalment within "
+                     f"{d['comfortable_pct']}% of income, a rule of thumb), usual DSR limit RM {a['likely']:,}, "
+                     f"stretch RM {a['stretch']:,}")
+    if d["sensitivity"]:
+        sv = d["sensitivity"]
+        lines.append(f"- If income were 20% lower (RM {sv['income']:,}): {CAR_OUTCOME_WORDS[sv['outcome']]} "
+                     f"(DSR {sv['dsr_pct']}%)")
+    lines.append(f"- Signs of debt strain (mention AKPK only if true or if asked about debt problems): "
+                 f"{'yes' if d['debt_strain'] else 'no'}")
+    return "\n".join(lines)
+
+
+def _car_numbers(d):
+    vals = [float(v) for k, v in d.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    for r in d["rules"]:
+        import re as _re
+        for n in _re.findall(r"\d[\d,]*(?:\.\d+)?", f"{r['value']} {r['limit']} {r['message']}"):
+            vals.append(float(n.replace(",", "")))
+    vals += d.get("path_numbers", [])
+    if d.get("afford"):
+        vals += list(d["afford"].values())
+    if d.get("sensitivity"):
+        vals += [d["sensitivity"]["dsr_pct"], d["sensitivity"]["income"]]
+    vals += [d["instalment"] + d["commitments"], d["car_price"] - d["deposit"], 100 - d["deposit_min_pct"],
+             d["car_price"] * d["deposit_min_pct"] / 100, 20, 80]
+    if d.get("risk_pct") is not None:
+        vals.append(abs(d["threshold_pct"] - d["risk_pct"]))
+    vals += [abs(d["dsr_pct"] - d["dsr_ok_pct"]), abs(d["dsr_pct"] - d["dsr_max_pct"])]
+    return vals
+
+
 def decision_sentence(d: Dict[str, Any]) -> str:
     """One correct, plain-English sentence about the outcome."""
     if d.get("kind") == "msme":
         return _msme_sentence(d)
+    if d.get("kind") == "car":
+        return _car_sentence(d)
     score, line = d.get("approval_score"), d.get("approval_line")
     score_txt = f"Your chance-of-approval score is {score} out of 100"
     if line is not None:
@@ -178,6 +329,8 @@ def decision_prompt_block(d: Dict[str, Any]) -> str:
     """The DECISION section of the LLM prompt."""
     if d.get("kind") == "msme":
         return _msme_prompt_block(d)
+    if d.get("kind") == "car":
+        return _car_prompt_block(d)
     def mark(ok):
         return "PASS" if ok else "FAIL"
 
@@ -204,6 +357,8 @@ def decision_prompt_block(d: Dict[str, Any]) -> str:
 def decision_numbers(d: Dict[str, Any]) -> List[float]:
     """Every number the advisor may legitimately quote about the decision."""
     vals: List[float] = []
+    if d.get("kind") == "car":
+        return _car_numbers(d)
     if d.get("kind") == "msme":
         for k in ("risk_pct", "limit_pct", "dscr", "dscr_min", "loan_amount", "term_years", "instalment",
                   "existing_monthly", "revenue", "operating_profit", "net_profit", "total_assets",

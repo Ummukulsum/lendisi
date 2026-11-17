@@ -46,6 +46,9 @@ _APPLICATION_TERMS = {
     "bank", "lender", "maybank", "cimb", "aeon", "boost", "fee", "fees", "charge",
     "stamp duty", "settlement", "takaful", "insurance", "profit rate", "financing",
     "hire purchase", "car loan", "pds", "product disclosure", "salary deduction",
+    # Car financing (hire purchase)
+    "car", "vehicle", "deposit", "down payment", "eir", "rule of 78", "reducing balance", "tenure",
+    "eligible", "borderline", "unlikely", "afford", "hire-purchase",
     # Business (MSME) financing
     "business", "msme", "sme", "company", "dscr", "cover", "profit", "revenue", "liabilities",
     "assets", "ratio", "margin", "failure", "bankrupt", "cash flow", "inventory", "capital",
@@ -82,6 +85,12 @@ _INTENT_KEYWORDS = {
         "penalty", "pds", "product disclosure", "hire purchase", "car loan", "tawarruq",
         "salary deduction", "civil servant", "government employee", "rule 78", "rebate", "ibra",
         "guarantor", "collateral", "tenure",
+    },
+    "hp_terms": {
+        "eir", "effective interest", "effective rate", "flat rate", "reducing balance", "rule of 78",
+        "rule 78", "early settlement", "settle early", "settle the loan early", "new law", "hire-purchase act",
+        "hire purchase act", "amendment", "deposit", "down payment", "how does hire purchase",
+        "what is hire purchase", "interest cap", "rate cap",
     },
     "summary": {
         "explain my result", "summarize", "summary", "what does this mean",
@@ -138,6 +147,17 @@ def classify_intent(user_message: str, form_data: Dict[str, Any] | None = None) 
         best_intent = "summary"
         best_score = 1
 
+    # Narrow car advisor: never pick a car, brand or bank, never predict a bank
+    if _NOT_ADVICE_RE.search(text):
+        return _result("not_advice", "in_scope", 0.9, "Asked for a recommendation or a bank's decision")
+    if any(p in text for p in _BANK_SAID_NO):
+        return _result("bank_said_no", "in_scope", 0.9, "The bank said no")
+    # General hire-purchase questions go to the knowledge base, not the bank documents,
+    # unless they name a bank or a bank-specific charge.
+    if best_intent == "bank_product" and _term_score(text, _INTENT_KEYWORDS["hp_terms"]) \
+            and not _term_score(text, _BANK_SPECIFIC):
+        best_intent = "hp_terms"
+
     confidence = min(0.99, 0.50 + best_score * 0.10 + app_score * 0.05)
     return _result(
         intent=best_intent,
@@ -147,9 +167,25 @@ def classify_intent(user_message: str, form_data: Dict[str, Any] | None = None) 
     )
 
 
+_NOT_ADVICE_RE = re.compile(
+    r"\b(which|what)\s+(car|cars|brand|model|bank|banks|lender|lenders)\b[^?.]{0,40}"
+    r"\b(should|best|recommend|cheapest|choose|pick|go\s+for|buy)\b"
+    r"|\b(recommend|suggest)\s+(a|me\s+a|any)?\s*(car|brand|bank|lender)\b"
+    r"|\b(will|would)\s+(the\s+)?(bank|banks|lender|maybank|cimb|public\s+bank|rhb|hong\s+leong|ambank|"
+    r"bank\s+islam|aeon|bsn)\s+(approve|accept|give\s+me|lend)\b"
+    r"|\bshould\s+i\s+(buy|get|choose)\s+(a|an|the)?\s*(proton|perodua|honda|toyota|myvi|axia|bezza|saga|"
+    r"x50|city|civic|vios|byd|nissan|mazda)\b", re.I)
+_BANK_SAID_NO = ("bank said no", "bank says no", "bank rejected", "bank declined", "bank turned me down",
+                 "rejected by the bank", "declined by the bank", "bank refused", "bank reject",
+                 "the bank didn't approve", "bank did not approve")
+_BANK_SPECIFIC = {"maybank", "cimb", "aeon", "boost", "public bank", "rhb", "hong leong", "ambank",
+                  "bank islam", "bsn", "fee", "fees", "charge", "pds", "product disclosure", "takaful",
+                  "insurance", "stamp duty", "processing", "bank's"}
+
+
 def should_bypass_llm(intent: str) -> bool:
     """Return True for intents that should always use a template response."""
-    return intent in {"out_of_scope", "greeting", "thanks"}
+    return intent in {"out_of_scope", "greeting", "thanks", "not_advice"}
 
 
 def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) -> str:
@@ -181,10 +217,20 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
     fairness_alerts = state.get("fairness_alerts", []) or []
 
     msme = decision.get("kind") == "msme"
+    car = decision.get("kind") == "car"
     top_features = _top_shap_features(shap_values, limit=2,
                                       helped_first=bool(decision.get("approved", approved)),
-                                      msme=msme)
+                                      msme=msme, car=car)
     top_changes = _top_counterfactual_summary(counterfactuals)
+
+    if intent == "not_advice":
+        return _not_advice_reply(decision)
+    if intent == "bank_said_no":
+        return _bank_said_no_reply(decision)
+    if intent == "hp_terms":
+        return HP_TERMS_REPLY
+    if car:
+        return _car_template(intent, decision, counterfactuals, top_features, outcome_text)
 
     if intent == "approval_reason":
         if msme and not decision.get("approved") and decision.get("health_ok"):
@@ -280,8 +326,72 @@ def _term_score(text: str, keywords: set[str]) -> int:
     return score
 
 
+HP_TERMS_REPLY = (
+    "Since 1 June 2026, new hire-purchase loans in Malaysia must quote an effective interest rate (EIR) "
+    "on a reducing balance: interest is charged only on what you still owe, so paying more or settling "
+    "early saves interest. The old flat rate and the Rule of 78 are no longer allowed for new loans. The "
+    "EIR is capped at 17% a year for tenures up to 5 years and 16% for longer ones. By law the deposit "
+    "must be at least 10% of the cash price, and BNM limits vehicle financing to 9 years. A longer tenure "
+    "lowers the monthly instalment but adds to the total interest you pay."
+)
+
+
+def _not_advice_reply(d):
+    text = ("I can't recommend a car, a brand or a bank, or predict what a particular bank will decide. "
+            "Each bank verifies your documents and applies its own limits. ")
+    if d.get("kind") == "car" and d.get("afford"):
+        a = d["afford"]
+        text += (f"What I can tell you: at {d['term_years']} years, a car up to about RM {a['comfortable']:,} keeps "
+                 f"the instalment within {d['comfortable_pct']}% of your income, and up to about RM {a['likely']:,} "
+                 f"stays within the usual {d['dsr_ok_pct']}% DSR limit. ")
+    return text + ("To compare banks, look at the EIR, the total interest and the early-settlement terms in each "
+                   "bank's product disclosure sheet.")
+
+
+def _bank_said_no_reply(d):
+    text = ("If a bank says no: 1) ask the bank for the reason; banks can tell you which part of the "
+            "assessment failed. 2) Check your own credit report (eCCRIS through BNM, or CTOS) for errors "
+            "or entries you don't recognise, and ask for corrections. 3) Compare the bank's reason with "
+            "Lendisi's result and paths; if they differ, the bank's verified figures or its own limits are "
+            "usually why.")
+    strain = d.get("debt_strain") if d.get("kind") == "car" else "dsr" in d.get("decline_reasons", [])
+    if strain:
+        text += (" 4) If your repayments already feel heavy, AKPK (Agensi Kaunseling dan Pengurusan Kredit) "
+                 "offers free debt counselling and repayment plans.")
+    return text
+
+
+def _car_template(intent, d, paths, top_features, outcome_text):
+    """Backup wording for the car advisor (also used when the AI is off
+    or fails a guardrail twice). Built only from the decision dict."""
+    model_flag = any(f.startswith("model") for f in d.get("flags", []))
+    if intent == "recourse":
+        usable = [p for p in paths if isinstance(p, dict) and p.get("change")]
+        if d["outcome"] == "likely" or not usable:
+            return (outcome_text + " " + ("No change is needed. A shorter tenure would cost less interest if the "
+                    "instalment still fits your budget." if d["outcome"] == "likely" else
+                    "No single realistic change gets to a better result. Paying every bill on time and reducing "
+                    "existing debts are the longer-term steps."))
+        bits = []
+        for p in usable[:3]:
+            reach = f", which reaches {p['outcome_label']}" if p.get("outcome_label") else ""
+            bits.append(f"{p['badge']}: {p['change'].replace('**', '')}{reach}")
+        return "The paths, each changing one thing: " + "; ".join(bits) + ". Changing what Lendisi shows is " \
+               "not a guarantee that a bank approves."
+    if model_flag and top_features:
+        drivers = f"The factors that raised your repayment risk most were {'; '.join(top_features)}. "
+    elif d["outcome"] in ("unlikely", "not_possible") or (d["outcome"] == "borderline" and not model_flag):
+        drivers = ("This comes from the rules, not the repayment model"
+                   + (f", which puts your risk at {d['risk_pct']}%." if d.get("risk_pct") is not None else ".") + " ")
+    else:
+        drivers = ""
+    offer = ("I can also explain the paths, how much car fits your budget, how hire purchase works, or what to "
+             "do if a bank says no.")
+    return f"{outcome_text} {drivers}{offer}"
+
+
 def _top_shap_features(shap_values: List[Any], limit: int = 2, helped_first: bool = False,
-                       msme: bool = False) -> List[str]:
+                       msme: bool = False, car: bool = False) -> List[str]:
     features: List[str] = []
     normalised = []
     for item in shap_values:
@@ -303,6 +413,8 @@ def _top_shap_features(shap_values: List[Any], limit: int = 2, helped_first: boo
     for feature, value in ranked[:limit]:
         if msme:   # MSME SHAP explains failure risk: negative value = raised the risk
             direction = "lowered your failure risk" if value > 0 else "raised your failure risk"
+        elif car:  # car SHAP explains repayment risk
+            direction = "lowered your repayment risk" if value > 0 else "raised your repayment risk"
         else:
             direction = ("helped" if value > 0 else "hurt") + " your score"
         features.append(f"{feature} ({direction})")

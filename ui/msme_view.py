@@ -99,6 +99,7 @@ def _store(form, res):
     from agents.decision_context import build_msme_decision
     ss = st.session_state
     ss.msme_form, ss.msme_result, ss.app_kind = form, res, "msme"
+    ss.car_result = None
     ss.prediction = 0 if res["approved"] else 1
     ss.approved = res["approved"]
     ss.approval_prob = 1 - res["p_bankrupt"]

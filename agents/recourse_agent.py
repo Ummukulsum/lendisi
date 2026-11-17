@@ -140,7 +140,10 @@ def _build_prompt(state: dict, intent_result: dict) -> tuple:
         state.get("approved", False), state.get("approval_probability", 0.0), form)
 
     shap_lines = _format_shap_lines(shap_vals, limit=3 if intent in {"approval_reason", "summary"} else 2)
-    cf_lines = _format_counterfactual_lines(cfs, limit=3 if intent == "recourse" else 1)
+    if decision.get("kind") == "car":      # few, short paths: show them all
+        cf_lines = _format_counterfactual_lines(cfs, limit=6)
+    else:
+        cf_lines = _format_counterfactual_lines(cfs, limit=3 if intent == "recourse" else 1)
     profile_lines = _profile_lines(form, intent)
 
     system_prompt = f"""You are the Lendisi advisor. Lendisi is a final-year-project prototype that
@@ -183,11 +186,22 @@ REFERENCE KNOWLEDGE (Lendisi facts; treat as true):
     if profile_lines:
         sections.append("APPLICANT PROFILE:\n" + "\n".join(profile_lines))
     msme = decision.get("kind") == "msme"
-    if msme:
+    car = decision.get("kind") == "car"
+    if msme or car:
         shap_lines = _format_shap_lines(shap_vals, limit=3 if intent in {"approval_reason", "summary"} else 2,
-                                        msme=True)
+                                        msme=msme, car=car)
+    if car:
+        sections.append(CAR_SCOPE)
     if shap_lines and intent in {"approval_reason", "summary", "recourse"}:
-        if msme:
+        if car:
+            head = "REPAYMENT-RISK FACTORS (they explain the repayment model only, most influential first):"
+            if decision.get("outcome") in ("unlikely", "not_possible") or (
+                    decision.get("outcome") == "borderline"
+                    and not any(f.startswith("model") for f in decision.get("flags", []))):
+                head = ("REPAYMENT-RISK FACTORS (the result did NOT come from the model, so these are NOT the "
+                        "reason for the result; mention them only if asked about the repayment risk):")
+            sections.append(head + "\n" + "\n".join(shap_lines))
+        elif msme:
             head = "FAILURE-RISK FACTORS (explain check 1 only, most influential first):"
             if not decision.get("approved") and decision.get("health_ok"):
                 head = ("FAILURE-RISK FACTORS (check 1 PASSED, so these did NOT cause the decline. "
@@ -200,6 +214,8 @@ REFERENCE KNOWLEDGE (Lendisi facts; treat as true):
         if cf_lines:
             head = ("VERIFIED OPTIONS (failure-risk options re-scored with the model; repayment-cover "
                     "options are exact arithmetic; each changes one thing):" if msme else
+                    "VERIFIED OPTIONS (paths; each changes one thing and was re-checked with the rules and the "
+                    "model unless marked; '-> result' is the outcome it reaches):" if car else
                     "VERIFIED OPTIONS (each checked with both models and the DSR limit):")
             sections.append(head + "\n" + "\n".join(cf_lines))
         elif not decision.get("approved"):
@@ -313,7 +329,20 @@ def strip_latex(text: str) -> str:
     return t.replace("\\", "")
 
 
-def _format_shap_lines(shap_values, limit: int = 3, msme: bool = False) -> list[str]:
+CAR_SCOPE = """CAR FINANCING ADVISOR RULES (this applicant used the car financing check):
+- Use only these outcome words: "Likely eligible", "Borderline", "Unlikely", "Can't be financed as entered".
+  Never say approved, accepted, rejected, declined or guaranteed about Lendisi's result, and say it is
+  indicative when you describe the outcome: the bank decides after verifying documents.
+- Answer only about: this result and its rules, the repayment risk, the paths, how much car fits the budget,
+  how hire purchase works (EIR, reducing balance, the 2026 law changes, deposit, tenure, early settlement)
+  from REFERENCE KNOWLEDGE, and what to do if a bank says no.
+- Do not recommend a car, a brand, a bank or a product, and do not predict what a particular bank will
+  decide. Say Lendisi can't advise on that, and point to the affordability table or the bank's own terms.
+- Mention AKPK only if 'Signs of debt strain' is yes, or the applicant asks about debt problems.
+- A legal rule (deposit, EIR cap, tenure) is the law, not a judgement about the person."""
+
+
+def _format_shap_lines(shap_values, limit: int = 3, msme: bool = False, car: bool = False) -> list[str]:
     lines = []
     for item in shap_values[:limit]:
         feature, value = _parse_shap_item(item)
@@ -321,6 +350,8 @@ def _format_shap_lines(shap_values, limit: int = 3, msme: bool = False) -> list[
             continue
         if msme:   # MSME SHAP explains failure risk: negative value = raised the risk
             direction = "lowered the failure risk" if value > 0 else "raised the failure risk"
+        elif car:  # car SHAP explains repayment risk: negative value = raised the risk
+            direction = "lowered the repayment risk" if value > 0 else "raised the repayment risk"
         else:
             direction = "helped approval" if value > 0 else "worked against approval"
         lines.append(f"- {feature}: {direction}")
@@ -333,6 +364,11 @@ def _format_counterfactual_lines(counterfactuals, limit: int = 3) -> list[str]:
         if not isinstance(cf, dict):
             continue
         title = cf.get("label") or cf.get("badge") or "Option"
+        if cf.get("change"):            # car paths: change text, the result it reaches, and a note
+            reach = f" -> result: {cf['outcome_label']}" if cf.get("outcome_label") else ""
+            lines.append(f"- {title}: {cf['change'].replace('**', '')}{reach}. {cf.get('note', '')} "
+                         f"({cf.get('checked', '')})")
+            continue
         changes = cf.get("changes", []) or []
         if not changes:
             lines.append(f"- {title}")

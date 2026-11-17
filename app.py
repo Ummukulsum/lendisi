@@ -38,9 +38,12 @@ st.set_page_config(
 # the next one.
 APPLICATION_DEFAULTS = {
     "form_data":        {},
-    "app_kind":         "personal",  # "personal" or "msme" (business financing)
+    "app_kind":         "personal",  # "personal", "msme" (business) or "car" (hire purchase)
     "msme_form":        {},          # business application inputs
     "msme_result":      None,        # model/predict_msme.assess() output
+    "car_form":         {},          # car financing inputs (last checked)
+    "car_draft":        {},          # car form being edited
+    "car_result":       None,        # model/predict_car.assess() output
     "prediction":       None,
     "approval_prob":    None,
     "shap_values":      [],
@@ -116,13 +119,17 @@ def start_over():
 # ============================================================
 # NAV BAR
 # ============================================================
-on_result = (st.session_state.screen in ("result", "msme_result")
+on_result = (st.session_state.screen in ("result", "msme_result", "car_result")
              and st.session_state.prediction is not None)
 hdr_left, hdr_right = st.columns([5, 6], vertical_alignment="center")
 with hdr_left:
     fd = st.session_state.form_data
     mf = st.session_state.get("msme_form") or {}
-    if st.session_state.get("app_kind") == "msme" and mf and st.session_state.screen in ("msme_result", "chat"):
+    cf = st.session_state.get("car_form") or {}
+    if st.session_state.get("app_kind") == "car" and cf and st.session_state.screen in ("car_result", "chat"):
+        line = (f"Car financing · RM {cf['car_price'] - cf['deposit']:,.0f} · {cf['term_years'] * 12} mo · "
+                f"net income RM {cf['net_income']:,}/mo")
+    elif st.session_state.get("app_kind") == "msme" and mf and st.session_state.screen in ("msme_result", "chat"):
         line = (f"Business financing · RM {mf['loan_amount']:,} · {mf['term_years'] * 12} mo · "
                 f"revenue RM {mf['revenue']:,}/yr")
     elif fd and st.session_state.screen in ("result", "recourse", "chat") and "income" in fd and fd.get("income"):
@@ -133,8 +140,9 @@ with hdr_left:
         if st.session_state.role:
             line += f" · {st.session_state.role.capitalize()} mode"
     from ui.theme import logo_html
-    st.markdown(f'<div class="ln-header">{logo_html("white" if st.session_state.night else "header", 40)}'
-                f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
+    if st.session_state.screen != "role_select":     # the welcome panel carries the big logo
+        st.markdown(f'<div class="ln-header">{logo_html("white" if st.session_state.night else "header", 40)}'
+                    f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
 with hdr_right:
     links = []
     if on_result:
@@ -156,7 +164,8 @@ if st.session_state.demo_mode:
         "pre-computed example values, not a live prediction.",
         icon="⚠️",
     )
-st.divider()
+if st.session_state.screen != "role_select":
+    st.divider()
 
 # ============================================================
 # ROUTER
@@ -165,7 +174,7 @@ st.divider()
 # ============================================================
 s = st.session_state.screen
 
-if s in ("result", "recourse", "chat", "msme_result") and st.session_state.prediction is None:
+if s in ("result", "recourse", "chat", "msme_result", "car_result") and st.session_state.prediction is None:
     s = "form" if st.session_state.role == "applicant" else "role_select"
     st.session_state.screen = s
 if s == "analyst" and st.session_state.role != "analyst":
@@ -174,6 +183,8 @@ if s == "analyst" and st.session_state.role != "analyst":
 try:
     if s == "role_select":
         from ui.role_select import render; render(go_to)
+    elif s == "role_intro":
+        from ui.role_select import render_intro; render_intro(go_to)
     elif s == "form":
         from ui.applicant_form import render; render(go_to)
     elif s == "result":
@@ -182,6 +193,8 @@ try:
         from ui.recourse_view import render; render(go_to)
     elif s == "msme_result":
         from ui.msme_view import render_result; render_result(go_to)
+    elif s == "car_result":
+        from ui.car_view import render_result; render_result(go_to)
     elif s == "chat":
         from ui.chat_view import render; render(go_to)
     elif s == "analyst":
