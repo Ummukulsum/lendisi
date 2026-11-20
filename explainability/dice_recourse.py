@@ -306,13 +306,18 @@ def generate_counterfactuals(input_df: pd.DataFrame,
     from model.predict import DSR_LIMIT, debt_service_ratio
     over_dsr = debt_service_ratio(amounts) > DSR_LIMIT
 
+    # Credit cards: a broken BNM rule is fixed first, by exact arithmetic
+    from model.card_policy import card_ok, is_card
+    if is_card(form_data) and not card_ok(form_data):
+        return _card_options(form_data)
+
     if dice_data is None or dice_model is None:
         return _rule_based_fallback(amounts)
 
     # If the model already approves and only the affordability cap fails,
     # the fix is pure arithmetic — no search needed.
     if over_dsr and _model_approves(input_df, dice_model) and _approval_ok(form_data).all():
-        return _dsr_options(amounts)
+        return _dsr_options(amounts, card=is_card(form_data))
 
     try:
         import dice_ml
@@ -521,11 +526,15 @@ def _search_options(input_df: pd.DataFrame, dice_model, amounts: dict, form_data
     other   = float(amounts["other_m"])
     rate    = instal / loan if loan else 0.0
     form_data = form_data or {}
-    years   = float(form_data.get("loan_term_years", 0) or 0)
+    from model.card_policy import card_ok_vec, is_card
+    card = is_card(form_data)
+    # A card has no term, so there is no "shorter repayment period" lever
+    years   = 0.0 if card else float(form_data.get("loan_term_years", 0) or 0)
 
     levers = [
         # (badge, label, field, candidate values in order of size of change)
-        ("Borrow less", "Loan amount requested (RM)", "loan",
+        ("Ask for a lower limit" if card else "Borrow less",
+         "Credit limit requested (RM)" if card else "Loan amount requested (RM)", "loan",
          [round(loan * f / 100) * 100 for f in np.arange(0.95, 0.19, -0.05)]),
         ("Clear some existing debt", "Monthly debt payment (RM)", "other",
          [round(other * f / 50) * 50 for f in np.arange(0.9, -0.01, -0.1)] if other > 0 else []),
@@ -549,6 +558,8 @@ def _search_options(input_df: pd.DataFrame, dice_model, amounts: dict, form_data
         processed = wrapper._preprocessor.transform(rows.reindex(columns=wrapper._all_feats))
         p_default = wrapper._model.predict_proba(processed)[:, 1]
         ok = (p_default < load_threshold()) & ((ins + oth) / np.maximum(inc, 1) <= DSR_LIMIT)
+        if card:       # every card path must also meet BNM's rules
+            ok &= card_ok_vec(inc, ln, int(form_data.get("card_issuers", 0) or 0))
         if ok.any() and form_data:
             ok &= _approval_ok(form_data, income_m=inc, loan=ln,
                                term_years=yrs if years else None)
@@ -569,7 +580,7 @@ def _search_options(input_df: pd.DataFrame, dice_model, amounts: dict, form_data
     return options
 
 
-def _dsr_options(amounts: dict) -> list:
+def _dsr_options(amounts: dict, card: bool = False) -> list:
     """
     Exact RM changes that bring the debt service ratio under DSR_LIMIT.
     Used when the model score is fine but repayments are unaffordable.
@@ -589,11 +600,12 @@ def _dsr_options(amounts: dict) -> list:
     new_loan = np.floor(max(income * target - other, 0) / rate / 100) * 100 if rate else 0
     if 0 < new_loan < loan:
         options.append({
-            "badge": "Borrow less", "easy": True, "feasibility": 80,
-            "changes": [{"label": "Loan amount requested (RM)",
+            "badge": "Ask for a lower limit" if card else "Borrow less", "easy": True, "feasibility": 80,
+            "changes": [{"label": "Credit limit requested (RM)" if card else "Loan amount requested (RM)",
                          "from": f"{loan:.0f}", "to": f"{new_loan:.0f}"}],
             "note": (f"Your repayments would take {dsr_now}% of your income; the limit is {pct}%. "
-                     f"Borrowing RM {new_loan:,.0f} over the same period brings you under it."),
+                     + (f"A limit of RM {new_loan:,.0f} (counted as 5% a month) brings you under it." if card else
+                        f"Borrowing RM {new_loan:,.0f} over the same period brings you under it.")),
         })
     new_other = np.floor((income * target - instal) / 50) * 50
     if 0 <= new_other < other:
@@ -616,6 +628,60 @@ def _dsr_options(amounts: dict) -> list:
     for i, opt in enumerate(options):
         opt["badge"] = f"Option {i + 1} — {opt['badge']}"
     return options or _rule_based_fallback(amounts)
+
+
+def _card_options(form: dict) -> list:
+    """Credit card applications that break a BNM rule: the exact change
+    that meets the rule, each re-run through every check so the note says
+    whether that change alone is enough."""
+    from model.card_policy import max_limit, policy
+    from model.predict import predict
+
+    income = float(form.get("income", 0) or 0)
+    limit = float(form.get("loan_amount", 0) or 0)
+    issuers = int(form.get("card_issuers", 0) or 0)
+    options = []
+
+    def checked(new_form, badge, changes, why, easy, feas):
+        res = predict(new_form)
+        enough = res["approved"]
+        options.append({
+            "badge": badge, "easy": easy, "feasibility": feas, "changes": changes,
+            "note": why + (" Checked with every rule and both models: this change alone gets the card approved."
+                           if enough else " This meets the BNM rule; another check still needs a change."),
+        })
+
+    need = policy("min_annual_income") / 12
+    if income < need:
+        new_inc = float(np.ceil(need / 100) * 100)
+        cap = max_limit(new_inc)
+        changes = [{"label": "Monthly income (RM)", "from": f"{income:.0f}", "to": f"{new_inc:.0f}"}]
+        new = {**form, "income": new_inc}
+        if cap is not None and limit > cap:
+            new["loan_amount"] = float(np.floor(cap / 100) * 100)
+            changes.append({"label": "Credit limit requested (RM)", "from": f"{limit:.0f}",
+                            "to": f"{new['loan_amount']:.0f}"})
+        checked(new, "Reach the minimum income", changes,
+                f"BNM requires at least RM {policy('min_annual_income'):,} a year (RM {need:,.0f} a month).",
+                False, 30)
+    else:
+        cap = max_limit(income)
+        if cap is not None and limit > cap:
+            new_limit = float(np.floor(cap / 100) * 100)
+            checked({**form, "loan_amount": new_limit}, "Ask for a lower limit",
+                    [{"label": "Credit limit requested (RM)", "from": f"{limit:.0f}", "to": f"{new_limit:.0f}"}],
+                    f"At your income BNM caps each bank's limit at 2x monthly income (RM {cap:,.0f}).",
+                    True, 85)
+        if cap is not None and issuers + 1 > policy("max_issuers_low_income"):
+            checked({**form, "card_issuers": policy("max_issuers_low_income") - 1}, "Close a card with another bank",
+                    [{"label": "Banks you have a card with", "from": f"{issuers}",
+                      "to": f"{policy('max_issuers_low_income') - 1}"}],
+                    f"At RM {income * 12:,.0f} a year BNM allows cards from at most "
+                    f"{policy('max_issuers_low_income')} banks. Cancel one first (pay it off and close it).",
+                    False, 50)
+    for i, opt in enumerate(options):
+        opt["badge"] = f"Option {i + 1} — {opt['badge']}"
+    return options
 
 
 def _rule_based_fallback(amounts: dict) -> list:

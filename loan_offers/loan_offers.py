@@ -79,6 +79,21 @@ RATE_COLUMNS = [
 ]
 
 
+CARD_OFFERS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "card_offers.csv")
+CARD_SERVICE_TAX_RM = 25     # Government card service tax, the same at every bank (in every PDS)
+
+
+def load_card_offers(path: str = CARD_OFFERS_PATH) -> pd.DataFrame:
+    """Entry-level credit card from each bank, as its product disclosure
+    sheet (knowledge/pds/) states it. Sorted by yearly cost, then the rate
+    for prompt payers. Empty table if the file is missing."""
+    if not os.path.exists(path):
+        return pd.DataFrame()
+    df = pd.read_csv(path, encoding="utf-8-sig", dtype={"pds_date": str}).fillna("")
+    df["yearly_cost_rm"] = df["annual_fee_rm"].astype(float) + CARD_SERVICE_TAX_RM
+    return df.sort_values(["yearly_cost_rm", "rate_prompt_pct"]).reset_index(drop=True)
+
+
 def load_rates(path: str = RATES_PATH) -> pd.DataFrame:
     """Returns an empty table (shown as "not loaded yet") when the file is
     missing, completely empty, or lacks the expected header row."""

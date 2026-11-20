@@ -133,8 +133,11 @@ with hdr_left:
         line = (f"Business financing · RM {mf['loan_amount']:,} · {mf['term_years'] * 12} mo · "
                 f"revenue RM {mf['revenue']:,}/yr")
     elif fd and st.session_state.screen in ("result", "recourse", "chat") and "income" in fd and fd.get("income"):
-        line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
-                f"income RM {fd['income']:,}/mo")
+        if fd.get("loan_type") == "credit_line":
+            line = f"Credit card · limit RM {fd['loan_amount']:,} · income RM {fd['income']:,}/mo"
+        else:
+            line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
+                    f"income RM {fd['income']:,}/mo")
     else:
         line = "Explainable AI credit scoring"
         if st.session_state.role:

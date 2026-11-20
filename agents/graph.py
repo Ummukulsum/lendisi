@@ -332,7 +332,8 @@ def retriever_node(state: dict) -> dict:
         # matches strongly (e.g. "How does Rule 78 work?"), so ordinary
         # questions about the result do not pull in bank text.
         docs = retrieve(state.get("user_message", ""),
-                        min_score=None if intent == "bank_product" else STRONG_MATCH)
+                        min_score=None if intent == "bank_product" else STRONG_MATCH,
+                        applicant_type=(state.get("form_data") or {}).get("loan_type"))
     except Exception:
         docs = []
     return {**state, "retrieved": docs}

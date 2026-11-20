@@ -81,42 +81,63 @@ def render(go_to):
     # Widgets inside st.form only send their values on submit, so the
     # repayment estimate could not update. Amount and term live here
     # instead; changing either reruns the page and the estimate follows.
-    st.markdown('<div class="ln-h2 ln-form-h">Loan details</div>', unsafe_allow_html=True)
+    from model.card_policy import CARD_TYPE, card_commitment, policy as card_policy
+    card = loan_type == CARD_TYPE
+    st.markdown(f'<div class="ln-h2 ln-form-h">{"Card details" if card else "Loan details"}</div>',
+                unsafe_allow_html=True)
     col1, col2 = st.columns(2)
 
     with col1:
         loan_amount = st.number_input(
-            "Loan amount requested (RM)",
+            "Credit limit requested (RM)" if card else "Loan amount requested (RM)",
             min_value=min_amount,
             max_value=max_amount,
             value=_prev("loan_amount", min(max(20_000, min_amount), max_amount), min_amount, max_amount),
-            step=1_000,
-            help="The total amount you wish to borrow"
+            step=500 if card else 1_000,
+            help=("The credit limit you want on the card" if card else "The total amount you wish to borrow")
         )
-        loan_term_years = st.selectbox(
-            "Loan term",
-            options=term_options,
-            index=_prev_index("loan_term_years", term_options,
-                              term_options.index(3) if 3 in term_options else 0),
-            format_func=lambda x: f"{x} year{'s' if x > 1 else ''}",
-            help="How long you plan to repay the loan"
-        )
+        if card:
+            # A card has no repayment term (see model/card_policy.py)
+            loan_term_years = 0
+        else:
+            loan_term_years = st.selectbox(
+                "Loan term",
+                options=term_options,
+                index=_prev_index("loan_term_years", term_options,
+                                  term_options.index(3) if 3 in term_options else 0),
+                format_func=lambda x: f"{x} year{'s' if x > 1 else ''}",
+                help="How long you plan to repay the loan"
+            )
 
     with col2:
-        # Estimated monthly repayment — calculated from loan amount
-        # and term. Shown as informational, not editable. These two
-        # inputs sit OUTSIDE the form so the estimate updates live.
-        # Simple flat division (prototype — no interest rate applied).
-        loan_term_months  = loan_term_years * 12
-        estimated_monthly = int(loan_amount / loan_term_months)
+        if card:
+            # One figure everywhere: 5% of the limit (DSR, both models, recourse)
+            estimated_monthly = int(round(card_commitment(loan_amount)))
+            pct = card_policy("commitment_pct")
+            st.markdown(
+                f'<div class="ln-repay ln-form-repay"><div>Monthly commitment counted</div>'
+                f'<strong>RM {estimated_monthly:,}</strong>'
+                f'<p class="ln-caption">{pct:g}% of the RM {loan_amount:,} limit, the way the training data '
+                f'records every credit card. BNM rule: if you earn RM {card_policy("low_income_ceiling") // 12:,} '
+                f'a month or less, each bank can give at most {card_policy("max_limit_multiple")}x your monthly '
+                f'income, and you can hold cards from at most {card_policy("max_issuers_low_income")} banks.</p></div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            # Estimated monthly repayment — calculated from loan amount
+            # and term. Shown as informational, not editable. These two
+            # inputs sit OUTSIDE the form so the estimate updates live.
+            # Simple flat division (prototype — no interest rate applied).
+            loan_term_months  = loan_term_years * 12
+            estimated_monthly = int(loan_amount / loan_term_months)
 
-        st.markdown(
-            f'<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div>'
-            f'<strong>RM {estimated_monthly:,}</strong>'
-            f'<p class="ln-caption">RM {loan_amount:,} over {loan_term_months} months, flat, '
-            f'no interest. Updates as you change the amount or term.</p></div>',
-            unsafe_allow_html=True,
-        )
+            st.markdown(
+                f'<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div>'
+                f'<strong>RM {estimated_monthly:,}</strong>'
+                f'<p class="ln-caption">RM {loan_amount:,} over {loan_term_months} months, flat, '
+                f'no interest. Updates as you change the amount or term.</p></div>',
+                unsafe_allow_html=True,
+            )
 
 
     with st.form("applicant_form"):
@@ -144,6 +165,15 @@ def render(go_to):
                     "hire purchase, credit card minimum payments, etc."
                 )
             )
+            card_issuers = 0
+            if card:
+                card_issuers = st.number_input(
+                    "Banks you already have a credit card with",
+                    min_value=0, max_value=20, step=1,
+                    value=_prev("card_issuers", 0, 0, 20),
+                    help=("Count banks, not cards. BNM limits people earning RM 36,000 a year "
+                          "or less to cards from 2 banks."),
+                )
 
         with col4:
             age = st.number_input(
@@ -273,6 +303,8 @@ def render(go_to):
             "gender":          gender,
             "loan_type":       loan_type,
         }
+        if card:
+            st.session_state.form_data["card_issuers"] = int(card_issuers)
 
         with st.spinner("Running credit assessment…"):
             try:
@@ -336,6 +368,11 @@ def render(go_to):
                 # Second check: repayment model
                 st.session_state.repay_prob      = result["probability"]
                 st.session_state.repay_ok        = result["model_approved"]
+                if card:     # one "it's a card" factor instead of term + product
+                    from model.card_policy import card_shap
+                    shap_res["shap_values"] = card_shap(shap_res["shap_values"])
+                    if shap_res.get("shap_values_prob"):
+                        shap_res["shap_values_prob"] = card_shap(shap_res["shap_values_prob"])
                 st.session_state.shap_values     = shap_res["shap_values"]
                 st.session_state.shap_summary    = shap_res["plain_summary"]
                 # Lets the result screen draw an additive waterfall when

@@ -240,7 +240,11 @@ def approval_rows(form_data: dict, bundle: dict, income_m=None, loan=None,
     })
     df = pd.DataFrame([row] * n)
     df["LOAN_INCOME_RATIO"] = loan / income
-    df["INSTAL_INCOME_RATIO"] = loan / (years * 12) / income
+    if revolving:      # card instalment = 5% of the limit, as in the training data
+        from model.card_policy import card_commitment
+        df["INSTAL_INCOME_RATIO"] = card_commitment(loan) / income
+    else:
+        df["INSTAL_INCOME_RATIO"] = loan / (years * 12) / income
     # Home Credit records revolving credit with no instalment count
     df["TERM_MONTHS"] = 0.0 if revolving else years * 12
     return df.reindex(columns=bundle["all_features"])
@@ -262,10 +266,15 @@ def applicant_amounts(form_data: dict) -> dict:
     instal_m  : this loan's estimated monthly repayment
     other_m   : existing monthly debt payments
     """
+    from model.card_policy import is_card, card_commitment
     loan = float(form_data.get("loan_amount", 20000))
     term_years = float(form_data.get("loan_term_years", 5) or 5)
     instal_m = form_data.get("loan_annuity")
-    if not instal_m:
+    if is_card(form_data):
+        # A card has no term: its commitment is 5% of the limit, the same
+        # figure both models were trained on (see model/card_policy.py)
+        instal_m = card_commitment(loan)
+    elif not instal_m:
         instal_m = loan / (term_years * 12)
     return {
         "income_m": float(form_data.get("income", 3000)),
@@ -340,6 +349,10 @@ def build_input_dataframe(form_data: dict, feature_info: dict) -> pd.DataFrame:
         # Categorical answers from the form
         "NAME_INCOME_TYPE"           : form_data.get("employment_type", "Working"),
         "NAME_EDUCATION_TYPE"        : form_data.get("education", "Secondary / secondary special"),
+        # Product type, as Home Credit records it. Without this every
+        # application was scored as a cash loan, credit cards included.
+        "NAME_CONTRACT_TYPE"         : ("Revolving loans" if form_data.get("loan_type") == "credit_line"
+                                        else "Cash loans"),
     })
     row.update(ratio_features(**amounts))
 
@@ -375,8 +388,10 @@ def predict(form_data: dict) -> dict:
     Returns
     -------
     Dict with keys:
-        approved         : bool   — True only if all three checks pass:
-                                    approval model, repayment model, DSR
+        approved         : bool   — True only if all checks pass:
+                                    approval model, repayment model, DSR,
+                                    and (credit cards) the BNM card rules
+        card_rules, card_ok : BNM credit card rules (empty / True otherwise)
         approval_chance  : float  — P(a lender approves), approval model;
                                     the main score on the result screen
         approval_ok      : bool   — approval model's decision
@@ -432,7 +447,12 @@ def predict(form_data: dict) -> dict:
         # Approval model not trained yet: fall back to the repayment score
         approval_processed, chance, approval_ok = None, prob_approval, True
 
-    approved   = approval_ok and model_approved and dsr_ok
+    # Credit cards: BNM's rules are hard rules, checked like the DSR cap
+    from model.card_policy import card_rules
+    rules = card_rules(form_data)
+    card_ok = all(r["ok"] for r in rules)
+
+    approved   = approval_ok and model_approved and dsr_ok and card_ok
     prediction = 0 if approved else 1
 
     return {
@@ -451,4 +471,6 @@ def predict(form_data: dict) -> dict:
         "approval_ok"    : approval_ok,
         "approval_processed": approval_processed,
         "has_approval_model": approval_bundle is not None,
+        "card_rules"     : rules,
+        "card_ok"        : card_ok,
     }

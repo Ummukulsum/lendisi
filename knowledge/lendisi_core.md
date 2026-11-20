@@ -205,6 +205,33 @@ loan-to-income, instalment-to-income), never as raw ringgit amounts.
 - Car financing does not use a car-specific model: the only vehicle loans in
   the Home Credit data are short plans (median 12 months). See section 8c.
 
+## 8b2. Credit cards (revolving credit)
+
+Credit cards use the same three checks as personal financing (approval
+model, repayment model, DSR up to 60%) plus a fourth: Bank Negara Malaysia's
+credit card rules (18 March 2011). All four must pass.
+
+- **BNM rules:** income of at least RM 24,000 a year (RM 2,000 a month).
+  At RM 36,000 a year (RM 3,000 a month) or less: cards from at most 2
+  banks, and a limit of at most 2 times monthly income with each bank.
+  BNM states income per year; Lendisi uses monthly income x 12.
+- **A card has no repayment term.** Its monthly commitment is counted as 5%
+  of the limit, the same figure the training data uses for every revolving
+  line. That one figure is used for the DSR, both models and the paths.
+- Both models are told the product is revolving credit (card), not a cash
+  loan.
+- **Paths for a card:** a lower limit, clearing other debts, higher income,
+  or closing a card with another bank first. No "shorter term" path.
+- **Card offers:** after an approval, Lendisi lists one entry-level card
+  from each of 7 banks (Maybank, CIMB, Public Bank, Public Islamic Bank,
+  RHB, Hong Leong Bank, BSN), taken from their product disclosure sheets,
+  sorted by yearly cost (annual fee + RM 25 service tax). The sheets do not
+  state each card's minimum income. Every sheet sets the minimum monthly
+  payment at 5% of the balance (some with a RM 25 or RM 50 floor).
+- **Card interest:** most banks charge 15% a year if the minimum was paid on
+  time for 12 months, 17% for 10-11 of 12 months, 18% otherwise; it applies
+  only to amounts not paid in full by the due date.
+
 ## 8c. Car financing (hire purchase)
 
 An early, indicative soft check before going to a bank. It does not pull a

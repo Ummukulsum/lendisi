@@ -46,6 +46,8 @@ _APPLICATION_TERMS = {
     "bank", "lender", "maybank", "cimb", "aeon", "boost", "fee", "fees", "charge",
     "stamp duty", "settlement", "takaful", "insurance", "profit rate", "financing",
     "hire purchase", "car loan", "pds", "product disclosure", "salary deduction",
+    # Credit cards
+    "credit card", "card", "credit limit", "bnm rule", "issuer", "minimum payment",
     # Car financing (hire purchase)
     "car", "vehicle", "deposit", "down payment", "eir", "rule of 78", "reducing balance", "tenure",
     "eligible", "borderline", "unlikely", "afford", "hire-purchase",
@@ -84,7 +86,8 @@ _INTENT_KEYWORDS = {
         "insurance", "profit rate", "interest rate", "late payment charge", "late payment interest",
         "penalty", "pds", "product disclosure", "hire purchase", "car loan", "tawarruq",
         "salary deduction", "civil servant", "government employee", "rule 78", "rebate", "ibra",
-        "guarantor", "collateral", "tenure",
+        "guarantor", "collateral", "tenure", "annual fee", "cash advance", "finance charge",
+        "rhb", "public bank", "public islamic", "hong leong", "hlb", "bsn",
     },
     "hp_terms": {
         "eir", "effective interest", "effective rate", "flat rate", "reducing balance", "rule of 78",
@@ -178,7 +181,7 @@ _NOT_ADVICE_RE = re.compile(
 _BANK_SAID_NO = ("bank said no", "bank says no", "bank rejected", "bank declined", "bank turned me down",
                  "rejected by the bank", "declined by the bank", "bank refused", "bank reject",
                  "the bank didn't approve", "bank did not approve")
-_BANK_SPECIFIC = {"maybank", "cimb", "aeon", "boost", "public bank", "rhb", "hong leong", "ambank",
+_BANK_SPECIFIC = {"maybank", "cimb", "aeon", "boost", "public bank", "rhb", "hong leong", "ambank", "hlb",
                   "bank islam", "bsn", "fee", "fees", "charge", "pds", "product disclosure", "takaful",
                   "insurance", "stamp duty", "processing", "bank's"}
 
@@ -241,6 +244,10 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
         elif msme:
             drivers = (f"The ratios that moved the failure risk most were {'; '.join(top_features)}. "
                        if top_features else "")
+        elif decision.get("decline_reasons") == ["card"]:
+            # Only a BNM card rule failed: the scores are not the reason
+            drivers = ("The models' checks passed; the decline comes only from the Bank Negara Malaysia "
+                       "credit card rule above. ")
         else:
             drivers = (f"The strongest factors in the score were {'; '.join(top_features)}. "
                        if top_features else "")

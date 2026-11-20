@@ -45,20 +45,33 @@ PROVIDER_ALIASES = {
     r"\baeon\s+bank\b":       ["AEON Bank"],
     r"\baeon\s+credit\b":     ["AEON Credit Service"],
     r"\baeon\b":              ["AEON Bank", "AEON Credit Service"],
+    r"\bpublic\s+islamic\b|\bpib\b": ["Public Islamic Bank"],
+    r"\bpublic\s+bank\b|\bpb\b":    ["Public Bank", "Public Islamic Bank"],
+    r"\brhb\b":               ["RHB"],
+    r"\bhong\s+leong\b|\bhlb\b":    ["Hong Leong Bank"],
+    r"\bbsn\b|\bbank\s+simpanan\b": ["BSN"],
 }
 LOAN_TYPE_ALIASES = {
+    r"\b(credit\s+cards?|card-?i|cards?|annual\s+fee|cash\s+advance)\b": "credit_line",
     r"\b(hire\s+purchase|car|vehicle|motor(cycle)?|hp-?i)\b": "car",
     r"\b(easy\s+payment|credit\s+sale)\b":                   "other",
 }
+CARD = "credit_line"
 
 
-@functools.lru_cache(maxsize=1)
-def _index():
+@functools.lru_cache(maxsize=2)
+def _index(cards: bool = False):
+    """TF-IDF over one set of sheets: credit cards, or everything else.
+    Two separate indexes, so adding card sheets does not change how loan
+    questions are scored (word weights depend on the documents indexed)."""
     from sklearn.feature_extraction.text import TfidfVectorizer
     try:
         with open(CHUNKS_PATH, encoding="utf-8") as f:
             chunks = json.load(f)["chunks"]
     except (OSError, KeyError, ValueError):
+        return None, None, []
+    chunks = [c for c in chunks if (c["loan_type"] == "credit_line") == cards]
+    if not chunks:
         return None, None, []
     docs = [f"{c['provider']} {c['product']} {c['text']}" for c in chunks]
     vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english",
@@ -81,21 +94,28 @@ def _filters(question: str):
     return providers, loan_type
 
 
-def retrieve(question: str, k: int = TOP_K, min_score: float = None) -> List[Dict]:
+def retrieve(question: str, k: int = TOP_K, min_score: float = None,
+             applicant_type: str = None) -> List[Dict]:
     """
     Top-k PDS chunks for the question, best first. Each result is the
     chunk dict plus 'score' and 'source' ("CIMB, Cash Plus Personal
     Loan PDS, page 1"). Empty list when nothing scores above min_score.
+
+    Credit card sheets are searched only when the question is about a
+    card, or the applicant applied for one (applicant_type="credit_line").
+    Otherwise "CIMB's late payment charge" would mix a personal loan's
+    charge with a card's.
     """
     if min_score is None:
         min_score = MIN_SCORE
-    vec, matrix, chunks = _index()
+    providers, loan_type = _filters(question)
+    if loan_type is None and applicant_type == CARD:
+        loan_type = CARD
+    vec, matrix, chunks = _index(cards=loan_type == CARD)
     if vec is None or not question.strip():
         return []
     from sklearn.metrics.pairwise import cosine_similarity
     scores = cosine_similarity(vec.transform([question]), matrix).ravel()
-
-    providers, loan_type = _filters(question)
     ranked = []
     for i in scores.argsort()[::-1]:
         c = chunks[i]

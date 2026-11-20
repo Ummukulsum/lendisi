@@ -46,8 +46,16 @@ def build_decision_context(form_data: Dict[str, Any], result: Dict[str, Any],
         reasons.append("repayment")
     if not dsr_ok:
         reasons.append("dsr")
+    card_rules = [{k: r[k] for k in ("id", "title", "ok", "value", "limit", "message")}
+                  for r in (result.get("card_rules") or [])]
+    if any(not r["ok"] for r in card_rules):
+        reasons.append("card")
 
     return {
+        "is_card":         form_data.get("loan_type") == "credit_line",
+        "card_rules":      card_rules,
+        "card_ok":         all(r["ok"] for r in card_rules),
+        "card_issuers":    int(form_data.get("card_issuers", 0) or 0),
         "approved":        bool(result.get("approved", False)),
         "approval_score":  round(float(result.get("approval_chance", 0.0) or 0.0) * 100),
         "approval_line":   int(approval_line),
@@ -310,7 +318,8 @@ def decision_sentence(d: Dict[str, Any]) -> str:
         score_txt += f" and the approval line for your employment type is {line}"
 
     if d.get("approved"):
-        return f"Your application passed all three checks. {score_txt}."
+        checks = "all four checks, including BNM's credit card rules" if d.get("is_card") else "all three checks"
+        return f"Your application passed {checks}. {score_txt}."
 
     parts = []
     for r in d.get("decline_reasons", []):
@@ -321,6 +330,11 @@ def decision_sentence(d: Dict[str, Any]) -> str:
         elif r == "dsr":
             parts.append(f"repayments would take {d.get('dsr_pct')}% of your income, above the "
                          f"{d.get('dsr_limit_pct')}% limit")
+        elif r == "card":
+            for rule in d.get("card_rules", []):
+                if not rule["ok"]:
+                    parts.append("a Bank Negara Malaysia credit card rule is not met: "
+                                 + rule["message"].rstrip(".")[0].lower() + rule["message"].rstrip(".")[1:])
     why = "; ".join(parts) if parts else "one of the checks did not pass"
     return f"Your application was declined because {why}. {score_txt}."
 
@@ -347,9 +361,18 @@ def decision_prompt_block(d: Dict[str, Any]) -> str:
                      f"(limit {d.get('dsr_limit_pct')}%) -> {mark(d.get('dsr_ok'))}")
     if not d.get("approved"):
         names = {"approval": "check 1 (chance of approval)", "repayment": "check 2 (repayment)",
-                 "dsr": "check 3 (DSR)"}
+                 "dsr": "check 3 (DSR)", "card": "check 4 (BNM credit card rules)"}
         lines.append("- Declined by: " + ", ".join(names[r] for r in d.get("decline_reasons", [])))
-    if d.get("instalment"):
+    if d.get("is_card"):
+        lines.append("- Product: CREDIT CARD. It has no repayment term. Its monthly commitment is counted as 5% "
+                     "of the limit (the convention in the training data), used for the DSR and both models.")
+        lines.append(f"- Banks the applicant already has a credit card with: {d.get('card_issuers', 0)}")
+        lines.append("- Check 4, BNM credit card rules (18 March 2011; annual income = monthly x 12):")
+        for r in d.get("card_rules", []):
+            lines.append(f"  - {r['title']}: {r['value']} ({r['limit']}) -> {mark(r['ok'])}")
+        if d.get("instalment"):
+            lines.append(f"- Monthly commitment counted for this card: RM {d['instalment']:,} (5% of the limit)")
+    elif d.get("instalment"):
         lines.append(f"- Estimated monthly repayment for this loan: RM {d['instalment']:,} (flat, no interest)")
     return "\n".join(lines)
 
@@ -390,4 +413,12 @@ def decision_numbers(d: Dict[str, Any]) -> List[float]:
         vals.append(float(d["term_years"]) * 12)
     if d.get("instalment") is not None or d.get("monthly_debt"):
         vals.append(float(d.get("instalment") or 0) + float(d.get("monthly_debt") or 0))
+    if d.get("is_card"):
+        import re as _re
+        inc = float(d.get("income") or 0)
+        vals += [5, 2, 24000, 36000, 2000, 3000, inc * 12, inc * 2, float(d.get("card_issuers", 0)),
+                 float(d.get("card_issuers", 0)) + 1, 2011]
+        for r in d.get("card_rules", []):
+            for n in _re.findall(r"\d[\d,]*(?:\.\d+)?", f"{r['value']} {r['limit']} {r['message']}"):
+                vals.append(float(n.replace(",", "")))
     return vals

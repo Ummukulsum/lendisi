@@ -23,6 +23,7 @@ import streamlit as st
 from ui.theme import CSS_INK as INK, CSS_MUTED as MUTED, CSS_GOOD as GOOD, CSS_BAD as BAD
 
 from model.predict import approval_line_points, repayment_line_points, DSR_LIMIT
+from model.card_policy import card_commitment, card_rules, is_card, policy as card_policy
 
 # Approval line, in points (= chance of approval × 100), read from the
 # approval model's saved threshold so the line sits where it decides.
@@ -44,6 +45,7 @@ SLIDER_FIELDS = {
 # derived, so the sliders move the underlying amounts instead.
 CF_FIELDS = [
     ("loan amount", "loan_amount"),
+    ("credit limit", "loan_amount"),
     ("debt", "monthly_debt"),
     ("income", "income"),
     ("term", "loan_term_years"),
@@ -84,8 +86,9 @@ def render(go_to):
 
     paths = _paths(form)
     approved = _passes(score, profile, repay[1])
+    card_fails = [r for r in card_rules(profile) if not r["ok"]]
 
-    _hero(score, applied_score, moved, approved, _dsr(profile), repay)
+    _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails)
     _checks(score, _dsr(profile), repay, profile, points, exact)
     _scale(score, applied_score, moved, paths, profile, approved)
     _preset_buttons(paths, profile, go_to)
@@ -99,7 +102,7 @@ def render(go_to):
     st.session_state.sim_saved = {k: st.session_state[k] for k in SLIDER_FIELDS
                                   if k in st.session_state}
     with right:
-        _waterfall(points, score, exact, approved, _dsr(profile), repay)
+        _waterfall(points, score, exact, approved, _dsr(profile), repay, card_fails)
 
     st.divider()
     _offers(profile, approved, loan_type, paths)
@@ -120,13 +123,18 @@ def render(go_to):
 
 
 # ── Hero ──────────────────────────────────────────────────────
-def _hero(score, applied_score, moved, approved, dsr, repay):
+def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=()):
     gap = THRESHOLD - score
     # Chance of approval clears the line, but another check declines it.
     # Lead with the decline, not the score, so it never reads as approved.
     blocked = score >= THRESHOLD and not approved
     if blocked:
-        if dsr > DSR_LIMIT:
+        if card_fails:
+            m = card_fails[0]["message"]
+            headline = "Declined: " + m[:1].lower() + m[1:]
+            sub = ("This is a Bank Negara Malaysia rule for credit cards, so it applies whatever the score. "
+                   "See the paths below for the change that meets it.")
+        elif dsr > DSR_LIMIT:
             headline = (f"Declined: repayments would take {dsr:.0%} of your income. "
                         f"The limit is {DSR_LIMIT:.0%}.")
             sub = "No lender approves a loan the applicant cannot afford, so affordability overrides the score."
@@ -185,6 +193,12 @@ def _checks(score, dsr, repay, profile, points, exact):
         with st.popover(label(ok_dsr, "Repayments vs income", f"{dsr:.0%}", f"limit {DSR_LIMIT:.0%}"),
                         key="chk_dsr"):
             _explain_dsr(profile, dsr)
+        rules = card_rules(profile)
+        if rules:
+            n_ok = sum(r["ok"] for r in rules)
+            with st.popover(label(n_ok == len(rules), "BNM card rules", f"{n_ok} of {len(rules)}", "must all pass"),
+                            key="chk_card"):
+                _explain_card(rules)
     st.caption("Click a check to see how it was worked out.")
 
 
@@ -235,7 +249,27 @@ def _explain_repayment(repay):
     st.caption("The chart below explains the chance-of-approval score, not this one.")
 
 
+def _explain_card(rules):
+    st.markdown("**What they are.** Bank Negara Malaysia's credit card rules (18 March 2011). They are hard "
+                "rules: a card is declined if any one fails, whatever the models say.")
+    for r in rules:
+        mark = "✓" if r["ok"] else "✗"
+        st.markdown(f"{mark} **{r['title']}**: {r['value']} · {r['limit']}" + ("" if r["ok"] else f"  \n{r['message']}"))
+    st.caption("BNM states income per year; Lendisi uses your monthly income × 12.")
+
+
 def _explain_dsr(p, dsr):
+    if is_card(p):
+        instal, debt, income = p["loan_annuity"], p["monthly_debt"], p["income"]
+        total = instal + debt
+        st.markdown(
+            "**What it is.** Your debt service ratio (DSR): all monthly repayments divided by monthly income.\n\n"
+            f"**Your numbers.** This card is counted as RM {instal:,} a month ({card_policy('commitment_pct'):g}% "
+            f"of the RM {p['loan_amount']:,} limit) + other debt RM {debt:,} = RM {total:,}. Divided by income "
+            f"RM {income:,} = **{dsr:.0%}**.\n\n"
+            f"**The limit.** Lendisi declines above {DSR_LIMIT:.0%}, a prototype assumption based on common "
+            "Malaysian bank practice. The 5% is the same figure both models were trained on for credit cards.")
+        return
     months = int(p["loan_term_years"] * 12)
     instal, debt, income = p["loan_annuity"], p["monthly_debt"], p["income"]
     total = instal + debt
@@ -329,10 +363,12 @@ def _controls(form):
               key="sim_monthly_debt", label_visibility="collapsed")
     _note("Car, PTPTN, card minimums. Today", form["monthly_debt"], ss.sim_monthly_debt, money=True)
 
-    _label("Repayment period", f"{ss.sim_loan_term_years} year{'s' if ss.sim_loan_term_years > 1 else ''}")
-    st.select_slider("Repayment period", options=b["terms"], key="sim_loan_term_years",
-                     label_visibility="collapsed")
-    _note("You applied for", form["loan_term_years"], ss.sim_loan_term_years, unit=" yr")
+    card = is_card(form)
+    if not card:            # a credit card has no repayment period
+        _label("Repayment period", f"{ss.sim_loan_term_years} year{'s' if ss.sim_loan_term_years > 1 else ''}")
+        st.select_slider("Repayment period", options=b["terms"], key="sim_loan_term_years",
+                         label_visibility="collapsed")
+        _note("You applied for", form["loan_term_years"], ss.sim_loan_term_years, unit=" yr")
 
     _label("Monthly income", f"RM {ss.sim_income:,}")
     st.slider("Monthly income", b["income"][0], b["income"][1], step=100,
@@ -343,7 +379,7 @@ def _controls(form):
     dsr = _dsr(p)
     over = dsr > DSR_LIMIT
     st.markdown(
-        f'<div class="ln-repay"><div>Repayment the model sees (no interest)</div>'
+        f'<div class="ln-repay"><div>{"Monthly commitment counted (5% of the limit)" if card else "Repayment the model sees (no interest)"}</div>'
         f'<strong>RM {p["loan_annuity"]:,}</strong> '
         f'<span class="ln-repay-note" style="color:{BAD if over else MUTED}">· {dsr:.0%} of income incl. other debt '
         f'(limit {DSR_LIMIT:.0%})</span></div>',
@@ -367,7 +403,7 @@ def _note(text, base, value, money=False, unit=""):
 
 
 # ── SHAP waterfall ────────────────────────────────────────────
-def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True)):
+def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True), card_fails=()):
     st.markdown(f'<div class="ln-h2 ln-h2-row"><span>What drives your chance of approval</span>'
                 f'<small>SHAP, in approval points</small></div>', unsafe_allow_html=True)
     # The chart explains ONE check (chance of approval). When that check
@@ -375,6 +411,8 @@ def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True))
     # passing score next to "Declined" does not look like a contradiction.
     blocked_by = []
     if not approved and score >= THRESHOLD:
+        for r in card_fails:
+            blocked_by.append(f"the BNM credit card rule on {r['title'].lower()} ({r['value']}, {r['limit']})")
         if dsr > DSR_LIMIT:
             blocked_by.append(f"repayments vs income ({dsr:.0%}, limit {DSR_LIMIT:.0%})")
         if repay[0] is not None and not repay[1]:
@@ -480,6 +518,9 @@ def _score_with_model(items):
     else:
         shap_res = explain_local(result["input_processed"])
     shap_values = [(str(l), float(v)) for l, v in (shap_res.get("shap_values_prob") or shap_res["shap_values"])]
+    if is_card(dict(items)):
+        from model.card_policy import card_shap
+        shap_values = card_shap(shap_values)
     base = shap_res.get("base_value")
     repay = (_pct(result["probability"]), bool(result["model_approved"]))
     return float(result["approval_chance"]), shap_values, None if base is None else float(base), repay
@@ -534,7 +575,7 @@ def _paths(form):
                         to = round(to / 12) if "month" in label else round(to)
                         parts.append(f"{to:g}-year term")
                     elif field == "loan_amount":
-                        parts.append(f"borrow RM {to:,.0f}")
+                        parts.append(f"limit RM {to:,.0f}" if is_card(form) else f"borrow RM {to:,.0f}")
                     elif field == "monthly_debt":
                         parts.append(f"debt RM {to:,.0f}")
                     else:
@@ -554,9 +595,13 @@ def _paths(form):
 def _offers(profile, approved, loan_type, paths):
     amount = profile["loan_amount"]
     months = profile["loan_term_years"] * 12
-    st.markdown(f'<div class="ln-h2">Last step · Where you could borrow RM {amount:,.0f}</div>',
-                unsafe_allow_html=True)
+    st.markdown(f'<div class="ln-h2">Last step · '
+                f'{"Cards you could apply for" if is_card(profile) else f"Where you could borrow RM {amount:,.0f}"}'
+                f'</div>', unsafe_allow_html=True)
 
+    if is_card(profile):
+        _card_offers(profile, approved)
+        return
     if not approved:
         best = max(paths, key=lambda p: (p["ok"], p["score"]), default=None)
         if best and best["ok"]:
@@ -598,6 +643,41 @@ def _offers(profile, approved, loan_type, paths):
     )
 
 
+def _card_offers(profile, approved):
+    """Entry-level card from each bank, from its product disclosure sheet."""
+    if not approved:
+        st.markdown('<p class="ln-locked">Card offers open once your application is approved. '
+                    'Try the paths or the sliders above.</p>', unsafe_allow_html=True)
+        return
+    from loan_offers.loan_offers import CARD_SERVICE_TAX_RM, load_card_offers
+    from model.card_policy import max_limit
+    cards = load_card_offers()
+    if cards.empty:
+        st.markdown('<p class="ln-locked">Card offers are not loaded.</p>', unsafe_allow_html=True)
+        return
+    rate = lambda r: (f"{r.rate_prompt_pct:g}%" if r.rate_prompt_pct == r.rate_other_pct
+                      else f"{r.rate_prompt_pct:g}% → {r.rate_other_pct:g}%")
+    rows = "".join(
+        f'<tr><td><b>{html.escape(r.bank)}</b></td><td>{html.escape(r.card)}{" (Islamic)" if r.islamic == "yes" else ""}</td>'
+        f'<td class="num">{rate(r)}</td><td class="num"><b>RM {r.yearly_cost_rm:,.0f}</b></td>'
+        f'<td>{html.escape(r.annual_fee_note)}</td><td>{html.escape(r.cash_advance_fee)}</td>'
+        f'<td class="num">{html.escape(str(r.pds_date) or "not dated")}</td></tr>'
+        for r in cards.itertuples())
+    cap = max_limit(profile["income"])
+    cap_txt = (f" At your income, BNM caps the limit each bank can give you at RM {cap:,.0f}." if cap else "")
+    st.markdown(
+        '<div class="ln-table-wrap"><table class="ln-table"><thead><tr>'
+        '<th>Bank</th><th>Card</th><th class="num">Interest a year</th><th class="num">Yearly cost</th>'
+        '<th>Annual fee</th><th>Cash advance fee</th><th class="num">PDS date</th></tr></thead><tbody>'
+        + rows +
+        f'</tbody></table></div><p class="ln-caption">Each bank\'s entry-level card, from its product disclosure '
+        f'sheet. Interest applies only to what you don\'t pay in full by the due date: the lower rate is for paying '
+        f'at least the minimum on time for 12 months, the higher one if you miss more than 2 payments in a year. '
+        f'Yearly cost = annual fee + the RM {CARD_SERVICE_TAX_RM} government service tax every card pays.{cap_txt} '
+        f'Banks may ask for a higher income than BNM\'s RM 24,000 a year; the sheets don\'t state it.</p>',
+        unsafe_allow_html=True)
+
+
 # ── State helpers ─────────────────────────────────────────────
 def _sync_sliders(form, cfg):
     """Seed the sliders from the submitted application, and re-seed
@@ -616,7 +696,8 @@ def _sync_sliders(form, cfg):
         return
     min_amt, max_amt = cfg["amount_range"]
     min_m, max_m = cfg["tenure_range"]
-    terms = sorted(set([y for y in TERM_YEARS if min_m <= y * 12 <= max_m] + [form["loan_term_years"]]))
+    terms = ([form["loan_term_years"]] if is_card(form) else
+             sorted(set([y for y in TERM_YEARS if min_m <= y * 12 <= max_m] + [form["loan_term_years"]])))
     st.session_state.sim_bounds = {
         "loan_amount": (int(min_amt), int(max_amt)),
         "terms": terms,
@@ -653,8 +734,12 @@ def _what_if_profile(form):
 
 
 def _with_annuity(p):
-    # Same flat estimate the applicant form gives the model
-    p["loan_annuity"] = int(p["loan_amount"] / (p["loan_term_years"] * 12))
+    # Same estimate the applicant form gives the model: 5% of the limit for
+    # a credit card, otherwise the flat amount ÷ months
+    if is_card(p):
+        p["loan_annuity"] = int(round(card_commitment(p["loan_amount"])))
+    else:
+        p["loan_annuity"] = int(p["loan_amount"] / (p["loan_term_years"] * 12))
     return p
 
 
@@ -675,7 +760,8 @@ def _dsr(p):
 def _passes(score, p, repay_ok=True):
     """Approved = chance of approval on or above the line, the repayment
     model approves, AND repayments are within the DSR cap."""
-    return score >= THRESHOLD and repay_ok and _dsr(p) <= DSR_LIMIT
+    return (score >= THRESHOLD and repay_ok and _dsr(p) <= DSR_LIMIT
+            and all(r["ok"] for r in card_rules(p)))
 
 
 def _pct(prob):
