@@ -63,7 +63,7 @@ GROUPS = [
     ("Education", ["NAME_EDUCATION_TYPE"]),
     ("Repayment speed (fixed for car loans)", ["ANNUITY_CREDIT_RATIO"]),
 ]
-NOT_ASKED = "Things Lendisi doesn't ask (set to typical values)"
+NOT_ASKED = "Miscellaneous (not asked)"        # inputs the form never asks for, set to typical values
 
 # Model inputs that come from the applicant's answers (checked for range)
 FROM_ANSWERS = {

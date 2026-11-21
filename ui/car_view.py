@@ -178,6 +178,8 @@ def _store(form, res):
     ss.form_data = {"loan_type": "car", "loan_amount": res["fig"]["loan"], "loan_term_years": form["term_years"]}
     from agents.decision_context import build_car_decision
     ss.decision = build_car_decision(form, res)        # for the advisor; no approval-model score in it
+    from fairness.fairness_evaluator import log_car_fairness
+    log_car_fairness(form, res)                        # anonymous audit-log row for the analyst dashboard
 
 
 # ── Result ────────────────────────────────────────────────────
@@ -379,8 +381,9 @@ def _waterfall(res, top=6):
                     WARN if res["risk_pct"] >= res["band_lo_pct"] else GOOD, total=True))
     st.markdown("".join(rows) + f'<p class="ln-caption">Everyone starts from the average applicant\'s risk, '
                 f'{base:.1f}%. Red factors raise it, green lower it. The dashed line is the model\'s {thr:.0f}% line. '
-                f'Repayment speed is fixed at a typical value for car loans, and credit enquiries are a rule, '
-                f'not a model input.</p>', unsafe_allow_html=True)
+                f'Miscellaneous groups the details Lendisi doesn\'t ask for (such as region, housing and '
+                f'occupation), which are set to typical values. Repayment speed is fixed at a typical value for '
+                f'car loans, and credit enquiries are a rule, not a model input.</p>', unsafe_allow_html=True)
 
 
 def _range_notice(res):
