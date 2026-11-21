@@ -103,33 +103,59 @@ def log_prediction_fairness(
         st.session_state.fairness_alerts.append(f"Audit log unavailable: {e}")
 
 
+def log_car_fairness(form: dict, res: dict) -> None:
+    """Log one car check to the audit log and re-check the running DIR.
+    Called from ui/car_view.py. Never lets a storage problem break the app."""
+    if "fairness_alerts" not in st.session_state:
+        st.session_state.fairness_alerts = []
+    try:
+        from storage import audit_log
+        audit_log.log_car_decision(form, res)
+        _check_running_dir(audit_log)
+    except Exception as e:
+        st.session_state.fairness_alerts.append(f"Audit log unavailable: {e}")
+
+
+def product_group(loan_type) -> str:
+    """Car checks are judged apart from personal financing and cards: a
+    different product with its own rules, so mixing them would hide gaps."""
+    return "car" if loan_type == "car" else "personal"
+
+
 def _check_running_dir(audit_log):
     """
-    Running DIR over every logged decision, per protected attribute.
-    Raises an alert when it falls below DIR_THRESHOLD, at most once per
-    distinct value so the alert table is not flooded.
+    Running DIR over every logged decision, per protected attribute and
+    per product group (personal financing + cards, car). Raises an alert
+    when it falls below DIR_THRESHOLD, at most once per distinct value so
+    the alert table is not flooded.
     """
     df = audit_log.load_predictions()
-    if len(df) < MIN_LOGGED_FOR_DIR:
-        return
+    if "loan_type" not in df:
+        df["loan_type"] = None
+    df["product"] = df["loan_type"].apply(product_group)
     df["income_group"] = df["income_type"].apply(
         lambda x: "Working" if x == "Working" else "Other"
     )
-    for column, label in (("gender", "gender"), ("income_group", "income type")):
-        dir_val, _ = audit_log.disparate_impact(df, column)
-        if dir_val is None or dir_val >= DIR_THRESHOLD:
+    for product, part in df.groupby("product"):
+        if len(part) < MIN_LOGGED_FOR_DIR:
             continue
-        previous = audit_log.last_alert("running_dir", column)
-        if previous and round(previous["metric_value"], 2) == round(dir_val, 2):
-            continue
-        message = (
-            f"⚠️ Running DIR ({label}) = {dir_val:.2f} over {len(df)} logged "
-            f"decisions — below threshold of {DIR_THRESHOLD:.2f}"
-        )
-        audit_log.log_alert("running_dir", message, attribute=column,
-                            metric_value=dir_val, metric_limit=DIR_THRESHOLD,
-                            n_predictions=len(df))
-        st.session_state.fairness_alerts.append(message)
+        for column, label in (("gender", "gender"), ("income_group", "income type")):
+            dir_val, _ = audit_log.disparate_impact(part, column)
+            if dir_val is None or dir_val >= DIR_THRESHOLD:
+                continue
+            attribute = column if product == "personal" else f"car_{column}"
+            previous = audit_log.last_alert("running_dir", attribute)
+            if previous and round(previous["metric_value"], 2) == round(dir_val, 2):
+                continue
+            what = "" if product == "personal" else "car checks, "
+            message = (
+                f"⚠️ Running DIR ({what}{label}) = {dir_val:.2f} over {len(part)} logged "
+                f"decisions — below threshold of {DIR_THRESHOLD:.2f}"
+            )
+            audit_log.log_alert("running_dir", message, attribute=attribute,
+                                metric_value=dir_val, metric_limit=DIR_THRESHOLD,
+                                n_predictions=len(part))
+            st.session_state.fairness_alerts.append(message)
 
 
 def _check_individual(audit_log, form_data, result, prediction_id):

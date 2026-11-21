@@ -8,7 +8,11 @@
 #   4. Case explorer      — pick any real row from X_test.csv and
 #                           see the model's prediction + local SHAP
 #   5. Live monitoring    — every logged decision (audit log),
-#                           running DIR, fairness alerts, CSV export
+#                           running DIR, fairness alerts, CSV export,
+#                           filtered by product
+#
+# Car (hire purchase) and credit card sections live in
+# ui/analyst_products.py.
 #
 # Access needs the analyst passcode (ANALYST_PASSCODE in
 # .streamlit/secrets.toml or the environment).
@@ -25,6 +29,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.theme import style_fig
+from ui import analyst_products as products
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "model")
 
@@ -69,7 +74,8 @@ def render(go_to):
 
     st.markdown("#### 📊 Model overview & fairness dashboard")
     st.caption(
-        "XGBoost credit scoring model · Home Credit Default Risk dataset · "
+        "Personal financing, credit cards and car financing share the Home Credit XGBoost models "
+        "with their own rules; business financing has its own model. "
         "Explainability: TreeSHAP · Fairness: Fairlearn"
     )
     st.divider()
@@ -143,6 +149,10 @@ def render(go_to):
         st.caption("Every decision the applicant screen makes is logged anonymously — "
                    "see the Live monitoring tab.")
         st.divider()
+        products.car_model_section()
+        st.divider()
+        products.card_section()
+        st.divider()
         _msme_model_section()
 
     # ============================================================
@@ -191,12 +201,16 @@ DIR < 0.80 means one group is approved at a significantly lower rate.
 Whether false positive and false negative rates are equal across groups.
 Threshold ≤ 0.10 (Kozodoi et al., 2022).
 
-**Sensitive attributes:** Gender (Female/Male), Income type (Working vs Other)
+**Sensitive attributes:** Gender (Female/Male), Income type (Working vs Other);
+age band for the car check (below)
 
 **Scope note:** Fairness is evaluated at inference time for each prediction,
 accumulating a session-level audit log. This approximates operational monitoring
 within the constraints of the Streamlit prototype architecture (Section 3.2.1).
             """)
+
+        st.divider()
+        products.car_fairness_section()
 
     # ============================================================
     # TAB 3: GLOBAL SHAP
@@ -581,12 +595,33 @@ def _live_monitoring():
         st.info("No decisions logged yet. Run an assessment on the applicant screen.")
         return
 
+    df = products.add_product(df)
+    st.markdown("###### Product mix")
+    products.product_mix(df)
+    choices = ["All products"] + sorted(df["product"].unique())
+    pick = st.radio("Show", choices, horizontal=True, key="an_product")
+    if pick != "All products":
+        df = df[df["product"] == pick].copy()
+
     approved = (df["decision"] == "Approved")
-    c1, c2, c3, c4 = st.columns(4)
+    rule_n = df["rule_failed"].notna().sum() if "rule_failed" in df else 0
+    c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Decisions logged", f"{len(df):,}")
-    c2.metric("Approval rate", f"{approved.mean():.1%}")
-    c3.metric("Declined by model", f"{df['decline_reason'].isin(['model', 'both']).sum():,}")
+    c2.metric("Approval rate", f"{approved.mean():.1%}",
+              help="For car checks, the share told Likely eligible.")
+    c3.metric("Declined by model", f"{df['decline_reason'].isin(['model', 'both']).sum():,}",
+              help="Car: flagged Borderline by the model.")
     c4.metric("Declined on DSR", f"{df['decline_reason'].isin(['dsr', 'both']).sum():,}")
+    c5.metric("Decided by a rule", f"{rule_n:,}",
+              help="BNM card rules, car legal limits and bank-practice rules (and the car "
+                   "enquiries flag). The models did not decide these.")
+
+    if pick in ("All products", "Car (hire purchase)") and (df["loan_type"] == "car").any():
+        st.markdown("###### Car checks")
+        products.car_monitoring(df)
+    if rule_n:
+        st.markdown("###### Rule declines")
+        products.rule_declines(df)
 
     st.markdown("###### Running Disparate Impact Ratio (approval rates)")
     df["income_group"] = df["income_type"].apply(lambda x: "Working" if x == "Working" else "Other")
@@ -603,7 +638,10 @@ def _live_monitoring():
         })
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
     st.caption(f"DIR threshold ≥ {DIR_THRESHOLD}. Small samples are noisy — "
-               f"alerts are raised only after 10 logged decisions.")
+               f"alerts are raised only after 10 logged decisions. Alerts are judged separately "
+               f"for car checks and for personal financing with cards"
+               + (". Pick a product above: mixing products here can hide or create gaps."
+                  if pick == "All products" and df["product"].nunique() > 1 else "."))
 
     st.markdown(f"###### Fairness alerts ({len(alerts)})")
     if alerts.empty:
@@ -615,8 +653,9 @@ def _live_monitoring():
     _guardrail_monitoring(audit_log)
 
     st.markdown("###### Decision log")
-    st.dataframe(df.drop(columns=["income_group"]).iloc[::-1], width="stretch", hide_index=True)
-    st.download_button("Download log as CSV", df.drop(columns=["income_group"]).to_csv(index=False),
+    log = df.drop(columns=["income_group"])
+    st.dataframe(log.iloc[::-1], width="stretch", hide_index=True)
+    st.download_button("Download log as CSV", log.to_csv(index=False),
                        file_name="lendisi_prediction_log.csv", mime="text/csv")
 
 

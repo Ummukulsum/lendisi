@@ -23,6 +23,10 @@
 # TABLES
 #   prediction_log  one row per assessment
 #   fairness_alert  one row per alert; may point to a prediction
+#   Car rows (added 2026-11-21): decision 'Approved' means the car check
+#   said "Likely eligible"; outcome_band keeps the four-band result.
+#   Rule declines (card BNM rules, car legal/policy rules) leave
+#   decline_reason NULL and name the rule in rule_failed.
 #   guardrail_event one row per advisor guardrail trigger (added
 #                   2026-11-10). Stores the rule ID and a short detail,
 #                   NEVER the applicant's message text.
@@ -63,6 +67,11 @@ prediction_log = Table(
     # Approval model (added 21 Oct 2026; NULL on older rows)
     Column("approval_chance", Float),                 # P(lender approves)
     Column("approval_ok", Integer),
+    # Product and rule layer (added 21 Nov 2026; NULL on older rows)
+    Column("loan_type", String(20)),                  # 'personal' / 'credit_line' / 'car' / ...
+    Column("outcome_band", String(14)),               # car only: likely / borderline / unlikely / not_possible
+    Column("rule_failed", String(80)),                # rule ids that decided it, e.g. 'card_limit', 'age_end'
+    Column("range_flags", Integer),                   # car only: model inputs outside / at the edge of training data
     CheckConstraint("model_approved IN (0, 1)", name="ck_model_approved"),
     CheckConstraint("dsr_ok IN (0, 1)", name="ck_dsr_ok"),
     CheckConstraint("decision IN ('Approved', 'Declined')", name="ck_decision"),
@@ -189,11 +198,57 @@ def log_prediction(form_data: dict, result: dict) -> int:
         "approval_chance": (None if result.get("approval_chance") is None
                             else round(float(result["approval_chance"]), 4)),
         "approval_ok":    int(approval_ok),
+        "loan_type":      form_data.get("loan_type") or "personal",
+        "rule_failed":    ",".join(r["id"] for r in result.get("card_rules", []) if not r["ok"]) or None,
     }
+    return _insert(row)
+
+
+def _insert(row: dict) -> int:
     with get_engine().begin() as conn:
         res = conn.execute(insert(prediction_log).values(**row)
                            .returning(prediction_log.c.prediction_id))
         return int(res.scalar_one())
+
+
+def log_car_decision(form: dict, res: dict) -> int:
+    """Insert one car (hire purchase) check from model/predict_car.assess().
+    Same privacy rule: no price, income or loan amount, only bands and ratios."""
+    p = res.get("p")
+    if p is None:                     # legal rule failed, so the check never ran the model;
+        from model.predict_car import model_rows, p_default    # log its risk for monitoring only
+        p = float(p_default(model_rows([form], [res["fig"]]))[0])
+    thr = float(res["threshold_pct"]) / 100
+    flags, reasons = res.get("flags", []), res.get("reasons", [])
+    model_ok = not ({"model", "model_high"} & set(flags))
+    dsr_ok = "dsr" not in flags and "dsr" not in reasons
+    likely = res["outcome"] == "likely"
+    reason = None if likely or reasons else (
+        "both" if not (model_ok or dsr_ok) else "model" if not model_ok else "dsr" if not dsr_ok else None)
+    chance = res.get("analyst_approval_chance")
+    row = {
+        "created_at":     datetime.now().replace(microsecond=0),
+        "gender":         form.get("gender"),
+        "income_type":    form.get("employment_type"),
+        "age_band":       age_band(form.get("age")),
+        "late_payments":  form.get("late_payments"),
+        "score":          round((1 - p) * 100, 2),
+        "prob_default":   float(p),
+        "dsr":            round(float(res["fig"]["dsr_pct"]) / 100, 4),
+        "model_approved": int(p < thr),
+        "dsr_ok":         int(dsr_ok),
+        "decision":       "Approved" if likely else "Declined",
+        "decline_reason": reason,
+        "threshold":      thr,
+        "model_version":  model_version(),
+        "approval_chance": None if chance is None else round(float(chance), 4),
+        "approval_ok":    None,
+        "loan_type":      "car",
+        "outcome_band":   res["outcome"],
+        "rule_failed":    ",".join(reasons + [f for f in flags if f == "enquiries"]) or None,
+        "range_flags":    len(res.get("range_flags", [])),
+    }
+    return _insert(row)
 
 
 def log_alert(alert_type: str, message: str, attribute: str = None,

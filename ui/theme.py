@@ -401,7 +401,8 @@ def style_fig(fig):
             marker.color = [swap.get(x, x) for x in c] if isinstance(c, (list, tuple)) else swap.get(c, c)
         if hasattr(tr, "textfont"):
             tr.textfont.color = "#C9DDD0"
-    fig.update_layout(paper_bgcolor="#0B1A12", plot_bgcolor="#0B1A12", font=dict(color="#C9DDD0"))
+    fig.update_layout(paper_bgcolor="#0B1A12", plot_bgcolor="#0B1A12", font=dict(color="#C9DDD0"),
+                      legend_font_color="#C9DDD0")
     if fig.layout.title and fig.layout.title.text:          # only style titles that exist
         fig.update_layout(title_font_color="#E8F5EC")
     fig.update_xaxes(color="#A3BFAE", gridcolor="rgba(232,245,236,0.08)", zerolinecolor="rgba(232,245,236,0.3)")
