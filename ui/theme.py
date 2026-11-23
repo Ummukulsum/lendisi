@@ -358,7 +358,8 @@ hr { border-color: var(--ln-rule) !important; }
 .stTabs [aria-selected="true"], .stTabs [aria-selected="true"] p { color: var(--ln-accent) !important; }
 .stTabs [data-baseweb="tab-highlight"] { background-color: var(--ln-bright) !important; height: 3px; border-radius: 3px 3px 0 0; }
 .stTabs [data-baseweb="tab-border"] { display: none; }
-a { color: var(--ln-accent); }
+a, [data-testid="stMarkdownContainer"] a { color: var(--ln-accent) !important; text-underline-offset: 2px; }
+[data-testid="stMarkdownContainer"] a:hover { color: var(--ln-good) !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .stButton > button, .stFormSubmitButton > button, [data-testid="stPopover"] button, .stTabs [data-baseweb="tab"] { transition: none !important; }

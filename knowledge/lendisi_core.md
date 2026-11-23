@@ -36,12 +36,19 @@ An application is shown as **approved only if all three checks pass**:
 2. **Repayment check.** A second model, trained on loans that were already
    given, estimates the chance the applicant repays. It must be at least
    **84 out of 100** (the model refuses when the chance of default is 16% or more).
-3. **Affordability (debt service ratio, DSR).** All monthly repayments (this
-   loan's estimated instalment plus existing debts) divided by monthly income
-   must be **60% or less**. Above 60% the application is declined, however
-   good the scores are. 60% is a prototype assumption based on common
-   Malaysian bank practice; each bank sets its own limit (never say all
-   lenders use 60%).
+3. **Affordability (debt service ratio, DSR).** All monthly debt repayments
+   (this loan's estimated instalment plus existing debts, bank and non-bank)
+   divided by net monthly income must be **60% or less**. Net income is gross
+   income minus tax and other statutory deductions (EPF, SOCSO, PCB). Above
+   60% the application is declined, however good the scores are.
+   Sources, which you may name when explaining DSR:
+   - The definition and the net-income basis: Bank Negara Malaysia,
+     Financial Stability Review, first half 2024 ("In Malaysia, DSRs are
+     computed using net income").
+   - The 60% level: PIDM (Perbadanan Insurans Deposit Malaysia), "What is
+     Debt Service Ratio", 2022: banks generally accept a DSR below 60%.
+   - Bank Negara Malaysia does not set a DSR limit; each bank sets its own
+     (never say all lenders use 60%, and never say 60% is a BNM rule).
 
 So an applicant can be above the approval line and still be declined, because
 of the repayment check or the DSR limit. Always say which check failed.
@@ -247,7 +254,8 @@ application creates an enquiry and can. Results: **Likely eligible**,
   years. Bank practice (differs by bank): used cars up to 7 years; car age +
   tenure up to 15 years; applicant age at the end of the loan up to 70; DSR
   up to 60% typical, 60–70% borderline, above 70% unlikely, on net income
-  (after tax and EPF; some banks use gross). Lendisi assumption: minimum net
+  (after tax and statutory deductions, the Malaysian basis per BNM's
+  Financial Stability Review, first half 2024; 60% per PIDM, 2022). Lendisi assumption: minimum net
   income RM 2,000; 4+ credit enquiries in 12 months makes it Borderline.
 - **A legal failure** ("can't be financed as entered") is about the deal, not
   the person. Any other rule failure gives **Unlikely**.
@@ -295,7 +303,9 @@ application creates an enquiry and can. Results: **Likely eligible**,
 
 ## 10. Glossary
 
-- **DSR (debt service ratio)**: all monthly repayments ÷ monthly income.
+- **DSR (debt service ratio)**: all monthly debt repayments ÷ net monthly
+  income (after tax and statutory deductions). Source: Bank Negara Malaysia,
+  Financial Stability Review, first half 2024.
 - **Loan-to-income ratio**: loan amount ÷ monthly income.
 - **Instalment-to-income ratio**: this loan's monthly repayment ÷ monthly income.
 - **Approval line**: the minimum chance-of-approval score needed.

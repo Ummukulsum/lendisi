@@ -153,7 +153,9 @@ def render(go_to):
                 max_value=500_000,
                 value=_prev("income", 3_500, 0, 500_000),
                 step=100,
-                help="Your total monthly take-home income from all sources"
+                help="Your total monthly take-home (net) income from all sources: after tax, EPF and SOCSO. "
+                     "In Malaysia, DSR is worked out on net income (Bank Negara Malaysia, Financial Stability "
+                     "Review 1H 2024)."
             )
             monthly_debt = st.number_input(
                 "Existing monthly debt payments (RM)",

@@ -260,30 +260,41 @@ def _explain_card(rules):
     st.caption("BNM states income per year; Lendisi uses your monthly income × 12.")
 
 
+def _dsr_text():
+    from model.predict import dsr_cite
+    what = ("**What it is.** Your debt service ratio (DSR): all monthly debt repayments divided by net monthly "
+            "income, that is, income after tax, EPF and other statutory deductions. This is how DSR is computed "
+            f"in Malaysia (source: {dsr_cite('definition')}).\n\n")
+    limit = ("Bank Negara Malaysia does not set a DSR limit; each bank sets its own. Banks generally accept a DSR "
+             f"below 60% (source: {dsr_cite('limit')}).")
+    return what, limit
+
+
+_DSR_WHAT, _DSR_LIMIT_NOTE = _dsr_text()
+
+
 def _explain_dsr(p, dsr):
     if is_card(p):
         instal, debt, income = p["loan_annuity"], p["monthly_debt"], p["income"]
         total = instal + debt
         st.markdown(
-            "**What it is.** Your debt service ratio (DSR): all monthly repayments divided by monthly income.\n\n"
+            _DSR_WHAT +
             f"**Your numbers.** This card is counted as RM {instal:,} a month ({card_policy('commitment_pct'):g}% "
             f"of the RM {p['loan_amount']:,} limit) + other debt RM {debt:,} = RM {total:,}. Divided by income "
             f"RM {income:,} = **{dsr:.0%}**.\n\n"
-            f"**The limit.** Lendisi declines above {DSR_LIMIT:.0%}, a prototype assumption based on common "
-            "Malaysian bank practice. The 5% is the same figure both models were trained on for credit cards.")
+            f"**The limit.** Lendisi declines above {DSR_LIMIT:.0%}. " + _DSR_LIMIT_NOTE +
+            " The 5% is the same figure both models were trained on for credit cards.")
         return
     months = int(p["loan_term_years"] * 12)
     instal, debt, income = p["loan_annuity"], p["monthly_debt"], p["income"]
     total = instal + debt
     limit = DSR_LIMIT
     st.markdown(
-        "**What it is.** Your debt service ratio (DSR): all monthly repayments divided by "
-        "monthly income.\n\n"
+        _DSR_WHAT +
         f"**Your numbers.** This loan RM {instal:,} a month (RM {p['loan_amount']:,} over "
         f"{months} months, flat, no interest) + other debt RM {debt:,} = RM {total:,}. "
         f"Divided by income RM {income:,} = **{dsr:.0%}**.\n\n"
-        f"**The limit.** Lendisi declines above {limit:.0%}. This is a prototype assumption "
-        "based on common Malaysian bank practice; each bank sets its own limit."
+        f"**The limit.** Lendisi declines above {limit:.0%}. " + _DSR_LIMIT_NOTE
     )
     if dsr > limit:
         room = limit * income - debt

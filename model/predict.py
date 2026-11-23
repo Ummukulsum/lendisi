@@ -27,11 +27,29 @@ from xgboost import XGBClassifier
 # Path to this file's directory (model/)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# Affordability rule, applied on top of the model score. Malaysian banks
-# cap the debt service ratio (all monthly repayments ÷ monthly income);
-# 60% is used here as a prototype assumption. An application above the
-# cap is declined however good its score is.
+# Affordability rule, applied on top of the model score.
+#   DSR = all monthly debt repayments ÷ net monthly income, where net income
+#   is gross income minus tax and other statutory deductions. In Malaysia DSR
+#   is computed on net income and covers bank and non-bank debts
+#   (BNM, Financial Stability Review 1H 2024; PIDM, 2022).
+#   BNM sets no DSR limit; each bank sets its own. Banks generally accept a
+#   DSR below 60% (PIDM, 2022), so 60% is used here. An application above
+#   the limit is declined however good its score is.
 DSR_LIMIT = 0.60
+
+# Sources shown wherever the app explains DSR (popovers, car rules, advisor knowledge)
+DSR_SOURCES = {
+    "definition": ("Bank Negara Malaysia, Financial Stability Review 1H 2024",
+                   "https://www.bnm.gov.my/documents/20124/15829666/fsr24h1_en_box1.pdf"),
+    "limit": ("PIDM, What is Debt Service Ratio (2022)",
+              "https://www.pidm.gov.my/finlit/manage-your-financial-commitments/what-is-debt-service-ratio"),
+}
+
+
+def dsr_cite(which: str) -> str:
+    """Markdown link to a DSR source, e.g. [Bank Negara Malaysia, ...](url)."""
+    name, url = DSR_SOURCES[which]
+    return f"[{name}]({url})"
 
 # Self-reported credit history → percentile of the external bureau scores
 # (EXT_SOURCE_*) in the training data. The app cannot query CCRIS/CTOS,

@@ -36,11 +36,13 @@ CAR_POLICY = MappingProxyType({
     "min_net_income_rm": dict(value=2000, type=ASSUMPTION,
         source="Prototype setting; banks set their own minimum income"),
     "dsr_ok_pct": dict(value=60, type=BANK,
-        source="Typical DSR cap; up to this is 'likely'"),
+        source="Banks generally accept a DSR below 60% (PIDM, What is Debt Service Ratio, 2022); "
+               "BNM sets no limit. Up to this is 'likely'"),
     "dsr_max_pct": dict(value=70, type=BANK,
         source="Some banks allow car loans up to about 70%; 60-70% is 'borderline', above is 'unlikely'"),
     "dsr_income_basis": dict(value="net", type=REGULATORY,
-        source="BNM: income after statutory deductions for tax and EPF (some banks use gross)"),
+        source="In Malaysia DSR is computed on net income: gross income minus tax and other statutory "
+               "deductions (BNM, Financial Stability Review 1H 2024)"),
     "dsr_near_points": dict(value=5, type=ASSUMPTION,
         source="Within this many points of the DSR cap, the result says 'close to the limit'"),
     "enquiries_flag": dict(value=4, type=ASSUMPTION,

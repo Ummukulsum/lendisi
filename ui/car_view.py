@@ -289,15 +289,17 @@ def _checks(res, form):
         dsr, ok_cap, hi = res["fig"]["dsr_pct"], policy("dsr_ok_pct"), policy("dsr_max_pct")
         dmark = ":green[✓]" if dsr <= ok_cap else ":orange[!]" if dsr <= hi else ":red[✗]"
         with st.popover(f"{dmark} DSR **{dsr:.0f}%** · usual limit {ok_cap}%", key="car_chk_dsr"):
+            from model.predict import dsr_cite
             st.markdown(
-                "**What it is.** All monthly repayments divided by net monthly income: the strongest single "
-                "affordability signal banks use.\n\n"
+                "**What it is.** All monthly debt repayments divided by net monthly income (income after tax, EPF "
+                "and other statutory deductions): the strongest single affordability signal banks use. This is how "
+                f"DSR is computed in Malaysia (source: {dsr_cite('definition')}).\n\n"
                 f"**Your numbers.** New instalment RM {res['fig']['instalment']:,.0f} + existing RM "
                 f"{form['commitments']:,.0f} = RM {res['fig']['instalment'] + form['commitments']:,.0f} ÷ net income "
                 f"RM {form['net_income']:,.0f} = **{dsr:.0f}%**.\n\n"
-                f"**The limits.** Up to {ok_cap}% is typical; {ok_cap}–{hi}% is borderline (some banks allow it for "
-                f"car loans); above {hi}% is unlikely. These are bank practice, not law, and some banks measure "
-                "against gross income instead.\n\n"
+                f"**The limits.** Up to {ok_cap}% is typical (banks generally accept a DSR below 60%; source: "
+                f"{dsr_cite('limit')}); {ok_cap}–{hi}% is borderline (some banks allow it for car loans); above {hi}% "
+                "is unlikely. Bank Negara Malaysia does not set a DSR limit: these are bank practice, not law.\n\n"
                 "**Why it is a rule, not just a model input.** Fewer than 1% of the loans the model learned from "
                 "had a DSR above 48%, so above that its risk estimate stops changing. The rule decides there.")
         if res["risk_pct"] is not None:

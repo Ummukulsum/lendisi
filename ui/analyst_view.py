@@ -137,7 +137,7 @@ def render(go_to):
 - **Money amounts:** ratios only (debt-to-income, loan-to-income, instalment-to-loan)
 - **Gender:** not a model input; used for fairness measurement only
 - **Class imbalance:** no resampling or weighting; threshold tuned on validation data
-- **Applicant app adds:** a DSR cap of 60% and a self-reported credit-history question (mapped to bureau-score percentiles)
+- **Applicant app adds:** a DSR cap of 60% on net income (DSR basis: BNM Financial Stability Review 1H 2024; 60%: PIDM, 2022, as BNM sets no limit) and a self-reported credit-history question (mapped to bureau-score percentiles)
 - **Split:** 80% train / 20% test (stratified)
             """)
         with cb:
