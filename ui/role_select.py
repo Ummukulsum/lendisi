@@ -1,8 +1,10 @@
 # ============================================================
 # ui/role_select.py — Screen 1: welcome + role intro
 #
-#   render()        split landing: forest panel (logo, promise, what
-#                   Lendisi does) | sage panel with the two views
+#   render()        full-window forest landing: logo, promise, and the
+#                   two ways in (Analyst view ←, Applicant view →).
+#                   Choosing one slides the landing away; see
+#                   ui/transitions.py
 #   render_intro()  what the chosen view does, in three steps, before
 #                   the applicant form or the analyst passcode
 #
@@ -20,46 +22,82 @@ LANDING_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap');
 :root { --ln-forest: #14532D; --ln-sage: #86A897; --ln-mist: #E6EDE8; --ln-mist-ink: #14532D;
-        --ln-sage-ink: #0F2A1B; --ln-pill: #14532D; --ln-pill-hover: #0F3F22; }
-/* ---- landing: two panels, edge to edge, same height ---- */
-.st-key-ln_land [data-testid="stHorizontalBlock"] { gap: 0 !important; align-items: stretch; }
-.st-key-ln_land [data-testid="stColumn"] { padding: 0 !important; }
-.st-key-ln_land_left, .st-key-ln_land_right { min-height: 620px; height: 100%; }
-.st-key-ln_land_left { background: var(--ln-forest); border-radius: 22px 0 0 22px; padding: 56px 56px 44px !important;
-  justify-content: center; }
-.st-key-ln_land_right { background: var(--ln-sage); border-radius: 0 22px 22px 0; padding: 48px 44px !important;
-  justify-content: center; gap: 36px !important; }
-/* each option = button + its note, spaced the same; label, options and notes centred */
-.st-key-ln_opt_analyst, .st-key-ln_opt_applicant { gap: 12px !important; }
-.st-key-ln_land_right [data-testid="stMarkdownContainer"] { margin: 0 !important; }
-.st-key-ln_land_right [data-testid="stMarkdownContainer"] p { margin: 0 !important; }
-.ln-land { display: flex; flex-direction: column; gap: 22px; }
-.ln-land .ln-logo { margin-bottom: 18px; align-self: flex-start; object-fit: contain; object-position: left center; }
-.ln-land .ln-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #B8D4C2; }
-.ln-land h1 { font-size: clamp(34px, 4.2vw, 58px); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em;
-  margin: 0; color: #FFFFFF; text-wrap: balance; max-width: 15ch; padding: 0; }
-.ln-land h1 em { font-style: normal; color: #22C55E; }
-.ln-land p { font-size: 17px; line-height: 1.6; color: #D0DDD5; margin: 0; max-width: 56ch; }
-.ln-land .ln-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.ln-land .ln-kinds span { font-size: 13px; color: #E8F5EC; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px;
-  padding: 5px 12px; }
-.ln-pick { font-size: 16px; color: var(--ln-sage-ink); font-weight: 600; text-align: center; }
-.ln-pill-note { font-size: 14px; line-height: 1.45; color: var(--ln-sage-ink); text-align: center;
-  max-width: 30ch; margin-left: auto !important; margin-right: auto !important; }
+        --ln-sage-ink: #0F2A1B; --ln-pill: #14532D; --ln-pill-hover: #0F3F22;
+        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #1F7444 0%, #14532D 48%, #0D3A20 100%);
+        --ln-land-deep: #14532D; --ln-land-accent: #22C55E; --ln-land-ink: #FFFFFF; --ln-land-soft: #C4D9CB;
+        --ln-land-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* ---- hero (also drawn inside the transition ghost) ---- */
+.ln-landhero { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; text-align: left; }
+.ln-landhero .ln-hero-logo { align-self: center; margin-bottom: 30px; }
+.ln-landhero .ln-hero-logo .ln-logo { display: block; }
+.ln-landhero .ln-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--ln-land-soft); }
+.ln-landhero h1 { font-size: clamp(32px, 4.3vw, 54px); line-height: 1.04; font-weight: 800; letter-spacing: -0.03em;
+  margin: 0; padding: 0; color: var(--ln-land-ink); }
+.ln-landhero h1 em { font-style: normal; color: var(--ln-land-accent); }
+.ln-landhero p { font-size: 16px; line-height: 1.65; color: var(--ln-land-soft); margin: 4px 0 0; max-width: 58ch; }
+.ln-ghost .ln-stagger > * { animation: none !important; }
+
+/* arrows: one line icon, drawn with a mask so it takes the text colour */
+.ln-arrow, .st-key-btn_analyst button::after, .st-key-btn_applicant button::after {
+  content: ""; display: block; width: 48px; height: 12px; background: currentColor;
+  -webkit-mask: var(--ln-arrow) center / contain no-repeat; mask: var(--ln-arrow) center / contain no-repeat;
+  transition: transform .45s var(--ln-land-ease); }
+.ln-arrow-l, .st-key-btn_analyst button::after {
+  --ln-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 12'%3E%3Cpath d='M47 6H2M7 1L2 6l5 5' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E"); }
+.ln-arrow-r, .st-key-btn_applicant button::after {
+  --ln-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 12'%3E%3Cpath d='M1 6h45M41 1l5 5-5 5' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E"); }
+
+/* ---- the two ways in ---- */
+.st-key-ln_nav { max-width: 880px; width: 100%; margin: 56px auto 0; }
+.st-key-ln_nav [data-testid="stHorizontalBlock"] { gap: 24px !important; }
+.st-key-ln_opt_analyst, .st-key-ln_opt_applicant { position: relative; gap: 0 !important;
+  transition: opacity .45s ease; }
 .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button {
-  min-height: 104px; border-radius: 999px !important; border: 0 !important; background: var(--ln-pill) !important;
-  box-shadow: 0 10px 24px rgba(15, 42, 27, 0.18); transition: background .15s ease, transform .15s ease; }
+  min-height: 200px; width: 100%; padding: 38px 20px 92px !important; border-radius: 22px !important;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 16px;
+  background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important;
+  color: var(--ln-land-ink) !important;
+  transition: background .45s ease, border-color .45s ease; }
 .st-key-btn_analyst button p, .st-key-btn_applicant button p {
-  color: #FFFFFF !important; font-size: 22px !important; font-weight: 700; letter-spacing: 0.04em; }
-.stApp .st-key-btn_analyst button:hover, .stApp .st-key-btn_applicant button:hover { background: var(--ln-pill-hover) !important;
-  transform: translateY(-1px); }
-.st-key-btn_analyst button:focus-visible, .st-key-btn_applicant button:focus-visible {
-  outline: 3px solid #FFFFFF; outline-offset: 3px; }
-@media (max-width: 900px) {
-  .st-key-ln_land_left { border-radius: 22px 22px 0 0; padding: 36px 26px !important; min-height: 0; }
-  .st-key-ln_land_right { border-radius: 0 0 22px 22px; padding: 32px 22px !important; min-height: 0; }
+  color: var(--ln-land-ink) !important; font-size: clamp(19px, 1.9vw, 23px) !important; font-weight: 800;
+  letter-spacing: 0.06em; transition: transform .45s var(--ln-land-ease); }
+.ln-opt-note { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0 auto !important; max-width: 32ch;
+  text-align: center; font-size: 14px !important; line-height: 1.45 !important; color: var(--ln-land-soft); pointer-events: none;
+  opacity: 0.8; transition: opacity .45s ease; }
+.st-key-ln_opt_analyst [data-testid="stMarkdownContainer"], .st-key-ln_opt_applicant [data-testid="stMarkdownContainer"] { margin: 0; }
+/* hover / keyboard focus: the chosen side lifts, its arrow travels, the other side steps back */
+.stApp .st-key-btn_analyst button:is(:hover, :focus-visible) {
+  background: radial-gradient(90% 120% at 0% 50%, rgba(34, 197, 94, 0.20), rgba(255, 255, 255, 0.03) 70%) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important; }
+.stApp .st-key-btn_applicant button:is(:hover, :focus-visible) {
+  background: radial-gradient(90% 120% at 100% 50%, rgba(34, 197, 94, 0.20), rgba(255, 255, 255, 0.03) 70%) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important; }
+.st-key-btn_analyst button:is(:hover, :focus-visible)::after { transform: translateX(-12px); }
+.st-key-btn_applicant button:is(:hover, :focus-visible)::after { transform: translateX(12px); }
+.st-key-ln_nav button:is(:hover, :focus-visible) p { transform: scale(1.05); }
+.st-key-ln_opt_analyst:has(button:is(:hover, :focus-visible)) .ln-opt-note,
+.st-key-ln_opt_applicant:has(button:is(:hover, :focus-visible)) .ln-opt-note { opacity: 1; }
+.st-key-ln_nav:has(.st-key-btn_analyst button:is(:hover, :focus-visible)) .st-key-ln_opt_applicant,
+.st-key-ln_nav:has(.st-key-btn_applicant button:is(:hover, :focus-visible)) .st-key-ln_opt_analyst { opacity: 0.45; }
+.st-key-ln_nav button:focus-visible { outline: 2px solid #FFFFFF !important; outline-offset: 4px; }
+@media (max-width: 640px) {
+  .st-key-ln_nav { margin-top: 32px; }
+  .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { min-height: 176px; padding: 26px 16px 88px !important; }
+  .ln-opt-note { bottom: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ln-arrow, .st-key-btn_analyst button::after, .st-key-btn_applicant button::after,
+  .st-key-ln_nav button p, .st-key-ln_opt_analyst, .st-key-ln_opt_applicant { transition: none !important; }
+}
+
+/* ---- about this prototype, on the green ---- */
+.st-key-ln_about { max-width: 760px; width: 100%; margin: 40px auto 0; }
+.st-key-ln_about details { background: rgba(0, 0, 0, 0.14); border: 1px solid rgba(255, 255, 255, 0.16) !important; }
+.st-key-ln_about summary:hover { background: rgba(255, 255, 255, 0.05); }
+.st-key-ln_about *, .st-key-ln_about summary p { color: #E3EEE7 !important; }
+.st-key-ln_about table td, .st-key-ln_about table th { border-color: rgba(255, 255, 255, 0.18) !important; background: transparent !important; }
 
 /* ---- intro: mist card | three steps, on sage ---- */
 .st-key-ln_intro { background: var(--ln-sage); border-radius: 22px; padding: 44px 48px 36px !important; }
@@ -95,8 +133,29 @@ LANDING_CSS = """
 NIGHT_LANDING = """
 <style>
 :root { --ln-forest: #103F24; --ln-sage: #1B3527; --ln-mist: #102419; --ln-mist-ink: #4ADE80;
-        --ln-sage-ink: #E8F5EC; --ln-pill: #166534; --ln-pill-hover: #15803D; }
-.stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { border: 1px solid #2F6B45 !important; }
+        --ln-sage-ink: #E8F5EC; --ln-pill: #166534; --ln-pill-hover: #15803D;
+        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #1A5A35 0%, #113D24 50%, #0A2616 100%);
+        --ln-land-deep: #113D24; --ln-land-accent: #4ADE80; --ln-land-soft: #A9C4B3; }
+</style>
+"""
+
+# The landing fills the whole window with the forest gradient.
+LANDING_PAGE_BG = """
+<style>
+.stApp, [data-testid="stAppViewContainer"] { background: var(--ln-land-deep) !important; }
+[data-testid="stAppViewContainer"] { background: var(--ln-land-bg) !important; background-attachment: fixed !important; }
+[data-testid="stHeader"], [data-testid="stMain"] { background: transparent !important; }
+.stApp .st-key-nav_theme { width: 100% !important; }
+/* fixed header height on the landing, so the transition ghost can sit exactly on top of it */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(.st-key-nav_theme) {
+  height: 40px; overflow: visible; }
+/* style-only blocks take no space here (day and night inject a different number of them) */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(style) {
+  display: none; }
+.stApp .st-key-nav_theme .stButton { display: flex; justify-content: flex-end; }
+.ln-landhero h1 [data-testid="stHeaderActionElements"] { display: none; }
+[data-testid="stHeader"] *, .st-key-nav_theme button, .st-key-nav_theme button p,
+.st-key-nav_theme button span { color: #E3EEE7 !important; }
 </style>
 """
 
@@ -157,40 +216,39 @@ def _css():
 
 
 # ── Landing ───────────────────────────────────────────────────
+def hero_html() -> str:
+    """Logo, promise and description. Shared with the transition ghost
+    (ui/transitions.py), so the screen that slides away is this one."""
+    return ('<div class="ln-landhero ln-stagger">'
+            f'<div class="ln-hero-logo">{logo_html("white", 64)}</div>'
+            '<span class="ln-kicker">Smart loan decision support</span>'
+            '<h1>See why a loan is declined,<br>and <em>what would change it.</em></h1>'
+            '<p>Lendisi evaluates loan applications using machine learning, explains decisions factor by '
+            'factor, and identifies the smallest changes that could improve an applicant\'s eligibility.</p>'
+            '</div>')
+
+
 def render(go_to):
     _css()
+    st.markdown(LANDING_PAGE_BG, unsafe_allow_html=True)
     with st.container(key="ln_land"):
-        left, right = st.columns([62, 38], gap=None)
-        with left:
-            with st.container(key="ln_land_left"):
-                st.markdown(
-                    '<div class="ln-land">'
-                    f'{logo_html("white", 84)}'
-                    '<span class="ln-kicker">Smart loan decision support</span>'
-                    '<h1>See why a loan is declined, and <em>what would change it.</em></h1>'
-                    '<p>Lendisi checks a loan application with machine-learning models and clear lending rules, '
-                    'explains the result factor by factor with SHAP, and shows the smallest changes that would '
-                    'get it approved.</p>'
-                    '<div class="ln-kinds"><span>Personal financing</span><span>Car financing</span>'
-                    '<span>Business financing</span></div>'
-                    '</div>', unsafe_allow_html=True)
-        with right:
-            with st.container(key="ln_land_right"):
-                st.markdown('<p class="ln-pick">How do you want to use Lendisi?</p>', unsafe_allow_html=True)
-                with st.container(key="ln_opt_analyst"):
-                    if st.button("ANALYST VIEW", key="btn_analyst", width="stretch"):
-                        _choose("analyst", go_to)
-                    st.markdown('<p class="ln-pill-note">Audit model performance, fairness and live decisions.</p>',
-                                unsafe_allow_html=True)
-                with st.container(key="ln_opt_applicant"):
-                    if st.button("APPLICANT VIEW", key="btn_applicant", width="stretch"):
-                        _choose("applicant", go_to)
-                    st.markdown('<p class="ln-pill-note">Check a loan, see why, and what would change the result.</p>',
-                                unsafe_allow_html=True)
+        st.markdown(hero_html(), unsafe_allow_html=True)
+        with st.container(key="ln_nav"):
+            left, right = st.columns(2)
+            with left, st.container(key="ln_opt_analyst"):
+                if st.button("ANALYST VIEW", key="btn_analyst", width="stretch"):
+                    _choose("analyst", go_to)
+                st.markdown('<p class="ln-opt-note">Model performance, fairness and live decisions</p>',
+                            unsafe_allow_html=True)
+            with right, st.container(key="ln_opt_applicant"):
+                if st.button("APPLICANT VIEW", key="btn_applicant", width="stretch"):
+                    _choose("applicant", go_to)
+                st.markdown('<p class="ln-opt-note">Check a loan, see why, and what would change it</p>',
+                            unsafe_allow_html=True)
 
-    st.write("")
-    with st.expander("About this prototype"):
-        st.markdown("""
+    with st.container(key="ln_about"):
+        with st.expander("About this prototype"):
+            st.markdown("""
 **Lendisi** is an FYP research prototype of an explainable AI loan decision support system.
 
 | Component | Technology |
@@ -203,11 +261,15 @@ def render(go_to):
 | Interface | Streamlit |
 
 **Disclaimer:** research prototype only. Not connected to any real bank, and does not make real loan decisions.
-        """)
+            """)
 
 
 def _choose(role, go_to):
+    from ui import transitions
     st.session_state.intro_role = role
+    # Analyst: the landing leaves to the left and the analyst side comes in from the right.
+    # Applicant: the mirror image.
+    transitions.start("left" if role == "analyst" else "right", ghost="landing")
     go_to("role_intro")
 
 
@@ -225,10 +287,11 @@ def render_intro(go_to):
             with st.container(key="ln_intro_card"):
                 bullets = "".join(f"<li>{html.escape(b)}</li>" for b in r["bullets"])
                 st.markdown(
+                    f'<div class="ln-stagger">'
                     f'<div class="ln-intro-title" role="heading" aria-level="1">{html.escape(r["title"])}</div>'
                     f'<div class="ln-statement"><div class="ln-st-head">{html.escape(r["statement"])}</div>'
                     f'<ul>{bullets}</ul></div>'
-                    f'<div class="ln-who">{html.escape(r["who"])}</div>', unsafe_allow_html=True)
+                    f'<div class="ln-who">{html.escape(r["who"])}</div></div>', unsafe_allow_html=True)
         with right, st.container(key="ln_intro_right"):
             steps = "".join(
                 f'<div class="ln-step">{ICONS[icon]}<div><b>Step {i}</b><span>{html.escape(head)}'
@@ -241,5 +304,7 @@ def render_intro(go_to):
                     st.session_state.role = role
                     go_to(r["screen"])
             with c2:
-                if st.button("Back", width="stretch", key="intro_back"):
+                if st.button("← Back", width="stretch", key="intro_back"):
+                    from ui import transitions
+                    transitions.start(transitions.home_direction(role), ghost="page")
                     go_to("role_select")

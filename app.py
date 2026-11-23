@@ -101,6 +101,11 @@ if "night" not in st.session_state:
     st.session_state.night = st.query_params.get("theme") == "night"
 inject_theme(st.session_state.night)
 
+# Directional slide between the landing and the two views (ui/transitions.py).
+# Drawn first, so the outgoing screen's ghost covers the page before the new one renders.
+from ui import transitions
+transitions.play()
+
 # ============================================================
 # NAVIGATION HELPERS
 # ============================================================
@@ -110,6 +115,10 @@ def go_to(screen: str):
 
 
 def start_over():
+    # Slide home the way the user came in, reversed
+    if st.session_state.screen != "role_select":
+        transitions.start(transitions.home_direction(st.session_state.role or
+                                                     st.session_state.get("intro_role")), ghost="page")
     reset_application()
     st.session_state.role = None
     st.session_state.analyst_ok = False   # analyst must re-enter the passcode
