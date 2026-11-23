@@ -8,18 +8,27 @@
 
 import streamlit as st
 
+def _title(head, sub):
+    import html
+    st.markdown(f'<div class="ln-hero"><div><h1 class="ln-headline">{html.escape(head)}</h1>'
+                f'<p class="ln-sub">{html.escape(sub)}</p></div></div>', unsafe_allow_html=True)
+
+
 def render(go_to):
     from ui.steps import step_nav
-    step_nav("recourse", go_to)
+    from ui.theme import page_head
+    head = page_head()
+    with head:
+        step_nav("recourse", go_to)
 
     prediction      = st.session_state.get("prediction", 0)
     counterfactuals = st.session_state.get("counterfactuals", [])
     recourse_needed = st.session_state.get("recourse_needed", True)
 
     if not recourse_needed:
-        st.markdown("#### 🎉 You're fully approved")
-        st.caption("Your application clears the approval line and the affordability limit. No changes are needed.")
-        st.divider()
+        with head:
+            _title("You're fully approved.",
+                   "Your application clears the approval line and the affordability limit. No changes are needed.")
         st.success("Nothing to act on here — your profile already clears the model's approval line.")
         c_a, c_b = st.columns(2)
         with c_a:
@@ -31,16 +40,13 @@ def render(go_to):
         return
 
     if prediction == 0:
-        st.markdown("#### 💪 Paths to maintain your approval")
-        st.caption("Your application looks good. Here are areas to sustain or improve.")
+        with head:
+            _title("Paths to maintain your approval.", "Your application looks good. Here are areas to sustain or improve.")
     else:
-        st.markdown("#### Paths to approval")
-        st.caption(
-            "Changes that would move your application towards approval, in ringgit. "
-            "The result screen scores each one with the model. Pick the path that fits your situation."
-        )
-
-    st.divider()
+        with head:
+            _title("Paths to approval.",
+                   "Changes that would move your application towards approval, in ringgit. "
+                   "The result screen scores each one with the model. Pick the path that fits your situation.")
 
     if not counterfactuals:
         st.info("No single realistic change to your loan amount, existing debt or income gets this "
@@ -55,9 +61,8 @@ def render(go_to):
         with st.container(border=True):
             c_head, c_feas = st.columns([3, 1])
             with c_head:
-                prefix = "⭐ " if i == 0 else ""
                 title = cf.get("label") or cf.get("badge") or f"Option {i + 1}"
-                st.markdown(f"**{prefix}{title}**")
+                st.markdown(f"**{title}**")
                 if i == 0:
                     st.caption("Recommended — smallest change required")
             with c_feas:
@@ -86,7 +91,7 @@ def render(go_to):
     st.divider()
     st.markdown(
         '<div class="disclaimer">'
-        '⚠️ These options are AI-generated hypothetical scenarios — not financial advice. '
+        'These options are AI-generated hypothetical scenarios — not financial advice. '
         'Making these changes does not guarantee approval from any real lender. '
         'Consult a licensed financial advisor for personalised guidance. '
         'Research prototype using the Home Credit benchmark dataset.'
@@ -94,7 +99,7 @@ def render(go_to):
         unsafe_allow_html=True,
     )
 
-    with st.expander("ℹ️ How were these options calculated?"):
+    with st.expander("How were these options calculated?"):
         st.markdown("""
 Generated using **DiCE (Diverse Counterfactual Explanations)** — Mothilal et al. (2020).
 
@@ -134,7 +139,7 @@ def _render_offers_for_options(counterfactuals):
 
     from loan_offers.loan_offers import render_offer_comparison
     st.divider()
-    st.markdown("#### Banks offering the smaller loan")
+    st.markdown("##### Banks offering the smaller loan")
     for amount in amounts:
         st.caption(f"RM {amount:,.0f} over {form_data['loan_term_years'] * 12} months")
         render_offer_comparison(

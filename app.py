@@ -130,54 +130,68 @@ def start_over():
 # ============================================================
 on_result = (st.session_state.screen in ("result", "msme_result", "car_result")
              and st.session_state.prediction is not None)
-hdr_left, hdr_right = st.columns([5, 6], vertical_alignment="center")
-with hdr_left:
-    fd = st.session_state.form_data
-    mf = st.session_state.get("msme_form") or {}
-    cf = st.session_state.get("car_form") or {}
-    if st.session_state.get("app_kind") == "car" and cf and st.session_state.screen in ("car_result", "chat"):
-        line = (f"Car financing · RM {cf['car_price'] - cf['deposit']:,.0f} · {cf['term_years'] * 12} mo · "
-                f"net income RM {cf['net_income']:,}/mo")
-    elif st.session_state.get("app_kind") == "msme" and mf and st.session_state.screen in ("msme_result", "chat"):
-        line = (f"Business financing · RM {mf['loan_amount']:,} · {mf['term_years'] * 12} mo · "
-                f"revenue RM {mf['revenue']:,}/yr")
-    elif fd and st.session_state.screen in ("result", "recourse", "chat") and "income" in fd and fd.get("income"):
-        if fd.get("loan_type") == "credit_line":
-            line = f"Credit card · limit RM {fd['loan_amount']:,} · income RM {fd['income']:,}/mo"
+
+
+def _header():
+    hdr_left, hdr_right = st.columns([5, 6], vertical_alignment="center")
+    with hdr_left:
+        fd = st.session_state.form_data
+        mf = st.session_state.get("msme_form") or {}
+        cf = st.session_state.get("car_form") or {}
+        if st.session_state.get("app_kind") == "car" and cf and st.session_state.screen in ("car_result", "chat"):
+            line = (f"Car financing · RM {cf['car_price'] - cf['deposit']:,.0f} · {cf['term_years'] * 12} mo · "
+                    f"net income RM {cf['net_income']:,}/mo")
+        elif st.session_state.get("app_kind") == "msme" and mf and st.session_state.screen in ("msme_result", "chat"):
+            line = (f"Business financing · RM {mf['loan_amount']:,} · {mf['term_years'] * 12} mo · "
+                    f"revenue RM {mf['revenue']:,}/yr")
+        elif fd and st.session_state.screen in ("result", "recourse", "chat") and "income" in fd and fd.get("income"):
+            if fd.get("loan_type") == "credit_line":
+                line = f"Credit card · limit RM {fd['loan_amount']:,} · income RM {fd['income']:,}/mo"
+            else:
+                line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
+                        f"income RM {fd['income']:,}/mo")
         else:
-            line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
-                    f"income RM {fd['income']:,}/mo")
-    else:
-        line = "Explainable AI credit scoring"
+            line = "Explainable AI credit scoring"
+            if st.session_state.role:
+                line += f" · {st.session_state.role.capitalize()} mode"
+        from ui.theme import logo_html
+        if st.session_state.screen != "role_select":     # the landing carries the big logo
+            st.markdown(f'<div class="ln-header">{logo_html("white", 40)}'
+                        f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
+    with hdr_right:
+        links = []
+        if on_result:
+            links += [("Edit application", lambda: go_to("form")), ("Ask the advisor", lambda: go_to("chat"))]
         if st.session_state.role:
-            line += f" · {st.session_state.role.capitalize()} mode"
-    from ui.theme import logo_html
-    if st.session_state.screen != "role_select":     # the welcome panel carries the big logo
-        st.markdown(f'<div class="ln-header">{logo_html("white" if st.session_state.night else "header", 40)}'
-                    f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
-with hdr_right:
-    links = []
-    if on_result:
-        links += [("Edit application", lambda: go_to("form")), ("Ask the advisor", lambda: go_to("chat"))]
-    if st.session_state.role:
-        links.append(("Start over", start_over))
-    from ui.theme import theme_toggle
-    cols = st.columns([1.15] * len(links) + [1], gap="small")
-    for col, (label, action) in zip(cols, links):
-        with col:
-            if st.button(label, key=f"nav_{label}", type="tertiary"):
-                action()
-    with cols[-1]:
-        theme_toggle()      # day / night switch, on every screen
+            links.append(("Start over", start_over))
+        from ui.theme import theme_toggle
+        # Same place on every screen: links, then the day/night switch, flush right
+        with st.container(key="ln_nav_links", horizontal=True, horizontal_alignment="right",
+                          vertical_alignment="center", gap="medium"):
+            for label, action in links:
+                if st.button(label, key=f"nav_{label}", type="tertiary"):
+                    action()
+            theme_toggle()      # day / night switch, on every screen
+
+
+# Every screen except the landing opens with the forest header band
+# (ui/theme.py): header here, then the screen adds its step bar and
+# headline through ui.theme.page_head().
+if st.session_state.screen == "role_select":
+    st.session_state._ln_band = None
+    _header()
+else:
+    band = st.container(key="ln_band")
+    st.session_state._ln_band = band
+    with band:
+        _header()
 
 if st.session_state.demo_mode:
     st.warning(
         "Demo mode: the trained model was not found, so results use "
         "pre-computed example values, not a live prediction.",
-        icon="⚠️",
+        icon=":material/warning:",
     )
-if st.session_state.screen != "role_select":
-    st.divider()
 
 # ============================================================
 # ROUTER

@@ -22,16 +22,17 @@ def render(go_to):
 
     # ── Step indicator ────────────────────────────────────────
     from ui.steps import step_nav
-    step_nav("profile", go_to)
-
-    st.markdown(
-        '<div class="ln-hero"><div>'
-        '<h1 class="ln-headline">Tell us about the loan you want.</h1>'
-        '<p class="ln-sub">The model scores your application out of 100, explains the score, '
-        'and shows what would change it. Research demonstration, not a real bank decision.</p>'
-        '</div></div>',
-        unsafe_allow_html=True,
-    )
+    from ui.theme import page_head
+    with page_head():
+        step_nav("profile", go_to)
+        st.markdown(
+            '<div class="ln-hero"><div>'
+            '<h1 class="ln-headline">Tell us about the loan you want.</h1>'
+            '<p class="ln-sub">The model scores your application out of 100, explains the score, '
+            'and shows what would change it. Research demonstration, not a real bank decision.</p>'
+            '</div></div>',
+            unsafe_allow_html=True,
+        )
     st.markdown('<div class="ln-h2 ln-form-h">Loan type</div>', unsafe_allow_html=True)
 
     # ── Loan type ────────────────────────────────────────────
@@ -279,7 +280,7 @@ def render(go_to):
         # The model was not trained on this loan type, so show bank
         # offers only and skip the AI decision.
         if not loan_cfg["scored"]:
-            st.markdown("#### Bank offers for this loan")
+            st.markdown("##### Bank offers for this loan")
             render_offer_comparison(loan_type, loan_amount, loan_term_years * 12, income)
             return
 
@@ -394,7 +395,7 @@ def render(go_to):
 
             except FileNotFoundError:
                 st.warning(
-                    "⚠️ Model files not found — running in demo mode. "
+                    "Model files not found — running in demo mode. "
                     "Download the .pkl files from Colab and place them in `model/`."
                 )
                 _load_demo_values()

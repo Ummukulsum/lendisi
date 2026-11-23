@@ -23,7 +23,7 @@ LANDING_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap');
 :root { --ln-forest: #14532D; --ln-sage: #86A897; --ln-mist: #E6EDE8; --ln-mist-ink: #14532D;
         --ln-sage-ink: #0F2A1B; --ln-pill: #14532D; --ln-pill-hover: #0F3F22;
-        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #1F7444 0%, #14532D 48%, #0D3A20 100%);
+        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #1F7444 0%, #14532D 52%, #0D3A20 100%);
         --ln-land-deep: #14532D; --ln-land-accent: #22C55E; --ln-land-ink: #FFFFFF; --ln-land-soft: #C4D9CB;
         --ln-land-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 
@@ -33,8 +33,8 @@ LANDING_CSS = """
 .ln-landhero .ln-hero-logo .ln-logo { display: block; }
 .ln-landhero .ln-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ln-land-soft); }
-.ln-landhero h1 { font-size: clamp(32px, 4.3vw, 54px); line-height: 1.04; font-weight: 800; letter-spacing: -0.03em;
-  margin: 0; padding: 0; color: var(--ln-land-ink); }
+.ln-landhero h1 { font-family: var(--ln-serif) !important; font-size: clamp(32px, 4.3vw, 54px); line-height: 1.08;
+  font-weight: 700; letter-spacing: -0.015em; margin: 0; padding: 0; color: var(--ln-land-ink); }
 .ln-landhero h1 em { font-style: normal; color: var(--ln-land-accent); }
 .ln-landhero p { font-size: 16px; line-height: 1.65; color: var(--ln-land-soft); margin: 4px 0 0; max-width: 58ch; }
 .ln-ghost .ln-stagger > * { animation: none !important; }
@@ -99,34 +99,34 @@ LANDING_CSS = """
 .st-key-ln_about *, .st-key-ln_about summary p { color: #E3EEE7 !important; }
 .st-key-ln_about table td, .st-key-ln_about table th { border-color: rgba(255, 255, 255, 0.18) !important; background: transparent !important; }
 
-/* ---- intro: mist card | three steps, on sage ---- */
-.st-key-ln_intro { background: var(--ln-sage); border-radius: 22px; padding: 44px 48px 36px !important; }
+/* ---- intro: forest panel | three steps, on a light card (same tokens as every page) ---- */
+.st-key-ln_intro { background: var(--ln-surface); border: 1px solid var(--ln-rule); border-radius: var(--ln-r-panel);
+  box-shadow: var(--ln-shadow); padding: 36px 40px 32px !important; }
 .st-key-ln_intro [data-testid="stHorizontalBlock"] { align-items: center; }
 .st-key-ln_intro_right { padding-left: 28px !important; }
-.st-key-ln_intro_card { background: var(--ln-mist); border-radius: 28px; padding: 40px 36px 30px !important; }
-.st-key-ln_intro_card .ln-intro-title { font-size: clamp(40px, 4.6vw, 64px); line-height: 0.98; font-weight: 800; letter-spacing: -0.02em;
-  color: var(--ln-mist-ink); text-transform: uppercase; text-align: center; margin: 0 0 28px; }
-.ln-statement { background: #14532D; padding: 28px 26px 24px; color: #FFFFFF; }
-.st-key-ln_intro_card .ln-statement .ln-st-head { font-family: 'Playfair Display', Georgia, serif; font-size: 27px; line-height: 1.22; font-weight: 700;
+.st-key-ln_intro_card { background: var(--ln-band); border-radius: var(--ln-r-panel); padding: 38px 34px 30px !important; }
+.st-key-ln_intro_card .ln-intro-title { font-size: clamp(38px, 4.4vw, 60px); line-height: 0.98; font-weight: 800; letter-spacing: -0.02em;
+  color: #FFFFFF; text-transform: uppercase; text-align: center; margin: 0 0 26px; }
+.ln-statement { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--ln-r-card); padding: 24px 24px 20px; color: #FFFFFF; }
+.st-key-ln_intro_card .ln-statement .ln-st-head { font-family: var(--ln-serif); font-size: 26px; line-height: 1.22; font-weight: 700;
   text-align: center; margin: 0 0 16px; color: #FFFFFF; padding: 0; letter-spacing: 0; }
 .ln-statement ul { margin: 0; padding-left: 20px; }
-.ln-statement li { font-size: 16px; line-height: 1.5; color: #E8F5EC; margin: 0 0 6px; }
-.st-key-ln_intro_card .ln-who { text-align: center; font-size: 16px; color: var(--ln-sage-ink); margin-top: 22px; }
-.ln-steps { display: flex; flex-direction: column; gap: 34px; margin: 6px 0 34px; }
-.ln-step { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 26px; align-items: center; }
-.ln-step svg { width: 84px; height: 84px; color: var(--ln-sage-ink); }
-.ln-step b { display: block; font-size: 13px; font-weight: 600; color: var(--ln-sage-ink); opacity: 0.75; margin-bottom: 4px; }
-.ln-step span { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.18; font-weight: 700; color: var(--ln-sage-ink);
-  letter-spacing: -0.01em; }
-.ln-step small { display: block; font-size: 15px; line-height: 1.45; font-weight: 400; color: var(--ln-sage-ink);
-  opacity: 0.85; margin-top: 6px; letter-spacing: 0; }
-.st-key-ln_intro .stButton button[kind="primary"] { border-radius: 999px; min-height: 52px; }
-.st-key-ln_intro .stButton button[kind="secondary"] { border-radius: 999px; min-height: 52px; background: transparent;
-  border-color: var(--ln-sage-ink); }
-.st-key-ln_intro .stButton button[kind="secondary"] p { color: var(--ln-sage-ink); }
-@media (max-width: 900px) { .st-key-ln_intro { padding: 26px 18px !important; } .st-key-ln_intro_right { padding-left: 0 !important; }
-  .st-key-ln_intro_card { padding: 28px 18px 22px !important; } .ln-step { grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
-  .ln-step svg { width: 58px; height: 58px; } }
+.ln-statement li { font-size: 15.5px; line-height: 1.5; color: #DCEBE1; margin: 0 0 6px; }
+.st-key-ln_intro_card .ln-who { text-align: center; font-size: 15px; color: var(--ln-on-band-soft); margin-top: 20px; }
+.ln-steps { display: flex; flex-direction: column; gap: 30px; margin: 6px 0 32px; }
+.ln-step { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 24px; align-items: center; }
+.ln-step svg { width: 76px; height: 76px; color: var(--ln-accent); }
+.ln-step b { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--ln-muted); margin-bottom: 4px; }
+.ln-step span { font-size: clamp(21px, 2.1vw, 28px); line-height: 1.18; font-weight: 700; color: var(--ln-ink);
+  letter-spacing: -0.015em; }
+.ln-step small { display: block; font-size: 15px; line-height: 1.45; font-weight: 400; color: var(--ln-muted);
+  margin-top: 6px; letter-spacing: 0; }
+.st-key-ln_intro .stButton button { min-height: 52px; }
+@media (max-width: 900px) { .st-key-ln_intro { padding: 22px 16px !important; } .st-key-ln_intro_right { padding-left: 0 !important; }
+  .st-key-ln_intro_card { padding: 28px 18px 22px !important; } .ln-step { grid-template-columns: 60px minmax(0, 1fr); gap: 16px; }
+  .ln-step svg { width: 54px; height: 54px; } }
 </style>
 """
 
@@ -145,14 +145,12 @@ LANDING_PAGE_BG = """
 .stApp, [data-testid="stAppViewContainer"] { background: var(--ln-land-deep) !important; }
 [data-testid="stAppViewContainer"] { background: var(--ln-land-bg) !important; background-attachment: fixed !important; }
 [data-testid="stHeader"], [data-testid="stMain"] { background: transparent !important; }
-.stApp .st-key-nav_theme { width: 100% !important; }
 /* fixed header height on the landing, so the transition ghost can sit exactly on top of it */
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(.st-key-nav_theme) {
   height: 40px; overflow: visible; }
 /* style-only blocks take no space here (day and night inject a different number of them) */
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(style) {
   display: none; }
-.stApp .st-key-nav_theme .stButton { display: flex; justify-content: flex-end; }
 .ln-landhero h1 [data-testid="stHeaderActionElements"] { display: none; }
 [data-testid="stHeader"] *, .st-key-nav_theme button, .st-key-nav_theme button p,
 .st-key-nav_theme button span { color: #E3EEE7 !important; }

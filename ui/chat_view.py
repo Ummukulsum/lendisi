@@ -23,16 +23,17 @@ from agents.guardrails import MAX_USER_MESSAGES, PII_NOTICE
 
 def render(go_to):
     from ui.steps import step_nav
-    step_nav("advisor", go_to)
-    st.markdown(
-        '<div class="disclaimer">'
-        'Powered by gpt-oss-20b via Groq (cloud) / Ollama (local) · English only · '
-        'For guidance only — not financial or legal advice. '
-        'Your questions are sent to Groq to write the answer; personal details are removed first.'
-        '</div>',
-        unsafe_allow_html=True
-    )
-    st.divider()
+    from ui.theme import page_head
+    with page_head():
+        step_nav("advisor", go_to)
+        st.markdown(
+            '<div class="ln-hero"><div><h1 class="ln-headline">Ask about your result.</h1>'
+            '<p class="ln-sub">Powered by gpt-oss-20b via Groq (cloud) / Ollama (local) · English only · '
+            'For guidance only — not financial or legal advice. '
+            'Your questions are sent to Groq to write the answer; personal details are removed first.</p>'
+            '</div></div>',
+            unsafe_allow_html=True
+        )
 
     # ---- Opening message on first visit ----
     if len(st.session_state.chat_history) == 0:
@@ -45,8 +46,8 @@ def render(go_to):
     for msg in st.session_state.chat_history:
         from ui.theme import ICON
         import os as _os
-        bot = ICON if _os.path.exists(ICON) else "🤖"
-        avatar = bot if msg["role"] == "assistant" else "👤"
+        bot = ICON if _os.path.exists(ICON) else ":material/smart_toy:"
+        avatar = bot if msg["role"] == "assistant" else ":material/person:"
         with st.chat_message(msg["role"], avatar=avatar):
             st.markdown(msg["content"])
 

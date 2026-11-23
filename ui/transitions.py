@@ -123,7 +123,7 @@ def _motion_css(sign: int) -> str:
 .ln-ghost-left::after  {{ left: 100%;  background: linear-gradient(to right, var(--ln-ghost-bg), transparent); }}
 .ln-ghost-right::after {{ right: 100%; background: linear-gradient(to left,  var(--ln-ghost-bg), transparent); }}
 .ln-ghost-landing {{ --ln-ghost-bg: var(--ln-land-deep); background: var(--ln-land-bg); }}
-.ln-ghost-page {{ --ln-ghost-bg: var(--ln-bg); background: var(--ln-bg); }}
+.ln-ghost-page {{ --ln-ghost-bg: var(--ln-bg); background: var(--ln-band) 0 0 / 100% 200px no-repeat, var(--ln-bg); }}
 /* laid out to sit exactly where the real landing's blocks are (header row + Streamlit spacing) */
 .ln-ghost-inner {{ max-width: 1200px; margin: 0 auto; padding: 112px 1rem 0; }}
 .ln-ghost-nav {{ display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 880px; margin: 56px auto 0; }}

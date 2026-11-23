@@ -1,6 +1,23 @@
 # ============================================================
 # ui/theme.py — Lendisi visual system (green & white brand)
 #
+# DESIGN TOKENS (CSS variables on :root, re-set for night mode)
+#   colour   --ln-bg page · --ln-surface cards/inputs · --ln-pale tints
+#            --ln-ink / --ln-muted text · --ln-rule lines
+#            --ln-accent brand green · --ln-bright highlight
+#            --ln-good / --ln-bad / --ln-warn outcomes
+#            --ln-band forest gradient (landing + every page's header band)
+#   type     --ln-sans Inter (everything) · --ln-serif Playfair Display
+#            (big statements only: landing, intro, page headlines)
+#            --ln-mono Spline Sans Mono (figures)
+#   shape    --ln-r-ctl 10px controls · --ln-r-card 14px cards · --ln-r-panel 20px panels
+#   depth    --ln-shadow cards · --ln-shadow-lift hover
+#   motion   --ln-t 180ms · --ln-ease
+#
+# Every page opens with the forest band (header, step bar, headline);
+# the working area below stays light (day) or dark green (night).
+# page_head() returns the band so each screen can put its headline in it.
+#
 # One place for fonts, colours, the logo and the custom HTML pieces
 # used by the screens. White surfaces, deep green #14532D for the
 # brand, buttons and links, bright green #22C55E for highlights
@@ -59,37 +76,83 @@ def logo_html(variant: str = "header", height: int = 36) -> str:
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Spline+Sans+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --ln-bg: #FFFFFF; --ln-ink: #0F2A1B; --ln-muted: #5B7466; --ln-rule: #D0DDD5;
-  --ln-accent: #14532D; --ln-bright: #22C55E; --ln-pale: #F0FDF4; --ln-hover: #166534;
+  --ln-bg: #F5F8F5; --ln-ink: #0F2A1B; --ln-muted: #5B7466; --ln-rule: #D6E2DA;
+  --ln-accent: #14532D; --ln-bright: #22C55E; --ln-pale: #EEF6F0; --ln-hover: #1F7444;
   --ln-good: #16A34A; --ln-bad: #DC2626; --ln-zone: #DCFCE7; --ln-warn: #B45309;
   --ln-brand: #14532D; --ln-surface: #FFFFFF;
+  --ln-band: radial-gradient(130% 160% at 50% -60%, #1F7444 0%, #14532D 52%, #0D3A20 100%);
+  --ln-band-deep: #14532D; --ln-on-band: #FFFFFF; --ln-on-band-soft: #C4D9CB;
   --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --ln-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --ln-mono: 'Spline Sans Mono', ui-monospace, Menlo, monospace;
+  --ln-r-ctl: 10px; --ln-r-card: 14px; --ln-r-panel: 20px;
+  --ln-shadow: 0 1px 2px rgba(13, 58, 32, 0.05), 0 8px 24px -12px rgba(13, 58, 32, 0.16);
+  --ln-shadow-lift: 0 2px 4px rgba(13, 58, 32, 0.06), 0 14px 32px -14px rgba(13, 58, 32, 0.24);
+  --ln-t: 180ms; --ln-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---- Base ---- */
 .stApp, .stMarkdown, p, li, label, input, textarea, button,
 h1, h2, h3, h4, h5, h6 { font-family: var(--ln-sans); }
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--ln-bg); }
+[data-testid="stHeader"] { background: transparent !important; }
 .block-container { max-width: 1200px; padding-top: 3.5rem; }
 h1, h2, h3, h4 { letter-spacing: -0.02em; }
+/* section titles (##### in the dashboards) and small labels (######), same scale on every page */
+.stApp h5 { font-size: 19px !important; font-weight: 700 !important; letter-spacing: -0.01em; color: var(--ln-ink);
+  margin: 8px 0 6px !important; padding: 0 !important; }
+.stApp h6 { font-size: 12.5px !important; font-weight: 700 !important; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--ln-muted); margin: 18px 0 8px !important; padding: 0 !important; }
 hr { border-color: var(--ln-rule) !important; }
 
-/* Flat surfaces: squared borders instead of soft cards */
-[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 12px !important; border-color: var(--ln-rule) !important; }
-[data-testid="stExpander"] details { border-radius: 10px; border-color: var(--ln-rule); }
-[data-testid="stAlert"] { border-radius: 10px; }
+/* ---- Cards and containers ---- */
+[data-testid="stVerticalBlockBorderWrapper"], .st-key-ln_card { border-radius: var(--ln-r-card) !important;
+  border-color: var(--ln-rule) !important; }
+[data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"][class*="border"],
+[data-testid="stVerticalBlockBorderWrapper"] { background: var(--ln-surface); box-shadow: var(--ln-shadow); }
+[data-testid="stExpander"] details { border-radius: var(--ln-r-card); border-color: var(--ln-rule);
+  background: var(--ln-surface); }
+[data-testid="stExpander"] summary { border-radius: var(--ln-r-card); transition: background var(--ln-t) ease; }
+[data-testid="stExpander"] summary:hover { background: var(--ln-pale); }
+[data-testid="stExpander"] summary p { font-weight: 600; }
+[data-testid="stAlert"] { border-radius: var(--ln-r-ctl); }
+/* Alerts in the Lendisi palette (Streamlit's info box is blue by default) */
+[data-testid="stAlertContainer"] { border-radius: var(--ln-r-ctl) !important; border-left: 3px solid var(--ln-alert-edge, var(--ln-accent)) !important;
+  background: var(--ln-alert-bg, var(--ln-pale)) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { --ln-alert-bg: var(--ln-pale); --ln-alert-edge: var(--ln-accent); }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { --ln-alert-bg: rgba(22, 163, 74, 0.10); --ln-alert-edge: var(--ln-good); }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { --ln-alert-bg: rgba(180, 83, 9, 0.09); --ln-alert-edge: var(--ln-warn); }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) { --ln-alert-bg: rgba(220, 38, 38, 0.08); --ln-alert-edge: var(--ln-bad); }
+[data-testid="stAlertContainer"] p, [data-testid="stAlertContainer"] li { color: var(--ln-ink) !important; }
+[data-testid="stAlertContainer"] [data-testid="stIconMaterial"], [data-testid="stAlertContainer"] svg { color: var(--ln-alert-edge) !important; }
+[data-testid="stMetric"] { background: var(--ln-surface); border: 1px solid var(--ln-rule); border-radius: var(--ln-r-card);
+  padding: 14px 16px 12px; box-shadow: var(--ln-shadow); height: 100%; }
 [data-testid="stMetricValue"] { font-family: var(--ln-mono); }
+[data-testid="stMetricLabel"] p { color: var(--ln-muted) !important; font-weight: 600; }
+[data-testid="stDataFrame"], [data-testid="stTable"] { border-radius: var(--ln-r-ctl); overflow: hidden; }
+[data-testid="stPopoverBody"] { border-radius: var(--ln-r-card) !important; }
 
-.stButton > button, .stFormSubmitButton > button { border-radius: 8px; font-weight: 600; min-height: 44px; }
-.stButton > button[kind="secondary"] { background: #FFFFFF; border: 1px solid var(--ln-rule); color: var(--ln-accent); }
-.stButton > button[kind="secondary"]:hover { border-color: var(--ln-accent); background: var(--ln-pale); color: var(--ln-accent); }
+/* ---- Buttons: one shape, one motion ---- */
+.stButton > button, .stFormSubmitButton > button, .stDownloadButton > button, [data-testid="stPopover"] button {
+  border-radius: var(--ln-r-ctl); font-weight: 600; min-height: 44px;
+  transition: background var(--ln-t) ease, border-color var(--ln-t) ease, color var(--ln-t) ease,
+              box-shadow var(--ln-t) ease, transform var(--ln-t) var(--ln-ease); }
+.stButton > button:active:not(:disabled), .stFormSubmitButton > button:active:not(:disabled),
+.stDownloadButton > button:active:not(:disabled) { transform: translateY(1px); }
+.stButton > button:disabled, .stFormSubmitButton > button:disabled { opacity: 0.45; cursor: not-allowed; }
+.stButton > button:focus-visible, .stFormSubmitButton > button:focus-visible, .stDownloadButton > button:focus-visible,
+[data-testid="stPopover"] button:focus-visible { outline: 2px solid var(--ln-bright) !important; outline-offset: 2px; }
+.stButton > button[kind="secondary"], .stDownloadButton > button { background: var(--ln-surface); border: 1px solid var(--ln-rule);
+  color: var(--ln-accent); }
+.stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover { border-color: var(--ln-accent);
+  background: var(--ln-pale); color: var(--ln-accent); }
 .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] { color: #FFFFFF;
-  background: var(--ln-accent); border-color: var(--ln-accent); }
+  background: var(--ln-accent); border-color: var(--ln-accent); box-shadow: 0 6px 16px -10px rgba(13, 58, 32, 0.6); }
 .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
-  background: var(--ln-hover); border-color: var(--ln-hover); color: #FFFFFF; }
+  background: var(--ln-hover); border-color: var(--ln-hover); color: #FFFFFF; box-shadow: var(--ln-shadow-lift); }
 
 /* ---- Older screens (form, recourse) keep their classes, restyled ---- */
 .step-pill { display: inline-block; padding: 2px 0; margin: 0 14px 16px 0; font-size: 12px;
@@ -109,7 +172,7 @@ hr { border-color: var(--ln-rule) !important; }
 .st-key-ln_steps [class*="_active"] button p { color: var(--ln-ink); }
 /* Clickable check chips on the result screen (popovers) */
 .st-key-ln_checks { margin: 18px 0 4px; }
-.st-key-ln_checks [data-testid="stPopover"] button { min-height: 0; padding: 7px 12px; border-radius: 8px;
+.st-key-ln_checks [data-testid="stPopover"] button { min-height: 0; padding: 7px 12px; border-radius: var(--ln-r-ctl);
   border: 1px solid var(--ln-rule); background: var(--ln-pale); }
 .st-key-ln_checks [data-testid="stPopover"] button:hover { border-color: var(--ln-accent); }
 .st-key-ln_checks [data-testid="stPopover"] button p { font-size: 13px; }
@@ -119,6 +182,36 @@ hr { border-color: var(--ln-rule) !important; }
 .banner-sub { color: var(--ln-muted); font-size: 13px; margin-top: 4px; }
 .disclaimer { border-top: 1px solid var(--ln-rule); padding: 10px 0 0; font-size: 12px; color: var(--ln-muted); margin-top: 12px; }
 
+/* ---- Header band: forest gradient, full width, behind header + step bar + headline ---- */
+.st-key-ln_band { position: relative; isolation: isolate; padding-bottom: 34px; margin-bottom: 18px;
+  --ln-ink: var(--ln-on-band); --ln-muted: var(--ln-on-band-soft); --ln-accent: #FFFFFF; --ln-hover: #4ADE80;
+  --ln-good: #4ADE80; --ln-bad: #FCA5A5; --ln-warn: #FCD34D; --ln-rule: rgba(255, 255, 255, 0.2);
+  --ln-pale: rgba(255, 255, 255, 0.08); --ln-surface: rgba(255, 255, 255, 0.08); }
+.st-key-ln_band::before { content: ""; position: absolute; z-index: -1; top: -120px; bottom: 0; left: 50%;
+  width: 100vw; transform: translateX(-50%); background: var(--ln-band); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); }
+.st-key-ln_band p, .st-key-ln_band h1, .st-key-ln_band li { color: var(--ln-ink); }
+.st-key-ln_band .ln-headline { font-family: var(--ln-serif); font-weight: 700; letter-spacing: -0.015em; color: #FFFFFF; }
+.st-key-ln_band .ln-sub, .st-key-ln_band [data-testid="stCaptionContainer"] p { color: var(--ln-on-band-soft) !important; }
+.st-key-ln_band .ln-sub strong { color: #FFFFFF; }
+.st-key-ln_band .ln-score small, .st-key-ln_band .ln-verdict small { color: var(--ln-on-band-soft); }
+.st-key-ln_band .stButton > button[kind="tertiary"], .st-key-ln_band .stButton > button[kind="tertiary"] p { color: #FFFFFF; }
+.st-key-ln_band .stButton > button[kind="tertiary"]:hover p { color: #4ADE80; }
+.st-key-ln_band .st-key-ln_steps button:disabled p { color: rgba(255, 255, 255, 0.38); }
+.st-key-ln_band .st-key-ln_steps button:hover:not(:disabled) p { color: #4ADE80; }
+.st-key-ln_band [data-testid="stPopover"] button { background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important; color: #FFFFFF !important; }
+.st-key-ln_band [data-testid="stPopover"] button:hover { background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important; }
+.st-key-ln_band [data-testid="stPopover"] button p, .st-key-ln_band [data-testid="stPopover"] button svg { color: #FFFFFF !important; }
+.st-key-ln_band [data-testid="stPopover"] button [data-testid="stMarkdownContainer"] span[class*="green"],
+.st-key-ln_band [data-testid="stPopover"] button span[style*="green"] { color: #4ADE80 !important; }
+.st-key-ln_band hr { border-color: rgba(255, 255, 255, 0.16) !important; }
+.st-key-ln_band .stMarkdownColoredText { filter: brightness(1.7) saturate(1.15); }
+/* header links: one row, flush right, same spacing on every screen */
+.st-key-ln_nav_links { gap: 22px !important; }
+.st-key-ln_nav_links .stButton > button[kind="tertiary"] { min-height: 32px; }
+.st-key-ln_band [data-testid="stTooltipIcon"] svg { stroke: var(--ln-on-band-soft); }
+
 /* ---- Header ---- */
 .ln-brand { font-weight: 800; font-size: 22px; letter-spacing: -0.03em; line-height: 1.1; }
 .ln-appline { font-family: var(--ln-mono); font-size: 13px; color: var(--ln-muted); }
@@ -127,7 +220,7 @@ hr { border-color: var(--ln-rule) !important; }
 .ln-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ln-muted); margin: 0 0 8px; }
 .ln-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
 .ln-hero > div:first-child { flex: 1 1 520px; min-width: 0; }
-.ln-headline { font-size: 40px; line-height: 1.08; font-weight: 800; letter-spacing: -0.035em; margin: 0; text-wrap: balance; color: var(--ln-ink); }
+.ln-headline { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; margin: 0; text-wrap: balance; color: var(--ln-ink); }
 .ln-sub { margin: 12px 0 0; color: var(--ln-muted); font-size: 15px; line-height: 1.5; max-width: 680px; }
 .ln-score { font-family: var(--ln-mono); font-size: 84px; font-weight: 600; letter-spacing: -0.05em; line-height: 0.85; }
 .ln-score small { font-size: 18px; color: var(--ln-muted); letter-spacing: 0; font-weight: 400; margin-left: 4px; }
@@ -231,30 +324,45 @@ hr { border-color: var(--ln-rule) !important; }
 /* ---- Application form ---- */
 [data-testid="stForm"] { border: none !important; padding: 0 !important; }
 .ln-form-h { border-top: 1px solid var(--ln-rule); padding-top: 18px; margin-top: 18px; }
-.ln-form-repay { border-top: none; margin-top: 28px; padding: 14px 16px; background: var(--ln-pale); border-radius: 10px; }
+.ln-form-repay { border-top: none; margin-top: 28px; padding: 14px 16px; background: var(--ln-pale); border-radius: var(--ln-r-card); }
 .stNumberInput input, .stTextInput input { font-family: var(--ln-mono) !important; font-size: 16px !important; }
 [data-baseweb="input"], [data-baseweb="select"] > div, .stNumberInput [data-baseweb="input"] {
-  border-radius: 8px !important; background: #FFFFFF !important; border: 1px solid var(--ln-rule) !important; }
+  border-radius: var(--ln-r-ctl) !important; background: var(--ln-surface) !important; border: 1px solid var(--ln-rule) !important;
+  transition: border-color var(--ln-t) ease, box-shadow var(--ln-t) ease; }
 [data-baseweb="input"]:focus-within, [data-baseweb="select"] > div:focus-within { border-color: var(--ln-accent) !important; }
 .stNumberInput [data-testid^="stNumberInputStep"] { background: var(--ln-pale) !important; border-left: 1px solid var(--ln-rule) !important; border-radius: 0 !important; }
 /* Streamlit 1.59 inputs (react-aria) */
 [data-testid="stNumberInputContainer"], [data-testid="stTextInputRootElement"], .stSelectbox [role="group"],
-[data-testid="stDateInputField"] { border-radius: 8px !important; background: var(--ln-surface) !important;
-  border: 1px solid var(--ln-rule) !important; overflow: hidden; }
+[data-testid="stDateInputField"] { border-radius: var(--ln-r-ctl) !important; background: var(--ln-surface) !important;
+  border: 1px solid var(--ln-rule) !important; overflow: hidden; transition: border-color var(--ln-t) ease, box-shadow var(--ln-t) ease; }
 [data-testid="stNumberInputContainer"]:focus-within, [data-testid="stTextInputRootElement"]:focus-within,
-.stSelectbox [role="group"]:focus-within { border-color: var(--ln-accent) !important; }
+.stSelectbox [role="group"]:focus-within, [data-baseweb="input"]:focus-within, [data-baseweb="select"] > div:focus-within {
+  border-color: var(--ln-accent) !important; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18) !important; }
+[data-testid="stTextInputRootElement"]:hover, [data-testid="stNumberInputContainer"]:hover,
+.stSelectbox [role="group"]:hover { border-color: var(--ln-muted) !important; }
+/* validation messages under fields */
+[data-testid="InputInstructions"], .stNumberInput [data-testid="stWidgetLabel"] + div small { color: var(--ln-muted); }
 [data-testid="stWidgetLabel"] p { font-size: 14px; font-weight: 600; color: var(--ln-ink); }
 .stRadio [role="radiogroup"] { gap: 6px 24px; }
 .stFormSubmitButton > button { min-height: 52px; font-size: 16px; }
 
 /* ---- Chat, tabs, header ---- */
-[data-testid="stChatMessage"] { border-radius: 12px; }
+[data-testid="stChatMessage"] { border-radius: var(--ln-r-card); background: var(--ln-surface); border: 1px solid var(--ln-rule); }
 [data-testid="stChatMessage"]:has(img) { background: var(--ln-pale); border: 1px solid #DCEFE2; }
 [data-testid="stChatInput"] textarea { font-family: var(--ln-sans); }
-.stTabs [aria-selected="true"] { color: var(--ln-accent) !important; }
-.stTabs [data-baseweb="tab-highlight"] { background-color: var(--ln-bright) !important; }
+.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid var(--ln-rule); }
+.stTabs [data-baseweb="tab"] { padding: 10px 14px; border-radius: var(--ln-r-ctl) var(--ln-r-ctl) 0 0;
+  transition: background var(--ln-t) ease, color var(--ln-t) ease; }
+.stTabs [data-baseweb="tab"]:hover { background: var(--ln-pale); }
+.stTabs [data-baseweb="tab"] p { font-size: 14.5px; font-weight: 600; color: var(--ln-muted); }
+.stTabs [aria-selected="true"], .stTabs [aria-selected="true"] p { color: var(--ln-accent) !important; }
+.stTabs [data-baseweb="tab-highlight"] { background-color: var(--ln-bright) !important; height: 3px; border-radius: 3px 3px 0 0; }
+.stTabs [data-baseweb="tab-border"] { display: none; }
 a { color: var(--ln-accent); }
 
+@media (prefers-reduced-motion: reduce) {
+  .stButton > button, .stFormSubmitButton > button, [data-testid="stPopover"] button, .stTabs [data-baseweb="tab"] { transition: none !important; }
+}
 @media (max-width: 640px) {
   .ln-headline { font-size: 28px; }
   .ln-score { font-size: 56px; }
@@ -275,13 +383,18 @@ a { color: var(--ln-accent); }
 NIGHT_CSS = """
 <style>
 :root {
-  --ln-bg: #0B1A12; --ln-surface: #11251A; --ln-pale: #132B1E; --ln-ink: #E8F5EC; --ln-muted: #A3BFAE;
-  --ln-rule: #26422F; --ln-accent: #4ADE80; --ln-bright: #22C55E; --ln-hover: #4ADE80;
+  --ln-bg: #0F241A; --ln-surface: #15301F; --ln-pale: #183824; --ln-ink: #E8F5EC; --ln-muted: #A9C4B3;
+  --ln-rule: #2A4A36; --ln-accent: #4ADE80; --ln-bright: #22C55E; --ln-hover: #4ADE80;
   --ln-good: #4ADE80; --ln-bad: #F87171; --ln-zone: #14532D; --ln-brand: #14532D; --ln-warn: #FBBF24;
+  --ln-band: radial-gradient(130% 160% at 50% -60%, #217040 0%, #165030 52%, #11402A 100%);
+  --ln-band-deep: #165030; --ln-on-band-soft: #A9C4B3;
+  --ln-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 26px -14px rgba(0, 0, 0, 0.6);
+  --ln-shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 34px -14px rgba(0, 0, 0, 0.7);
 }
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stBottom"],
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stBottom"],
 [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"], [data-testid="stMain"] {
   background: var(--ln-bg) !important; color: var(--ln-ink); }
+[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stHeader"] * { color: var(--ln-muted); }
 .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
 .stApp td, .stApp th, .stApp summary, .stApp strong, .stApp em, [data-testid="stMetricValue"],
@@ -348,7 +461,7 @@ hr, [data-testid="stDivider"] { border-color: var(--ln-rule) !important; }
 .stTabs [data-baseweb="tab"] p { color: var(--ln-muted); }
 .stTabs [aria-selected="true"] p { color: var(--ln-accent) !important; }
 [data-testid="stChatMessage"] { background: var(--ln-surface); border: 1px solid var(--ln-rule); }
-[data-testid="stChatMessage"]:has(img) { background: var(--ln-pale); border-color: #1F4A30; }
+[data-testid="stChatMessage"]:has(img) { background: var(--ln-pale); border-color: #2A5A3C; }
 [data-testid="stChatInput"], [data-testid="stChatInput"] > div { background: var(--ln-surface) !important; border-color: var(--ln-rule) !important; }
 [data-testid="stChatInput"] textarea { color: var(--ln-ink) !important; -webkit-text-fill-color: var(--ln-ink); }
 [data-testid="stChatInput"] textarea::placeholder { color: var(--ln-muted) !important; -webkit-text-fill-color: var(--ln-muted); }
@@ -389,9 +502,34 @@ def theme_toggle(key: str = "nav_theme") -> None:
         st.rerun()
 
 
+def page_head():
+    """The forest header band of the current page (set up in app.py).
+    Screens put their step bar and headline in it:  with page_head(): ..."""
+    band = st.session_state.get("_ln_band")
+    return band if band is not None else st.container()
+
+
+# Chart palette: the same greens, red and amber as the rest of the app
+CHART = {"brand": "#14532D", "good": "#16A34A", "bad": "#DC2626", "warn": "#B45309",
+         "neutral": "#A7BFB0", "ink": "#334E40"}
+
+
+def chart_colour(name: str = "brand") -> str:
+    """A palette colour for Streamlit's built-in charts, night-aware."""
+    night = {"brand": "#22C55E", "good": "#4ADE80", "bad": "#F87171", "warn": "#FBBF24",
+             "neutral": "#5E7D6B", "ink": "#C9DDD0"}
+    return (night if is_night() else CHART)[name]
+
+
 def style_fig(fig):
-    """Re-colour a Plotly figure for the current day/night mode."""
+    """Re-colour a Plotly figure for the current day/night mode: Lendisi
+    fonts, transparent background (the page colour shows through), soft grid."""
+    fig.update_layout(font=dict(family="Inter, Helvetica Neue, Arial, sans-serif"),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      hoverlabel=dict(font_family="Inter, Helvetica Neue, Arial, sans-serif"))
     if not is_night():
+        fig.update_xaxes(gridcolor="rgba(15,42,27,0.08)", zerolinecolor="rgba(15,42,27,0.25)")
+        fig.update_yaxes(gridcolor="rgba(15,42,27,0.08)")
         return fig
     swap = {"#14532D": "#22C55E", "#16A34A": "#4ADE80", "#DC2626": "#F87171"}
     for tr in fig.data:
@@ -401,8 +539,7 @@ def style_fig(fig):
             marker.color = [swap.get(x, x) for x in c] if isinstance(c, (list, tuple)) else swap.get(c, c)
         if hasattr(tr, "textfont"):
             tr.textfont.color = "#C9DDD0"
-    fig.update_layout(paper_bgcolor="#0B1A12", plot_bgcolor="#0B1A12", font=dict(color="#C9DDD0"),
-                      legend_font_color="#C9DDD0")
+    fig.update_layout(font=dict(color="#C9DDD0"), legend_font_color="#C9DDD0")
     if fig.layout.title and fig.layout.title.text:          # only style titles that exist
         fig.update_layout(title_font_color="#E8F5EC")
     fig.update_xaxes(color="#A3BFAE", gridcolor="rgba(232,245,236,0.08)", zerolinecolor="rgba(232,245,236,0.3)")

@@ -69,7 +69,7 @@ def render(go_to):
     THRESHOLD = approval_line_points(form.get("employment_type"))
 
     from ui.steps import step_nav
-    step_nav("result", go_to)
+    from ui.theme import page_head
 
     _sync_sliders(form, cfg)
     applied_score = round(st.session_state.approval_prob * 100)
@@ -88,8 +88,10 @@ def render(go_to):
     approved = _passes(score, profile, repay[1])
     card_fails = [r for r in card_rules(profile) if not r["ok"]]
 
-    _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails)
-    _checks(score, _dsr(profile), repay, profile, points, exact)
+    with page_head():
+        step_nav("result", go_to)
+        _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails)
+        _checks(score, _dsr(profile), repay, profile, points, exact)
     _scale(score, applied_score, moved, paths, profile, approved)
     _preset_buttons(paths, profile, go_to)
 

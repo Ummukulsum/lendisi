@@ -185,13 +185,15 @@ def _store(form, res):
 # ── Result ────────────────────────────────────────────────────
 def render_result(go_to):
     from ui.steps import step_nav
-    step_nav("result", go_to)
+    from ui.theme import page_head
     res, form = st.session_state.get("car_result"), st.session_state.get("car_form")
     if not res:
         go_to("form")
         return
-    _hero(res)
-    _checks(res, form)
+    with page_head():
+        step_nav("result", go_to)
+        _hero(res)
+        _checks(res, form)
     _income_sensitivity(res, form)
     st.divider()
     left, right = st.columns([5, 7], gap="large")

@@ -28,7 +28,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.theme import style_fig
+from ui.theme import style_fig, chart_colour
 from ui import analyst_products as products
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "model")
@@ -46,7 +46,11 @@ def _passcode_gate() -> bool:
     """True once this session has entered the analyst passcode."""
     if st.session_state.get("analyst_ok"):
         return True
-    st.markdown("#### 🔒 Analyst access")
+    from ui.theme import page_head
+    with page_head():
+        st.markdown('<div class="ln-hero"><div><h1 class="ln-headline">Analyst access.</h1>'
+                    '<p class="ln-sub">The dashboard is for staff only. Enter the analyst passcode to continue.</p>'
+                    '</div></div>', unsafe_allow_html=True)
     expected = _expected_passcode()
     if not expected:
         st.error(
@@ -72,20 +76,21 @@ def render(go_to):
     if not _passcode_gate():
         return
 
-    st.markdown("#### 📊 Model overview & fairness dashboard")
-    st.caption(
-        "Personal financing, credit cards and car financing share the Home Credit XGBoost models "
-        "with their own rules; business financing has its own model. "
-        "Explainability: TreeSHAP · Fairness: Fairlearn"
-    )
+    from ui.theme import page_head
+    with page_head():
+        st.markdown(
+            '<div class="ln-hero"><div><h1 class="ln-headline">Model overview &amp; fairness dashboard.</h1>'
+            '<p class="ln-sub">Personal financing, credit cards and car financing share the Home Credit XGBoost '
+            'models with their own rules; business financing has its own model. '
+            'Explainability: TreeSHAP · Fairness: Fairlearn</p></div></div>', unsafe_allow_html=True)
     st.divider()
 
     tabs = st.tabs([
-        "🎯 Model performance",
-        "⚖️ Fairness metrics",
-        "📈 Global SHAP",
-        "🔬 Case explorer",
-        "📡 Live monitoring",
+        "Model performance",
+        "Fairness metrics",
+        "Global SHAP",
+        "Case explorer",
+        "Live monitoring",
     ])
 
     # ============================================================
@@ -190,7 +195,7 @@ def render(go_to):
             )
 
         st.divider()
-        with st.expander("ℹ️ About these metrics"):
+        with st.expander("About these metrics"):
             st.markdown("""
 **Disparate Impact Ratio (DIR)**
 Ratio of approval rates between demographic groups.
@@ -350,7 +355,7 @@ def _render_live_cases(x_path: str, y_path: str):
     actual_label = int(y_test.iloc[selected_row])
 
     # Show the raw feature values for this case
-    with st.expander("📋 View this applicant's raw feature values"):
+    with st.expander("View this applicant's raw feature values"):
         row_df = X_test.iloc[[selected_row]].T.reset_index()
         row_df.columns = ["Feature", "Value"]
         row_df["Value"] = row_df["Value"].map(lambda v: "" if pd.isna(v) else str(v))
@@ -417,7 +422,7 @@ def _render_live_cases(x_path: str, y_path: str):
                     st.success("✓ Model prediction matches actual outcome")
                 else:
                     st.warning(
-                        "⚠️ Model prediction does NOT match actual outcome — "
+                        "Model prediction does NOT match actual outcome — "
                         "this is a misclassification worth investigating"
                     )
 
@@ -677,7 +682,7 @@ def _guardrail_monitoring(audit_log):
     c1.metric("Guardrail triggers", f"{len(events):,}")
     c2.metric("Inputs blocked", f"{(events['action'] == 'blocked').sum():,}")
     c3.metric("LLM answers replaced", f"{(events['action'] == 'replaced').sum():,}")
-    st.bar_chart(counts.set_index("rule")["triggers"], horizontal=True)
+    st.bar_chart(counts.set_index("rule")["triggers"], horizontal=True, color=chart_colour())
     st.caption("Each trigger names the rule that fired. The applicant's message text is never stored.")
     st.dataframe(events[["created_at", "stage", "guardrail_id", "intent", "attempt", "action", "detail"]].head(50),
                  width="stretch", hide_index=True)
