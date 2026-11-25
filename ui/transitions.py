@@ -7,8 +7,9 @@
 # The slide is therefore staged on the NEW screen's first render:
 #
 #   1. A "ghost" of the screen being left is drawn as a fixed,
-#      full-viewport panel on top (the landing's green composition,
-#      or a plain panel in the page colour when going back home).
+#      full-window panel on top: the landing's green composition, an
+#      intro page (header + its three columns), or, going home from
+#      anywhere else, a plain ivory panel with the header.
 #   2. The ghost slides off in one direction, trailing a soft
 #      gradient edge that blends its colour into the incoming screen.
 #   3. The new screen's blocks slide in from the opposite side and
@@ -33,18 +34,21 @@ EASE = "cubic-bezier(0.77, 0, 0.175, 1)"   # ease-in-out, quartic: slow start, s
 ENTER_FROM = 36       # how far the incoming screen starts off-centre, in vw
 # ============================================================
 
+import html
+
 import streamlit as st
 
 KEY = "ln_tx"                 # session key for the pending transition
 DIRS = ("left", "right")      # direction the OLD screen leaves towards
 
 
-def start(direction: str, ghost: str):
+def start(direction: str, ghost: str, role: str = None):
     """Request a transition for the next render.
     direction: where the current screen leaves to ("left" | "right").
-    ghost:     "landing" (draw the landing's composition) or "page" (plain panel)."""
+    ghost:     "landing" (the landing's composition), "intro" (an intro page,
+               for `role`) or "page" (a plain panel with the header)."""
     if direction in DIRS:
-        st.session_state[KEY] = {"dir": direction, "ghost": ghost}
+        st.session_state[KEY] = {"dir": direction, "ghost": ghost, "role": role}
 
 
 def home_direction(role) -> str:
@@ -54,7 +58,8 @@ def home_direction(role) -> str:
     return "right" if role == "analyst" else "left"
 
 
-def _ghost_landing_html(night: bool) -> str:
+def _ghost_landing_html() -> str:
+    """The original landing: logo, promise and the two ways in."""
     from ui.role_select import hero_html
     return (f'<div class="ln-ghost-inner">{hero_html()}'
             '<div class="ln-ghost-nav">'
@@ -62,6 +67,35 @@ def _ghost_landing_html(night: bool) -> str:
             '<small>Model performance, fairness and live decisions</small></div>'
             '<div><span>APPLICANT VIEW</span><i class="ln-arrow ln-arrow-r"></i>'
             '<small>Check a loan, see why, and what would change it</small></div></div></div>')
+
+
+def _ghost_header_html(role) -> str:
+    """The app header (logo | descriptor ... portal | theme), as drawn by app.py."""
+    from ui.theme import logo_html
+    icon = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
+            '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.4 4-6.6 8-6.6s7.2 2.2 8 6.6"/></svg>')
+    portal = (f'<span class="ln-portal ln-ghost-portal">{icon}{html.escape(role.capitalize())} portal</span>'
+              if role in ("applicant", "analyst") else "")
+    return (f'<div class="ln-ghost-top"><div class="ln-header">{logo_html("auto", 40)}<span class="ln-vr"></span>'
+            f'<span class="ln-appline">Smart loan decision support</span></div>{portal}</div>')
+
+
+def _ghost_intro_html(role) -> str:
+    """An intro page: header, then its three columns where the real ones sit."""
+    from ui.role_select import ROLES, intro_hero_html, journey_html, arch_html
+    r = ROLES.get(role)
+    if not r:
+        return _ghost_page_html(role)
+    actions = (f'<div class="ln-ghost-cta"><span class="ln-ghost-btn">{html.escape(r["go"])}<i></i></span>'
+               '<span class="ln-ghost-vr"></span><span class="ln-ghost-link"><i></i>Back to role selection</span></div>')
+    return ('<div class="ln-ghost-ed">' + _ghost_header_html(role) + '<div class="ln-ghost-grid">'
+            f'<div class="g1">{intro_hero_html(r)}{actions}</div>'
+            f'<div class="g2">{arch_html()}</div>'
+            f'<div class="g3">{journey_html(r)}</div></div></div>')
+
+
+def _ghost_page_html(role) -> str:
+    return '<div class="ln-ghost-ed">' + _ghost_header_html(role) + '</div>'
 
 
 def play():
@@ -72,13 +106,18 @@ def play():
         if not t:
             st.markdown(BASE_CSS, unsafe_allow_html=True)
             return
-        night = bool(st.session_state.get("night"))
         out = t["dir"]                                      # ghost leaves this way
         sign = -1 if out == "left" else 1
-        inner = _ghost_landing_html(night) if t["ghost"] == "landing" else ""
-        kind = "ln-ghost-landing" if t["ghost"] == "landing" else "ln-ghost-page"
+        kind = t.get("ghost", "page")
+        if kind == "landing":
+            inner = _ghost_landing_html()
+        elif kind == "intro":
+            inner = _ghost_intro_html(t.get("role"))
+        else:
+            inner = _ghost_page_html(t.get("role"))
+        cls = "ln-ghost-landing" if kind == "landing" else "ln-ghost-page"
         st.markdown(BASE_CSS + _motion_css(sign) +
-                    f'<div class="ln-ghost {kind} ln-ghost-{out}" aria-hidden="true">{inner}</div>',
+                    f'<div class="ln-ghost {cls} ln-ghost-{out}" aria-hidden="true">{inner}</div>',
                     unsafe_allow_html=True)
 
 
@@ -96,6 +135,8 @@ BASE_CSS = """
 
 def _motion_css(sign: int) -> str:
     # sign = -1: ghost leaves to the LEFT, new screen enters from the RIGHT.
+    from ui.role_select import COLS
+    c1, c2, c3 = COLS
     enter = -sign * ENTER_FROM
     ghost_to = sign * 140                                  # 100vw + the 40vw gradient edge
     stagger = "".join(
@@ -116,15 +157,16 @@ def _motion_css(sign: int) -> str:
 /* its main content settles in a beat later, one item after another */
 .ln-stagger > *, .ln-steps > .ln-step {{ animation: lnFadeUp var(--ln-tx-fade) ease-out both; }}
 {stagger}
-/* the ghost of the screen being left */
+/* the ghost of the screen being left: a full-window panel */
 .ln-ghost {{ position: fixed; inset: 0; z-index: 999990; pointer-events: auto; will-change: transform;
   animation: lnGhost var(--ln-tx-ghost) var(--ln-tx-ease) forwards; }}
 .ln-ghost::after {{ content: ""; position: absolute; top: 0; bottom: 0; width: 40vw; pointer-events: none; }}
 .ln-ghost-left::after  {{ left: 100%;  background: linear-gradient(to right, var(--ln-ghost-bg), transparent); }}
 .ln-ghost-right::after {{ right: 100%; background: linear-gradient(to left,  var(--ln-ghost-bg), transparent); }}
+.ln-ghost .ln-stagger > * {{ animation: none !important; }}
+
+/* -- the original landing (forest), laid out where its blocks sit -- */
 .ln-ghost-landing {{ --ln-ghost-bg: var(--ln-land-deep); background: var(--ln-land-bg); }}
-.ln-ghost-page {{ --ln-ghost-bg: var(--ln-bg); background: var(--ln-band) 0 0 / 100% 200px no-repeat, var(--ln-bg); }}
-/* laid out to sit exactly where the real landing's blocks are (header row + Streamlit spacing) */
 .ln-ghost-inner {{ max-width: 1200px; margin: 0 auto; padding: 112px 1rem 0; }}
 .ln-ghost-nav {{ display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 880px; margin: 56px auto 0; }}
 .ln-ghost-nav > div {{ position: relative; height: 200px; padding: 38px 20px 0; display: flex; flex-direction: column;
@@ -134,6 +176,34 @@ def _motion_css(sign: int) -> str:
   font-size: 14px; line-height: 1.45; color: var(--ln-land-soft); opacity: 0.8; }}
 @media (max-width: 640px) {{ .ln-ghost-nav {{ grid-template-columns: 1fr; margin-top: 32px; }} .ln-ghost-nav > div {{ height: 176px; padding-top: 26px; }}
   .ln-ghost-nav small {{ bottom: 24px; }} }}
+
+/* -- an ivory page: the header, and for an intro its three columns -- */
+.ln-ghost-page {{ --ln-ghost-bg: var(--ln-bg); background: var(--ln-bg);
+  --ln-sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Instrument Serif', Georgia, serif; font-family: var(--ln-sans); }}
+.ln-ghost-page p, .ln-ghost-page h1, .ln-ghost-page li, .ln-ghost-page span {{ font-family: var(--ln-sans); }}
+.ln-ghost-page .ln-display em {{ font-family: var(--ln-serif); }}
+.ln-ghost-ed {{ max-width: 1360px; margin: 0 auto; padding: 44px 3rem 0; }}
+.ln-ghost-top {{ position: relative; box-sizing: border-box; height: 64px; padding: 0 0 14px; margin-bottom: 20px;
+  display: flex; justify-content: space-between; align-items: flex-start; }}
+.ln-ghost-top::after {{ content: ""; position: absolute; left: 50%; bottom: 0; width: 100vw; transform: translateX(-50%);
+  border-bottom: 1px solid var(--ln-rule); }}
+.ln-ghost-portal {{ margin: 4px 42px 0 0; }}
+.ln-ghost-grid {{ display: flex; }}
+.ln-ghost-grid > * {{ box-sizing: border-box; min-width: 0; }}
+.ln-ghost-grid > .g1 {{ flex: 0 0 {c1}%; padding: 44px 48px 40px 0; }}
+.ln-ghost-grid > .g2 {{ flex: 0 0 {c2}%; margin-top: -18px; }}
+.ln-ghost-grid > .g3 {{ flex: 0 0 {c3}%; padding: 40px 0 40px 36px; }}
+.ln-ghost-cta {{ display: flex; align-items: center; gap: 26px; }}
+.ln-ghost-btn {{ display: inline-flex; align-items: center; gap: 12px; height: 58px; padding: 0 29px; border-radius: 999px;
+  background: var(--ln-btn); color: var(--ln-btn-ink); font: 600 16px var(--ln-sans); }}
+.ln-ghost-link {{ display: inline-flex; align-items: center; gap: 8px; margin-left: 15px; color: var(--ln-accent); font: 600 15px var(--ln-sans); }}
+.ln-ghost-btn i, .ln-ghost-link i {{ width: 18px; height: 12px; background: currentColor;
+  -webkit-mask: var(--ln-arrow-r) center / contain no-repeat; mask: var(--ln-arrow-r) center / contain no-repeat; }}
+.ln-ghost-link i {{ -webkit-mask-image: var(--ln-arrow-l); mask-image: var(--ln-arrow-l); }}
+.ln-ghost-vr {{ width: 1px; height: 40px; background: var(--ln-rule); }}
+@media (max-width: 900px) {{ .ln-ghost-grid {{ flex-direction: column; }} .ln-ghost-grid > .g2 {{ display: none; }}
+  .ln-ghost-grid > .g1 {{ padding: 28px 0 8px; }} .ln-ghost-grid > .g3 {{ padding: 8px 0 24px; }} .ln-ghost-portal {{ display: none; }} }}
+@media (max-width: 640px) {{ .ln-ghost-ed {{ padding-left: 1rem; padding-right: 1rem; }} }}
 
 @media (prefers-reduced-motion: reduce) {{
   .ln-ghost {{ display: none; }}

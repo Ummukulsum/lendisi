@@ -1,26 +1,36 @@
 # ============================================================
-# ui/role_select.py — Screen 1: welcome + role intro
+# ui/role_select.py — Screen 1: landing + role intros
 #
-#   render()        full-window forest landing: logo, promise, and the
-#                   two ways in (Analyst view ←, Applicant view →).
-#                   Choosing one slides the landing away; see
-#                   ui/transitions.py
-#   render_intro()  what the chosen view does, in three steps, before
-#                   the applicant form or the analyst passcode
+#   render()        the landing (original design): full-window forest
+#                   gradient, logo, promise, and the two ways in
+#                   (Analyst view ←, Applicant view →)
+#   render_intro()  the chosen view, in the editorial layout shared with
+#                   the rest of the app:
 #
-# Applicants get the result screens; analysts the monitoring dashboard.
-# Colours follow ui/theme.py; night mode swaps the variables below.
+#   | pill, headline, description, benefits, actions | building | journey |
+#   |                    46%                         |   22%    |   32%   |
+#
+# Choosing a view slides the landing away and going back slides the
+# intro away (ui/transitions.py). The transition "ghost" redraws the
+# screen being left, so hero_html(), intro_hero_html(), journey_html()
+# and COLS are shared with it.
 # ============================================================
 
 import html
 
 import streamlit as st
 
+from ui.architecture import ARCH_CSS, building_svg
 from ui.theme import logo_html
 
+COLS = [46, 22, 32]        # intro: left text | building | journey (also used by the ghost)
+
+# ── Landing styles (original design) ──────────────────────────
 LANDING_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+/* the landing keeps its original type: Inter, with Playfair Display for the promise */
+.ln-ghost-landing { --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Playfair Display', Georgia, serif; }
 :root { --ln-forest: #14532D; --ln-sage: #86A897; --ln-mist: #E6EDE8; --ln-mist-ink: #14532D;
         --ln-sage-ink: #0F2A1B; --ln-pill: #14532D; --ln-pill-hover: #0F3F22;
         --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #1F7444 0%, #14532D 52%, #0D3A20 100%);
@@ -99,34 +109,6 @@ LANDING_CSS = """
 .st-key-ln_about *, .st-key-ln_about summary p { color: #E3EEE7 !important; }
 .st-key-ln_about table td, .st-key-ln_about table th { border-color: rgba(255, 255, 255, 0.18) !important; background: transparent !important; }
 
-/* ---- intro: forest panel | three steps, on a light card (same tokens as every page) ---- */
-.st-key-ln_intro { background: var(--ln-surface); border: 1px solid var(--ln-rule); border-radius: var(--ln-r-panel);
-  box-shadow: var(--ln-shadow); padding: 36px 40px 32px !important; }
-.st-key-ln_intro [data-testid="stHorizontalBlock"] { align-items: center; }
-.st-key-ln_intro_right { padding-left: 28px !important; }
-.st-key-ln_intro_card { background: var(--ln-band); border-radius: var(--ln-r-panel); padding: 38px 34px 30px !important; }
-.st-key-ln_intro_card .ln-intro-title { font-size: clamp(38px, 4.4vw, 60px); line-height: 0.98; font-weight: 800; letter-spacing: -0.02em;
-  color: #FFFFFF; text-transform: uppercase; text-align: center; margin: 0 0 26px; }
-.ln-statement { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--ln-r-card); padding: 24px 24px 20px; color: #FFFFFF; }
-.st-key-ln_intro_card .ln-statement .ln-st-head { font-family: var(--ln-serif); font-size: 26px; line-height: 1.22; font-weight: 700;
-  text-align: center; margin: 0 0 16px; color: #FFFFFF; padding: 0; letter-spacing: 0; }
-.ln-statement ul { margin: 0; padding-left: 20px; }
-.ln-statement li { font-size: 15.5px; line-height: 1.5; color: #DCEBE1; margin: 0 0 6px; }
-.st-key-ln_intro_card .ln-who { text-align: center; font-size: 15px; color: var(--ln-on-band-soft); margin-top: 20px; }
-.ln-steps { display: flex; flex-direction: column; gap: 30px; margin: 6px 0 32px; }
-.ln-step { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 24px; align-items: center; }
-.ln-step svg { width: 76px; height: 76px; color: var(--ln-accent); }
-.ln-step b { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--ln-muted); margin-bottom: 4px; }
-.ln-step span { font-size: clamp(21px, 2.1vw, 28px); line-height: 1.18; font-weight: 700; color: var(--ln-ink);
-  letter-spacing: -0.015em; }
-.ln-step small { display: block; font-size: 15px; line-height: 1.45; font-weight: 400; color: var(--ln-muted);
-  margin-top: 6px; letter-spacing: 0; }
-.st-key-ln_intro .stButton button { min-height: 52px; }
-@media (max-width: 900px) { .st-key-ln_intro { padding: 22px 16px !important; } .st-key-ln_intro_right { padding-left: 0 !important; }
-  .st-key-ln_intro_card { padding: 28px 18px 22px !important; } .ln-step { grid-template-columns: 60px minmax(0, 1fr); gap: 16px; }
-  .ln-step svg { width: 54px; height: 54px; } }
 </style>
 """
 
@@ -142,11 +124,25 @@ NIGHT_LANDING = """
 # The landing fills the whole window with the forest gradient.
 LANDING_PAGE_BG = """
 <style>
+:root { --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Playfair Display', Georgia, serif; }
+/* as before: text in spans (the kicker) keeps Streamlit's own face here */
+.stApp { font-variant-numeric: normal; }
+.st-key-ln_land [data-testid="stMarkdownContainer"], .st-key-ln_about [data-testid="stMarkdownContainer"] { font-family: "Source Sans", sans-serif; }
+.block-container { max-width: 1200px; padding-top: 3.5rem !important; padding-left: 5rem !important; padding-right: 5rem !important; }
+@media (max-width: 640px) { .block-container { padding-left: 1rem !important; padding-right: 1rem !important; } }
+/* the landing's header is just the day/night switch, in white, with no rule under it */
+.st-key-ln_top { min-height: 0 !important; height: 40px; padding: 0 !important; margin: 0 !important; }
+.st-key-ln_top::after { display: none !important; }
+.st-key-nav_theme button [data-testid="stMarkdownContainer"] { position: static !important; width: auto !important; height: auto !important;
+  overflow: visible !important; clip: auto !important; }
+.st-key-nav_theme button { padding: 0 !important; min-height: 40px !important; }
+.st-key-ln_nav_links { min-height: 0 !important; }
+.st-key-nav_theme button [data-testid="stIconMaterial"] { font-size: 16px !important; width: 16px; height: 16px; line-height: 16px; color: inherit !important; }
 .stApp, [data-testid="stAppViewContainer"] { background: var(--ln-land-deep) !important; }
 [data-testid="stAppViewContainer"] { background: var(--ln-land-bg) !important; background-attachment: fixed !important; }
 [data-testid="stHeader"], [data-testid="stMain"] { background: transparent !important; }
 /* fixed header height on the landing, so the transition ghost can sit exactly on top of it */
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(.st-key-nav_theme) {
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(.st-key-ln_top) {
   height: 40px; overflow: visible; }
 /* style-only blocks take no space here (day and night inject a different number of them) */
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(style) {
@@ -157,58 +153,164 @@ LANDING_PAGE_BG = """
 </style>
 """
 
-# Line icons drawn for Lendisi (stroke = currentColor, so they follow day/night)
-_SVG = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" ' \
-       'stroke-linejoin="round" aria-hidden="true">{}</svg>'
+# ── Intro styles (editorial) ──────────────────────────────────
+INTRO_CSS = """
+<style>
+/* ---- the shared split layout ---- */
+.st-key-ln_split > [data-testid="stHorizontalBlock"] { gap: 0 !important; align-items: stretch; }
+.st-key-ln_split [data-testid="stColumn"]:nth-child(1) { padding: 44px 48px 40px 0; }
+.st-key-ln_split [data-testid="stColumn"]:nth-child(2) { margin-top: -18px; }
+.st-key-ln_split [data-testid="stColumn"]:nth-child(3) { padding: 40px 0 40px 36px; }
+.ln-arch-col { height: clamp(640px, calc(100vh - 128px), 860px); }
+
+/* ---- left: pill, display headline, description, benefits ---- */
+.ln-pill { display: inline-flex; align-items: center; gap: 10px; padding: 9px 18px 9px 14px; border-radius: 999px;
+  background: var(--ln-pale); color: var(--ln-ink); font-size: 15px; font-weight: 600; margin: 0 0 30px; }
+.ln-pill svg { width: 22px; height: 22px; }
+.ln-display { font-family: var(--ln-sans) !important; font-size: clamp(38px, 3.9vw, 58px) !important; line-height: 1.04 !important;
+  font-weight: 600 !important; letter-spacing: -0.042em !important; color: var(--ln-ink) !important; margin: 0 !important;
+  padding: 0 !important; text-wrap: balance; }
+.ln-display .l1 { display: block; text-wrap: balance; }
+.ln-display em { display: block; font-family: var(--ln-serif); font-style: italic; font-weight: 400; letter-spacing: -0.012em;
+  font-size: 1.08em; line-height: 1.02; color: var(--ln-serif-ink); }
+.ln-display [data-testid="stHeaderActionElements"] { display: none; }
+.ln-lede { font-size: 18px !important; line-height: 1.6 !important; color: var(--ln-muted) !important; margin: 26px 0 0 !important;
+  max-width: 46ch; }
+.ln-short-rule { width: 64px; height: 1px; background: var(--ln-ink); margin: 34px 0 30px; opacity: 0.55; }
+.ln-benefits { display: flex; list-style: none; margin: 0 0 40px !important; padding: 0 !important; }
+.ln-benefits li { flex: 0 1 150px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  padding: 2px 18px; margin: 0 !important; font-size: 15px; line-height: 1.35; color: var(--ln-ink); }
+.ln-benefits li + li { border-left: 1px solid var(--ln-rule); }
+.ln-benefits li:first-child { padding-left: 0; }
+.ln-benefits svg { width: 34px; height: 34px; color: var(--ln-accent); }
+
+/* ---- actions: primary pill | text link with an arrow ---- */
+.st-key-ln_cta { gap: 26px !important; align-items: center; }
+.st-key-ln_cta .stButton > button[kind="primary"] { min-height: 58px; padding-left: 30px !important; padding-right: 30px !important; }
+.st-key-ln_cta .stButton > button[kind="primary"] p { font-size: 16px; }
+.st-key-ln_cta .ln-cta-vr { width: 1px; height: 40px; background: var(--ln-rule); }
+.st-key-ln_cta .stButton > button[kind="tertiary"] { gap: 12px; }
+.st-key-ln_cta .stButton > button[kind="tertiary"] p { font-size: 15px; }
+.st-key-ln_cta .stButton > button[kind="tertiary"]::before {
+  content: ""; flex: none; width: 18px; height: 12px; background: currentColor;
+  -webkit-mask: var(--ln-arrow-l) center / contain no-repeat; mask: var(--ln-arrow-l) center / contain no-repeat;
+  transition: transform var(--ln-t) var(--ln-ease); }
+.st-key-ln_cta .stButton > button[kind="tertiary"]:hover::before { transform: translateX(-4px); }
+.st-key-ln_cta .stButton > button[kind="tertiary"]:hover { text-decoration: none; }
+.ln-cta-note { font-size: 14px !important; color: var(--ln-muted) !important; margin: 18px 0 0 !important; max-width: 52ch; }
+
+/* ---- right: the journey ---- */
+.ln-jlabel { display: flex; align-items: center; gap: 18px; margin: 34px 0 34px; font-size: 13px; font-weight: 700;
+  letter-spacing: 0.26em; text-transform: uppercase; color: var(--ln-ink); }
+.ln-jlabel::after { content: ""; flex: 1; height: 1px; background: var(--ln-rule); }
+.ln-jsteps { list-style: none; margin: 0 !important; padding: 0 !important; position: relative; display: flex !important; flex-direction: column; gap: 22px; }
+/* the connecting line runs from the first marker's centre to the last one's */
+.ln-jsteps li { position: relative; }
+.ln-jsteps li:not(:first-child)::before, .ln-jsteps li:not(:last-child)::after {
+  content: ""; position: absolute; left: 23.25px; width: 1.5px; background: var(--ln-accent); opacity: 0.85; }
+.ln-jsteps li:not(:first-child)::before { top: -22px; height: calc(50% + 22px); }
+.ln-jsteps li:not(:last-child)::after { top: 50%; bottom: 0; }
+.ln-jsteps li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 22px; align-items: center; margin: 0 !important; }
+.ln-jnum { position: relative; z-index: 1; width: 48px; height: 48px; border-radius: 50%; background: var(--ln-btn); color: var(--ln-btn-ink);
+  display: grid; place-items: center; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
+.ln-jcard { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 18px; align-items: center;
+  padding: 22px 22px 22px 22px; border-radius: var(--ln-r-card); background: var(--ln-surface); }
+.ln-jcard svg { width: 46px; height: 46px; color: var(--ln-ink); }
+.ln-jcard b { display: block; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; color: var(--ln-ink); }
+.ln-jcard small { display: block; font-size: 14.5px; line-height: 1.5; color: var(--ln-muted); margin-top: 8px; }
+
+
+@media (max-width: 1100px) {
+  .ln-jcard { grid-template-columns: 1fr; gap: 12px; }
+  .ln-jcard svg { width: 40px; height: 40px; }
+}
+@media (max-width: 900px) {
+  .st-key-ln_split > [data-testid="stHorizontalBlock"] { flex-direction: column; }
+  .st-key-ln_split [data-testid="stColumn"]:nth-child(1) { padding: 28px 0 8px; }
+  .st-key-ln_split [data-testid="stColumn"]:nth-child(2) { display: none; }
+  .st-key-ln_split [data-testid="stColumn"]:nth-child(3) { padding: 8px 0 24px; }
+  .ln-benefits li { padding: 2px 10px; font-size: 14px; }
+  .ln-jcard { grid-template-columns: 40px minmax(0, 1fr); padding: 18px; }
+}
+@media (max-width: 640px) { .st-key-ln_cta .ln-cta-vr { display: none; } .st-key-ln_cta { gap: 18px !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .st-key-ln_cta .stButton > button::before { transition: none !important; }
+}
+</style>
+"""
+
+# Thin line icons drawn for Lendisi (stroke = currentColor, so they follow day/night)
+_SVG = ('<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+        'stroke-linejoin="round" aria-hidden="true">{}</svg>')
 ICONS = {
-    "form": _SVG.format('<rect x="10" y="10" width="34" height="46" rx="3"/><rect x="20" y="5" width="14" height="9" rx="2"/>'
-                        '<rect x="16" y="22" width="5" height="5"/><path d="M26 24.5h10"/><rect x="16" y="33" width="5" height="5"/>'
-                        '<path d="M26 35.5h6"/><rect x="16" y="44" width="5" height="5"/><path d="M52 16l5 5-19 19-7 2 2-7z"/>'),
-    "result": _SVG.format('<path d="M12 6h28l12 12v40H12z"/><path d="M40 6v12h12"/><rect x="18" y="12" width="16" height="5"/>'
-                          '<circle cx="25" cy="31" r="7"/><path d="M25 24v7h7"/><path d="M37 27h10M37 32h10M37 37h7"/>'
-                          '<path d="M18 52V46M25 52V43M32 52V47M39 52V41M46 52V45"/>'),
-    "advisor": _SVG.format('<path d="M32 4v7"/><circle cx="32" cy="4" r="2.5"/><path d="M14 54l2-9a22 20 0 1 1 9 5z"/>'
-                           '<rect x="18" y="20" width="28" height="20" rx="8"/><circle cx="27" cy="29" r="2.4" fill="currentColor"/>'
-                           '<circle cx="37" cy="29" r="2.4" fill="currentColor"/><path d="M29 35h6"/>'
-                           '<path d="M12 27v6M52 27v6"/>'),
-    "lock": _SVG.format('<rect x="12" y="28" width="40" height="28" rx="4"/><path d="M20 28v-8a12 12 0 0 1 24 0v8"/>'
-                        '<circle cx="32" cy="40" r="3.5"/><path d="M32 43.5V49"/>'),
-    "fair": _SVG.format('<path d="M32 8v46M18 54h28M12 18h40"/><circle cx="32" cy="8" r="3"/><path d="M12 18L5 34h14z"/>'
-                        '<path d="M52 18l-7 16h14z"/><path d="M5 34a7 4 0 0 0 14 0M45 34a7 4 0 0 0 14 0"/>'),
-    "monitor": _SVG.format('<rect x="6" y="10" width="52" height="34" rx="3"/><path d="M24 54h16M32 44v10"/>'
-                           '<path d="M12 31h9l4-9 6 16 5-11 3 4h13"/>'),
+    # benefits
+    "shield": _SVG.format('<path d="M24 5l15 5v11c0 10-6.5 17-15 21-8.5-4-15-11-15-21V10z"/><path d="M17 24l5 5 9-10"/>'),
+    "bulb": _SVG.format('<path d="M24 12a10 10 0 0 0-6 18c1.5 1.2 2 2.6 2 4.5h8c0-1.9.5-3.3 2-4.5a10 10 0 0 0-6-18z"/>'
+                        '<path d="M20 39h8M21 43h6M24 3v3M10 9l2 2M38 9l-2 2M5 21h3M40 21h3"/>'),
+    "growth": _SVG.format('<path d="M6 42h36"/><path d="M10 42V32M17 42V27M24 42V30M31 42V23M38 42V17"/>'
+                          '<path d="M8 25l10-8 7 4 15-12"/><path d="M33 9h7v7"/>'),
+    "gauge": _SVG.format('<path d="M8 32a16 16 0 0 1 32 0"/><path d="M24 32l8-10"/><circle cx="24" cy="32" r="2.5"/>'
+                         '<path d="M6 40h36"/>'),
+    "scale": _SVG.format('<path d="M24 7v34M15 41h18M10 13h28"/><circle cx="24" cy="7" r="2"/>'
+                         '<path d="M10 13l-6 13h12zM38 13l-6 13h12z"/>'),
+    "pulse": _SVG.format('<rect x="5" y="9" width="38" height="26" rx="3"/><path d="M18 42h12M24 35v7"/>'
+                         '<path d="M10 23h7l3-6 5 12 4-8 2 2h7"/>'),
+    # journey
+    "profile": _SVG.format('<path d="M12 4h17l9 9v31H12z"/><path d="M29 4v9h9"/><circle cx="25" cy="23" r="5"/>'
+                           '<path d="M17 36c1.5-4.5 4.5-6.5 8-6.5s6.5 2 8 6.5"/>'),
+    "inspect": _SVG.format('<circle cx="20" cy="20" r="14"/><path d="M30 30l12 12"/>'
+                           '<path d="M14 26v-6M20 26V13M26 26v-9"/>'),
+    "idea": _SVG.format('<path d="M24 12a10 10 0 0 0-6 18c1.5 1.2 2 2.6 2 4.5h8c0-1.9.5-3.3 2-4.5a10 10 0 0 0-6-18z"/>'
+                        '<path d="M20 39h8M21 43h6M24 3v3M10 9l2 2M38 9l-2 2M5 21h3M40 21h3"/>'),
+    "lock": _SVG.format('<rect x="10" y="21" width="28" height="22" rx="3"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/>'
+                        '<circle cx="24" cy="31" r="2.5"/><path d="M24 33.5V37"/>'),
+    "assess": _SVG.format('<path d="M10 4h20l8 8v32H10z"/><path d="M30 4v8h8"/><path d="M16 22h16M16 29h16M16 36h9"/>'
+                          '<path d="M31 35l3 3 5-6"/>'),
+    "explain": _SVG.format('<path d="M6 40h36"/><path d="M11 40V22h7v18M21 40V12h7v28M31 40V27h7v13"/>'),
+    # pills
+    "people": ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/>'
+               '<path d="M2.5 19.5c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6z"/><circle cx="16.8" cy="9" r="2.8"/>'
+               '<path d="M16.4 13.6c2.7 0 4.6 1.6 5.1 4.6h-4.4c-.2-1.8-.9-3.4-2.1-4.5.4-.07.9-.1 1.4-.1z"/></svg>'),
+    "chart": ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+              'aria-hidden="true"><path d="M3 20h18M6 20v-6M11 20V8M16 20v-9M21 20V5"/></svg>'),
 }
 
 ROLES = {
     "applicant": dict(
-        title="Applicant view",
-        statement="Enter your income, debts and the loan you want.",
-        bullets=["Your result against each check, in plain words",
-                 "The factors that raised or lowered it",
-                 "The smallest changes that would improve it, and how much car fits your budget",
-                 "Personal, car and business financing"],
-        who="For B40 earners, MSMEs and young adults",
-        steps=[("form", "Fill in the form", "Your loan, income, debts and credit record. Nothing is stored with your name."),
-               ("result", "Get your result", "Each check explained, with the paths to a better result."),
-               ("advisor", "Ask the AI advisor", "Plain-English answers about your result and what to do next.")],
+        pill="Applicant view", pill_icon="people",
+        headline="Understand your loan.", accent="Know your next step.",
+        lede="Get a clear explanation of your result for personal, car or business financing, "
+             "and explore ways to improve your eligibility.",
+        benefits=[("shield", "Transparent results"), ("bulb", "Actionable insights"), ("growth", "Explore options")],
+        journey_label="Your loan journey",
+        steps=[("profile", "Complete your financial information",
+                "Tell us about your income, debts and the loan you want. Nothing is stored with your name."),
+               ("inspect", "Understand your loan assessment", "See each check and the factors behind your result."),
+               ("idea", "Explore possible improvements",
+                "Discover what changes could help you qualify, and ask the AI advisor.")],
         go="Start my application", screen="form"),
     "analyst": dict(
-        title="Analyst view",
-        statement="Inspect how the models behave across all applicants.",
-        bullets=["Accuracy of the personal, car and business models",
-                 "Which factors matter most overall (global SHAP)",
-                 "Fairness by gender, employment type and company size",
-                 "An anonymous log of every decision and advisor safety check"],
-        who="For credit analysts, researchers and policymakers",
-        steps=[("lock", "Enter the passcode", "The dashboard is for staff only."),
-               ("fair", "Check performance and fairness", "Test-set results and fairness limits for each model."),
-               ("monitor", "Monitor live decisions", "Outcomes, fairness alerts and guardrail events as they happen.")],
+        pill="Analyst view", pill_icon="chart",
+        headline="See how the models decide.", accent="Check that they're fair.",
+        lede="Inspect accuracy, the factors that matter most, and fairness by gender, employment type and "
+             "company size, across the personal, car and business models.",
+        benefits=[("gauge", "Model accuracy"), ("scale", "Fairness checks"), ("pulse", "Live monitoring")],
+        journey_label="Your review path",
+        steps=[("lock", "Enter the passcode",
+                "The dashboard is for credit analysts, researchers and policymakers."),
+               ("scale", "Check performance and fairness",
+                "Test-set results, global SHAP and the fairness limits for each model."),
+               ("pulse", "Monitor live decisions",
+                "An anonymous log of outcomes, fairness alerts and advisor safety checks.")],
         go="Open the dashboard", screen="analyst"),
 }
 
 
+
+
 def _css():
-    st.markdown(LANDING_CSS, unsafe_allow_html=True)
+    """Intro styles, plus the landing's (the slide-in ghost redraws the landing)."""
+    st.markdown(INTRO_CSS + ARCH_CSS + LANDING_CSS, unsafe_allow_html=True)
     if st.session_state.get("night"):
         st.markdown(NIGHT_LANDING, unsafe_allow_html=True)
 
@@ -227,7 +329,10 @@ def hero_html() -> str:
 
 
 def render(go_to):
-    _css()
+    # the intro styles too: going back home, the intro slides away over this page
+    st.markdown(LANDING_CSS + INTRO_CSS + ARCH_CSS, unsafe_allow_html=True)
+    if st.session_state.get("night"):
+        st.markdown(NIGHT_LANDING, unsafe_allow_html=True)
     st.markdown(LANDING_PAGE_BG, unsafe_allow_html=True)
     with st.container(key="ln_land"):
         st.markdown(hero_html(), unsafe_allow_html=True)
@@ -271,6 +376,53 @@ def _choose(role, go_to):
     go_to("role_intro")
 
 
+# ── Intro pieces (also drawn by the transition ghost) ─────────
+def intro_hero_html(c: dict) -> str:
+    pill = (f'<span class="ln-pill">{ICONS[c["pill_icon"]]}{html.escape(c["pill"])}</span>'
+            if c.get("pill") else "")
+    benefits = ""
+    if c.get("benefits"):
+        benefits = ('<ul class="ln-benefits">' + "".join(
+            f'<li>{ICONS[i]}<span>{html.escape(t)}</span></li>' for i, t in c["benefits"]) + '</ul>')
+    return (f'<div class="ln-stagger">{pill}'
+            f'<h1 class="ln-display"><span class="l1">{html.escape(c["headline"])}</span><em>{html.escape(c["accent"])}</em></h1>'
+            f'<p class="ln-lede">{html.escape(c["lede"])}</p>'
+            f'<div class="ln-short-rule"></div>{benefits}</div>')
+
+
+def journey_html(c: dict) -> str:
+    steps = "".join(
+        f'<li><span class="ln-jnum">{i:02d}</span><div class="ln-jcard">{ICONS[icon]}'
+        f'<div><b>{html.escape(head)}</b><small>{html.escape(note)}</small></div></div></li>'
+        for i, (icon, head, note) in enumerate(c["steps"], 1))
+    return (f'<div class="ln-jlabel">{html.escape(c["journey_label"])}</div>'
+            f'<ol class="ln-jsteps ln-stagger">{steps}</ol>')
+
+
+def arch_html() -> str:
+    return f'<div class="ln-arch-col">{building_svg()}</div>'
+
+
+def _split(c: dict, actions):
+    """The three-column composition; actions() draws the buttons under the text."""
+    with st.container(key="ln_split"):
+        left, mid, right = st.columns(COLS, gap=None)
+        with left:
+            st.markdown(intro_hero_html(c), unsafe_allow_html=True)
+            with st.container(key="ln_cta", horizontal=True, vertical_alignment="center"):
+                actions()
+            if c.get("note"):
+                st.markdown(f'<p class="ln-cta-note">{html.escape(c["note"])}</p>', unsafe_allow_html=True)
+        with mid:
+            st.markdown(arch_html(), unsafe_allow_html=True)
+        with right:
+            st.markdown(journey_html(c), unsafe_allow_html=True)
+
+
+def _vr():
+    st.markdown('<div class="ln-cta-vr"></div>', unsafe_allow_html=True)
+
+
 # ── Role intro ────────────────────────────────────────────────
 def render_intro(go_to):
     _css()
@@ -279,30 +431,16 @@ def render_intro(go_to):
         go_to("role_select")
         return
     r = ROLES[role]
-    with st.container(key="ln_intro"):
-        left, right = st.columns([45, 55])
-        with left:
-            with st.container(key="ln_intro_card"):
-                bullets = "".join(f"<li>{html.escape(b)}</li>" for b in r["bullets"])
-                st.markdown(
-                    f'<div class="ln-stagger">'
-                    f'<div class="ln-intro-title" role="heading" aria-level="1">{html.escape(r["title"])}</div>'
-                    f'<div class="ln-statement"><div class="ln-st-head">{html.escape(r["statement"])}</div>'
-                    f'<ul>{bullets}</ul></div>'
-                    f'<div class="ln-who">{html.escape(r["who"])}</div></div>', unsafe_allow_html=True)
-        with right, st.container(key="ln_intro_right"):
-            steps = "".join(
-                f'<div class="ln-step">{ICONS[icon]}<div><b>Step {i}</b><span>{html.escape(head)}'
-                f'<small>{html.escape(note)}</small></span></div></div>'
-                for i, (icon, head, note) in enumerate(r["steps"], 1))
-            st.markdown(f'<div class="ln-steps">{steps}</div>', unsafe_allow_html=True)
-            c1, c2 = st.columns([3, 2])
-            with c1:
-                if st.button(r["go"], type="primary", width="stretch", key="intro_go"):
-                    st.session_state.role = role
-                    go_to(r["screen"])
-            with c2:
-                if st.button("← Back", width="stretch", key="intro_back"):
-                    from ui import transitions
-                    transitions.start(transitions.home_direction(role), ghost="page")
-                    go_to("role_select")
+
+    def actions():
+        if st.button(r["go"], type="primary", key="intro_go"):
+            st.session_state.role = role
+            go_to(r["screen"])
+        _vr()
+        if st.button("Back to role selection", type="tertiary", key="intro_back"):
+            from ui import transitions
+            transitions.start(transitions.home_direction(role), ghost="intro", role=role)
+            go_to("role_select")
+
+    _split(r, actions)
+

@@ -117,8 +117,8 @@ def go_to(screen: str):
 def start_over():
     # Slide home the way the user came in, reversed
     if st.session_state.screen != "role_select":
-        transitions.start(transitions.home_direction(st.session_state.role or
-                                                     st.session_state.get("intro_role")), ghost="page")
+        role = st.session_state.role or st.session_state.get("intro_role")
+        transitions.start(transitions.home_direction(role), ghost="page", role=role)
     reset_application()
     st.session_state.role = None
     st.session_state.analyst_ok = False   # analyst must re-enter the passcode
@@ -132,59 +132,71 @@ on_result = (st.session_state.screen in ("result", "msme_result", "car_result")
              and st.session_state.prediction is not None)
 
 
+def _portal():
+    """Which side of Lendisi this is, shown at the right of the header."""
+    role = st.session_state.role
+    if st.session_state.screen == "role_intro":
+        role = st.session_state.get("intro_role")
+    if st.session_state.screen == "role_select" or role not in ("applicant", "analyst"):
+        return ""
+    icon = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
+            '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.4 4-6.6 8-6.6s7.2 2.2 8 6.6"/></svg>')
+    return f'<span class="ln-portal">{icon}{role.capitalize()} portal</span>'
+
+
 def _header():
-    hdr_left, hdr_right = st.columns([5, 6], vertical_alignment="center")
-    with hdr_left:
-        fd = st.session_state.form_data
-        mf = st.session_state.get("msme_form") or {}
-        cf = st.session_state.get("car_form") or {}
-        if st.session_state.get("app_kind") == "car" and cf and st.session_state.screen in ("car_result", "chat"):
-            line = (f"Car financing · RM {cf['car_price'] - cf['deposit']:,.0f} · {cf['term_years'] * 12} mo · "
-                    f"net income RM {cf['net_income']:,}/mo")
-        elif st.session_state.get("app_kind") == "msme" and mf and st.session_state.screen in ("msme_result", "chat"):
-            line = (f"Business financing · RM {mf['loan_amount']:,} · {mf['term_years'] * 12} mo · "
-                    f"revenue RM {mf['revenue']:,}/yr")
-        elif fd and st.session_state.screen in ("result", "recourse", "chat") and "income" in fd and fd.get("income"):
-            if fd.get("loan_type") == "credit_line":
-                line = f"Credit card · limit RM {fd['loan_amount']:,} · income RM {fd['income']:,}/mo"
+    """logo | descriptor .............. links  portal | theme, over a thin rule."""
+    with st.container(key="ln_top"):
+        # more room on the right when the result links are shown
+        hdr_left, hdr_right = st.columns([4, 7] if on_result else [6, 5], vertical_alignment="center")
+        with hdr_left:
+            fd = st.session_state.form_data
+            mf = st.session_state.get("msme_form") or {}
+            cf = st.session_state.get("car_form") or {}
+            if st.session_state.get("app_kind") == "car" and cf and st.session_state.screen in ("car_result", "chat"):
+                line = (f"Car financing · RM {cf['car_price'] - cf['deposit']:,.0f} · {cf['term_years'] * 12} mo · "
+                        f"net income RM {cf['net_income']:,}/mo")
+            elif st.session_state.get("app_kind") == "msme" and mf and st.session_state.screen in ("msme_result", "chat"):
+                line = (f"Business financing · RM {mf['loan_amount']:,} · {mf['term_years'] * 12} mo · "
+                        f"revenue RM {mf['revenue']:,}/yr")
+            elif fd and st.session_state.screen in ("result", "recourse", "chat") and "income" in fd and fd.get("income"):
+                if fd.get("loan_type") == "credit_line":
+                    line = f"Credit card · limit RM {fd['loan_amount']:,} · income RM {fd['income']:,}/mo"
+                else:
+                    line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
+                            f"income RM {fd['income']:,}/mo")
             else:
-                line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
-                        f"income RM {fd['income']:,}/mo")
-        else:
-            line = "Explainable AI credit scoring"
+                line = "Smart loan decision support"
+            from ui.theme import logo_html
+            if st.session_state.screen != "role_select":     # the landing carries its own big logo
+                st.markdown(f'<div class="ln-header">{logo_html("auto", 40)}<span class="ln-vr"></span>'
+                            f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
+        with hdr_right:
+            links = []
+            if on_result:
+                links += [("Edit application", lambda: go_to("form")), ("Ask the advisor", lambda: go_to("chat"))]
             if st.session_state.role:
-                line += f" · {st.session_state.role.capitalize()} mode"
-        from ui.theme import logo_html
-        if st.session_state.screen != "role_select":     # the landing carries the big logo
-            st.markdown(f'<div class="ln-header">{logo_html("white", 40)}'
-                        f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
-    with hdr_right:
-        links = []
-        if on_result:
-            links += [("Edit application", lambda: go_to("form")), ("Ask the advisor", lambda: go_to("chat"))]
-        if st.session_state.role:
-            links.append(("Start over", start_over))
-        from ui.theme import theme_toggle
-        # Same place on every screen: links, then the day/night switch, flush right
-        with st.container(key="ln_nav_links", horizontal=True, horizontal_alignment="right",
-                          vertical_alignment="center", gap="medium"):
-            for label, action in links:
-                if st.button(label, key=f"nav_{label}", type="tertiary"):
-                    action()
-            theme_toggle()      # day / night switch, on every screen
+                links.append(("Start over", start_over))
+            from ui.theme import theme_toggle
+            # Same place on every screen: links, the portal, then the day/night switch, flush right
+            with st.container(key="ln_nav_links", horizontal=True, horizontal_alignment="right",
+                              vertical_alignment="center", gap="medium"):
+                for label, action in links:
+                    if st.button(label, key=f"nav_{label}", type="tertiary"):
+                        action()
+                portal = _portal()
+                if portal:
+                    st.markdown(portal, unsafe_allow_html=True)
+                theme_toggle()      # day / night switch, on every screen
 
 
-# Every screen except the landing opens with the forest header band
-# (ui/theme.py): header here, then the screen adds its step bar and
-# headline through ui.theme.page_head().
-if st.session_state.screen == "role_select":
+# Every screen opens with the same header (ui/theme.py styles it); under it,
+# each screen adds its step bar and headline through ui.theme.page_head().
+_header()
+if st.session_state.screen in ("role_select", "role_intro"):
     st.session_state._ln_band = None
-    _header()
 else:
-    band = st.container(key="ln_band")
-    st.session_state._ln_band = band
-    with band:
-        _header()
+    st.session_state._ln_band = st.container(key="ln_band")
 
 if st.session_state.demo_mode:
     st.warning(
