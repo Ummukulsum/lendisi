@@ -28,7 +28,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.theme import style_fig, chart_colour
+from ui.theme import style_fig, chart_colour, CHART
 from ui import analyst_products as products
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "model")
@@ -185,8 +185,8 @@ def render(go_to):
         df_m = fairness.get("summary_df", pd.DataFrame())
         if not df_m.empty:
             def _colour_status(val):
-                if val == "FAIL": return "color: #DC2626; font-weight: 600"
-                if val == "PASS": return "color: #16A34A; font-weight: 600"
+                if val == "FAIL": return "color: " + chart_colour("bad") + "; font-weight: 600"
+                if val == "PASS": return "color: " + chart_colour("good") + "; font-weight: 600"
                 return ""
             st.dataframe(
                 df_m.style.map(_colour_status, subset=["status"]),
@@ -238,21 +238,21 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
             fig = go.Figure(go.Bar(
                 x=values_g, y=features_g,
                 orientation="h",
-                marker_color="#14532D",
+                marker_color=CHART["brand"],
                 text=[f"{v:.3f}" for v in values_g],
                 textposition="outside",
-                textfont=dict(color="#334E40", size=11),
+                textfont=dict(color=CHART["ink"], size=11),
             ))
             fig.update_layout(
                 xaxis=dict(
                     title="Mean |SHAP value|",
-                    color="#5B7466",
+                    color="#5D6B62",
                     gridcolor="rgba(20,83,45,0.08)",
                 ),
-                yaxis=dict(color="#334E40", autorange="reversed"),
-                plot_bgcolor="#FFFFFF",
-                paper_bgcolor="#FFFFFF",
-                font=dict(family="Inter, sans-serif", color="#334E40"),
+                yaxis=dict(color=CHART["ink"], autorange="reversed"),
+                plot_bgcolor="rgba(0,0,0,0)",
+                paper_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Manrope, sans-serif", color=CHART["ink"]),
                 height=420,
                 margin=dict(l=10, r=80, t=20, b=40),
             )
@@ -449,7 +449,7 @@ def _render_live_cases(x_path: str, y_path: str):
 
                 features_l = [f for f, _ in pairs]
                 values_l   = [v for _, v in pairs]
-                colors_l   = ["#16A34A" if v >= 0 else "#DC2626" for v in values_l]
+                colors_l   = [CHART["good"] if v >= 0 else CHART["bad"] for v in values_l]
 
                 fig2 = go.Figure(go.Bar(
                     x=values_l, y=features_l,
@@ -457,23 +457,23 @@ def _render_live_cases(x_path: str, y_path: str):
                     marker_color=colors_l,
                     text=[f"{v:+.3f}" for v in values_l],
                     textposition="outside",
-                    textfont=dict(color="#334E40", size=11),
+                    textfont=dict(color=CHART["ink"], size=11),
                 ))
                 fig2.update_layout(
                     title=dict(
                         text=f"Local SHAP — Row {selected_row} ({model_str})",
-                        font=dict(color="#0F2A1B", size=13)
+                        font=dict(color="#17382B", size=13)
                     ),
                     xaxis=dict(
-                        color="#5B7466",
+                        color="#5D6B62",
                         gridcolor="rgba(20,83,45,0.08)",
                         zeroline=True,
                         zerolinecolor="rgba(20,83,45,0.35)",
                     ),
-                    yaxis=dict(color="#334E40", autorange="reversed"),
-                    plot_bgcolor="#FFFFFF",
-                    paper_bgcolor="#FFFFFF",
-                    font=dict(family="Inter, sans-serif", color="#334E40"),
+                    yaxis=dict(color=CHART["ink"], autorange="reversed"),
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    font=dict(family="Manrope, sans-serif", color=CHART["ink"]),
                     height=max(300, len(pairs) * 42),
                     margin=dict(l=10, r=90, t=40, b=40),
                 )
@@ -509,7 +509,7 @@ def _render_demo_cases():
     shap_vals  = case["shap"]
     features_d = [f for f, _ in shap_vals]
     values_d   = [v for _, v in shap_vals]
-    colors_d   = ["#16A34A" if v > 0 else "#DC2626" for v in values_d]
+    colors_d   = [CHART["good"] if v > 0 else CHART["bad"] for v in values_d]
 
     fig3 = go.Figure(go.Bar(
         x=values_d, y=features_d,
@@ -517,20 +517,20 @@ def _render_demo_cases():
         marker_color=colors_d,
         text=[f"{v:+.3f}" for v in values_d],
         textposition="outside",
-        textfont=dict(color="#334E40", size=11),
+        textfont=dict(color=CHART["ink"], size=11),
     ))
     fig3.update_layout(
-        title=dict(text="Local SHAP values (demo case)", font=dict(color="#0F2A1B", size=13)),
+        title=dict(text="Local SHAP values (demo case)", font=dict(color="#17382B", size=13)),
         xaxis=dict(
-            color="#5B7466",
+            color="#5D6B62",
             gridcolor="rgba(20,83,45,0.08)",
             zeroline=True,
             zerolinecolor="rgba(20,83,45,0.35)",
         ),
-        yaxis=dict(color="#334E40", autorange="reversed"),
-        plot_bgcolor="#FFFFFF",
-        paper_bgcolor="#FFFFFF",
-        font=dict(family="Inter, sans-serif", color="#334E40"),
+        yaxis=dict(color=CHART["ink"], autorange="reversed"),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Manrope, sans-serif", color=CHART["ink"]),
         height=340,
         margin=dict(l=10, r=90, t=40, b=40),
     )

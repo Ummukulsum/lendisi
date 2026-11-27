@@ -259,9 +259,9 @@ def car_fairness_section():
 # ── Live monitoring ────────────────────────────────────────────
 def _hbar(counts: pd.Series):
     import plotly.graph_objects as go
-    from ui.theme import style_fig
+    from ui.theme import style_fig, CHART
     counts = counts.sort_values()
-    fig = go.Figure(go.Bar(x=counts.values, y=counts.index, orientation="h", marker_color="#14532D",
+    fig = go.Figure(go.Bar(x=counts.values, y=counts.index, orientation="h", marker_color=CHART["brand"],
                            text=counts.values, textposition="outside"))
     fig.update_layout(height=60 + 34 * len(counts), margin=dict(l=10, r=40, t=10, b=30),
                       xaxis=dict(title="decisions", dtick=1 if counts.max() <= 10 else None))
@@ -270,9 +270,9 @@ def _hbar(counts: pd.Series):
 
 def _stacked(table: pd.DataFrame):
     import plotly.graph_objects as go
-    from ui.theme import style_fig
-    colours = {"Likely eligible": "#14532D", "Borderline": "#B45309", "Unlikely": "#B91C1C",
-               "Can't be financed as entered": "#6B7280"}
+    from ui.theme import style_fig, CHART
+    colours = {"Likely eligible": CHART["brand"], "Borderline": CHART["warn"], "Unlikely": CHART["bad"],
+               "Can't be financed as entered": CHART["neutral"]}
     fig = go.Figure([go.Bar(name=c, x=table.index, y=table[c], marker_color=colours.get(c))
                      for c in colours if c in table])
     fig.update_layout(barmode="stack", height=300, margin=dict(l=10, r=10, t=10, b=30),
