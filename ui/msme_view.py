@@ -83,9 +83,9 @@ def render_form(go_to, cfg):
                 f'<p class="ln-caption">Enter the amount and term to see it (indicative {MSME_FLAT_RATE:g}% p.a. '
                 'flat).</p></div>', unsafe_allow_html=True)
 
-    st.markdown('<div class="ln-h2 ln-form-h">Your latest annual accounts</div>', unsafe_allow_html=True)
-    st.caption("From your most recent financial statements (MPERS / SSM filing). Lendisi uses them only "
-               "to compute ratios; the figures are not stored.")
+    st.markdown('<div class="ln-h2 ln-form-h">Your business financials</div>', unsafe_allow_html=True)
+    st.caption("Enter figures from your latest annual filing or management accounts. Used solely by our scoring "
+               "model to compute financial ratios. Your figures are never stored or shared.")
     values = {}
     left, right = st.columns(2)
     for col, title, fields in ((left, "Income statement (P&L)", PL_FIELDS), (right, "Balance sheet", BS_FIELDS)):
@@ -98,7 +98,6 @@ def render_form(go_to, cfg):
     st.markdown("""<style>
 .ln-acc-h { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--ln-muted); margin: 6px 0 4px; }
-.st-key-msme_inventory { padding-left: 22px; border-left: 2px solid var(--ln-rule); }
 </style>""", unsafe_allow_html=True)
 
     # Live accounting checks: warnings as you type, so slips are caught before the ratios are worked out
@@ -118,7 +117,8 @@ def render_form(go_to, cfg):
     for kind, msg in warn:
         (st.warning if kind == "error" else st.info)(msg)
 
-    submitted = st.button("Check my business application", type="primary", width="stretch", key="msme_submit")
+    st.markdown('<div class="ln-form-gap"></div>', unsafe_allow_html=True)
+    submitted = st.button("Check my business application", type="primary", key="msme_submit")
     if not submitted:
         return
     labels = {k: l.replace(" (RM)", "") for k, l, _ in ACCOUNT_FIELDS}
@@ -200,7 +200,7 @@ def render_result(go_to):
 
 def _hero(res):
     from model import outcomes
-    from ui.outcome import pill_html
+    from ui.outcome import CSS as OUTCOME_CSS, verdict_html
     risk, limit = res["risk_pct"], res["limit_pct"]
     outcome = outcomes.business(res["approved"])
     if res["approved"]:
@@ -218,10 +218,9 @@ def _hero(res):
         sub = "The business itself looks healthy; the loan is too large for its profit."
     colour = GOOD if res["health_ok"] else BAD
     st.markdown(
-        f'<div class="ln-hero"><div>{pill_html(outcome)}<h1 class="ln-headline">{html.escape(head)}</h1>'
+        f'{OUTCOME_CSS}<div class="ln-hero"><div><h1 class="ln-headline">{html.escape(head)}</h1>'
         f'<p class="ln-sub">{html.escape(sub)}</p></div>'
-        f'<div class="ln-verdict" style="color:{colour}">{risk:.1f}%'
-        f'<small>risk of business failure within 3 years</small></div></div>',
+        f'{verdict_html(outcome, f"{risk:.1f}%", "risk of business failure within 3 years")}</div>',
         unsafe_allow_html=True)
 
 

@@ -29,8 +29,22 @@ CSS = """
 .ln-legend-h { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   color: var(--ln-muted); margin: 18px 0 0; }
 @media (max-width: 900px) { .ln-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ln-outcome-big { font-family: var(--ln-sans); font-size: 52px; font-weight: 700; letter-spacing: -0.04em;
+  line-height: 0.95; text-align: right; }
+.ln-outcome-big.good { color: var(--ln-good); } .ln-outcome-big.warn { color: var(--ln-warn); }
+.ln-outcome-big.bad { color: var(--ln-bad); } .ln-outcome-big.muted { color: var(--ln-muted); }
+.ln-outcome-fig { display: block; margin-top: 12px; font-size: 14px; font-weight: 400; letter-spacing: 0;
+  color: var(--ln-muted); }
+.ln-outcome-fig b { font-size: 20px; font-weight: 700; color: var(--ln-ink); margin-right: 2px; }
+@media (max-width: 640px) { .ln-outcome-big { font-size: 38px; text-align: left; } }
 </style>
 """
+
+
+def verdict_html(outcome: str, figure: str, caption: str) -> str:
+    """The result's right-hand block: the outcome in large type, the key figure under it, smaller."""
+    return (f'<div class="ln-outcome-big {TONE[outcome]}">{html.escape(LABEL[outcome])}'
+            f'<span class="ln-outcome-fig"><b>{html.escape(figure)}</b> {html.escape(caption)}</span></div>')
 
 
 def pill_html(outcome: str) -> str:

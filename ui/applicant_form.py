@@ -29,9 +29,11 @@ def render(go_to):
         step_nav("profile", go_to)
         st.markdown(
             '<div class="ln-hero"><div>'
-            '<h1 class="ln-headline">Tell us about the loan you want.</h1>'
-            '<p class="ln-sub">The model scores your application out of 100, explains the score, '
-            'and shows what would change it. Research demonstration, not a real bank decision.</p>'
+            '<h1 class="ln-headline">See where you stand before you apply</h1>'
+            '<p class="ln-sub">Whether it\'s for a car, personal use, credit card, or business, we\'ll score your '
+            'profile out of 100, explain the key factors behind it, and show how to boost your approval chances.</p>'
+            '<p class="ln-sub ln-sub-note">This is a simulated decision based on automated risk scoring, '
+            'not an official bank assessment.</p>'
             '</div></div>',
             unsafe_allow_html=True,
         )
@@ -176,7 +178,7 @@ def render(go_to):
             estimated_monthly = int(round(card_commitment(loan_amount)))
             pct = card_policy("commitment_pct")
             st.markdown(
-                f'<div class="ln-repay ln-form-repay"><div>Monthly commitment counted</div>'
+                f'<div class="ln-repay ln-form-repay ln-card-repay"><div>Monthly commitment counted</div>'
                 f'<strong>RM {estimated_monthly:,}</strong>'
                 f'<p class="ln-caption">{pct:g}% of the RM {loan_amount:,} limit, the way the training data '
                 f'records every credit card. BNM rule: if you earn RM {card_policy("low_income_ceiling") // 12:,} '
@@ -197,7 +199,7 @@ def render(go_to):
             )
         else:
             st.markdown(
-                f'<div class="ln-repay ln-form-repay"><div>'
+                f'<div class="ln-repay ln-form-repay{" ln-card-repay" if card else ""}"><div>'
                 f'{"Monthly commitment counted" if card else "Estimated monthly repayment"}</div>'
                 f'<strong>RM —</strong><p class="ln-caption">'
                 f'{"Enter the credit limit" if card else "Enter the amount and term"} to see it.</p></div>',
@@ -213,7 +215,8 @@ def render(go_to):
         unsafe_allow_html=True,
     )
     # Only this button runs the check (pressing Enter in a field does not)
-    submitted = st.button("Check my application", type="primary", width="stretch", key="apply_submit")
+    st.markdown('<div class="ln-form-gap"></div>', unsafe_allow_html=True)
+    submitted = st.button("Check my application", type="primary", key="apply_submit")
 
     # ── On submit ─────────────────────────────────────────────
     if submitted:

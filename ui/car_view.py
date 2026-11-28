@@ -181,7 +181,8 @@ def render_form(go_to, cfg):
                     'rate to see your instalment and DSR.</p></div>', unsafe_allow_html=True)
     st.session_state.car_draft = dict(d)
 
-    if not st.button("Check my car financing eligibility", type="primary", width="stretch", key="car_submit"):
+    st.markdown('<div class="ln-form-gap"></div>', unsafe_allow_html=True)
+    if not st.button("Check my car financing eligibility", type="primary", key="car_submit"):
         return
     names = {"net_income": "Net monthly income", "commitments": "Existing monthly commitments",
              "employment_type": "Employment type", "years_employed": "Years in current job",
@@ -291,7 +292,7 @@ def _main_reason(res):
 
 def _hero(res):
     from model import outcomes
-    from ui.outcome import pill_html
+    from ui.outcome import CSS as OUTCOME_CSS, verdict_html
     o = res["outcome"]
     outcome = outcomes.car(o)
     reason = _main_reason(res)
@@ -309,9 +310,9 @@ def _hero(res):
     else:
         big, small = "—", "the model was not run"
     st.markdown(
-        f'<div class="ln-hero"><div>{pill_html(outcome)}<h1 class="ln-headline">{html.escape(head)}</h1>'
+        f'{OUTCOME_CSS}<div class="ln-hero"><div><h1 class="ln-headline">{html.escape(head)}</h1>'
         f'<p class="ln-sub">{html.escape(sub)}</p></div>'
-        f'<div class="ln-verdict" style="color:{COLOUR[o]}">{big}<small>{small}</small></div></div>',
+        f'{verdict_html(outcome, big, small)}</div>',
         unsafe_allow_html=True)
 
 

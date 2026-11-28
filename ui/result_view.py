@@ -164,16 +164,10 @@ def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=(), outc
             headline = f"These changes move you further from the line. You are {gap} points below it."
         sub = f"Your application as submitted scored {applied_score}."
 
-    colour = GOOD if approved else INK
-    if blocked:
-        badge = (f'<div class="ln-verdict" style="color:{BAD}">Not eligible'
-                 f'<small>Chance of approval {score}/100</small></div>')
-    else:
-        badge = f'<div class="ln-score" style="color:{colour}">{score}<small>/100</small></div>'
-    from ui.outcome import pill_html
+    from ui.outcome import CSS as OUTCOME_CSS, verdict_html
+    badge = OUTCOME_CSS + verdict_html(outcome, f"{score}/100", "chance of approval")
     st.markdown(
         f'<div class="ln-hero"><div>'
-        + (pill_html(outcome) if outcome else '') +
         f'<h1 class="ln-headline">{html.escape(headline)}</h1>'
         + (f'<p class="ln-sub">{_md_bold(sub)}</p>' if sub else '') + '</div>'
         f'{badge}</div>',

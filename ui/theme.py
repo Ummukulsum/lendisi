@@ -387,6 +387,16 @@ hr { border-color: var(--ln-rule) !important; }
 [data-testid="stForm"] { border: none !important; padding: 0 !important; }
 .ln-form-h { border-top: 1px solid var(--ln-rule); padding-top: 20px; margin-top: 20px; }
 .ln-form-repay { border-top: none; margin-top: 28px; padding: 14px 18px; background: var(--ln-pale); border-radius: var(--ln-r-card); }
+/* the card's commitment box: compact, level with the field next to it */
+.ln-form-repay.ln-card-repay { margin-top: 0; padding: 10px 16px; }
+.ln-form-repay.ln-card-repay strong { font-size: 19px; }
+/* room between the live figures and the button */
+.ln-form-gap { height: 26px; }
+/* the three "check my ..." buttons: a pill of a sensible width (not full width), no arrow */
+.st-key-apply_submit button, .st-key-car_submit button, .st-key-msme_submit button {
+  min-width: 320px; min-height: 54px; padding-left: 40px !important; padding-right: 40px !important; }
+.st-key-apply_submit button::after, .st-key-car_submit button::after, .st-key-msme_submit button::after { display: none !important; }
+.ln-sub.ln-sub-note { font-size: 13.5px; margin-top: 6px; }
 .stNumberInput input, .stTextInput input { font-size: 16px !important; font-variant-numeric: tabular-nums; }
 [data-baseweb="input"], [data-baseweb="select"] > div, .stNumberInput [data-baseweb="input"] {
   border-radius: var(--ln-r-ctl) !important; background: var(--ln-surface) !important; border: 1px solid var(--ln-rule) !important;
