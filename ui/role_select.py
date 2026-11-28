@@ -33,8 +33,8 @@ LANDING_CSS = """
 .ln-ghost-landing { --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Playfair Display', Georgia, serif; }
 :root { --ln-forest: #14532D; --ln-sage: #86A897; --ln-mist: #E6EDE8; --ln-mist-ink: #14532D;
         --ln-sage-ink: #0F2A1B; --ln-pill: #14532D; --ln-pill-hover: #0F3F22;
-        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #1F7444 0%, #14532D 52%, #0D3A20 100%);
-        --ln-land-deep: #14532D; --ln-land-accent: #22C55E; --ln-land-ink: #FFFFFF; --ln-land-soft: #C4D9CB;
+        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #2E9F5C 0%, #1E8049 52%, #176B3C 100%);
+        --ln-land-deep: #1E8049; --ln-land-accent: #BBF7D0; --ln-land-ink: #FFFFFF; --ln-land-soft: #F1F9F4;
         --ln-land-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* ---- hero (also drawn inside the transition ghost) ---- */
@@ -108,8 +108,8 @@ NIGHT_LANDING = """
 <style>
 :root { --ln-forest: #103F24; --ln-sage: #1B3527; --ln-mist: #102419; --ln-mist-ink: #4ADE80;
         --ln-sage-ink: #E8F5EC; --ln-pill: #166534; --ln-pill-hover: #15803D;
-        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #1A5A35 0%, #113D24 50%, #0A2616 100%);
-        --ln-land-deep: #113D24; --ln-land-accent: #4ADE80; --ln-land-soft: #A9C4B3; }
+        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #0F3A22 0%, #0A2716 50%, #04170B 100%);
+        --ln-land-deep: #0A2716; --ln-land-accent: #4ADE80; --ln-land-soft: #A9C4B3; }
 </style>
 """
 
