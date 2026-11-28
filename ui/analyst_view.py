@@ -72,17 +72,74 @@ def _passcode_gate() -> bool:
     return False
 
 
+# The Model performance tab shows one of these at a time (no long scroll)
+PERF_SECTIONS = ["Approval model", "Repayment model", "Data & training",
+                 "Car financing", "Credit cards", "Business (MSME)"]
+
+_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true">{}</svg>')
+DASH_CARDS = [
+    (_ICON.format('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>'),
+     "Retail Credit",
+     "Personal financing, credit cards, and car financing share a tuned Home Credit XGBoost model "
+     "augmented with product-specific rules and constraint layers."),
+    (_ICON.format('<path d="M4 21V8l6-4v17M10 21V10l10 3v8M3 21h18M13 15h1M17 15h1M13 18h1M17 18h1M6.5 11h1M6.5 15h1"/>'),
+     "Commercial Credit",
+     "Business financing is evaluated via a dedicated MSME bankruptcy risk model."),
+    (_ICON.format('<path d="M12 4v16M8 20h8M5 7h14"/><circle cx="12" cy="4" r="1"/>'
+                  '<path d="M5 7l-3 6h6zM19 7l-3 6h6z"/>'),
+     "Core Auditing",
+     "Local and global model explainability powered by TreeSHAP, alongside demographic parity and "
+     "equalized odds audits via Fairlearn."),
+]
+_PILL_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+              'aria-hidden="true"><path d="M3 20h18M6 20v-6M11 20V8M16 20v-9M21 20V5"/></svg>')
+
+
+def _dash_header_html() -> str:
+    cards = "".join(f'<div class="ln-dcard">{icon}<div><b>{title}</b><span>{text}</span></div></div>'
+                    for icon, title, text in DASH_CARDS)
+    return ('<div class="ln-dash-head">'
+            f'<span class="ln-dash-pill">{_PILL_ICON}Analyst view</span>'
+            '<h1 class="ln-headline">Model Overview &amp; Fairness Dashboard</h1>'
+            '<p class="ln-sub">A multi-model credit risk architecture evaluating retail and commercial portfolios '
+            'through automated decisioning pipelines and rigorous fairness audits.</p>'
+            f'<div class="ln-dcards">{cards}</div></div>')
+
+
+DASH_CSS = """
+<style>
+.ln-dash-pill { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 13px; border-radius: 999px;
+  background: var(--ln-pale); color: var(--ln-ink); font-size: 14.5px; font-weight: 600; margin: 0 0 22px; }
+.ln-dash-pill svg { width: 20px; height: 20px; }
+.ln-dash-head .ln-headline [data-testid="stHeaderActionElements"] { display: none; }
+.ln-dash-head .ln-sub { max-width: 760px; }
+.ln-dcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 26px 0 0; }
+.ln-dcard { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; align-items: start;
+  padding: 18px 20px; border-radius: var(--ln-r-card); background: var(--ln-surface); border: 1px solid var(--ln-rule); }
+.ln-dcard svg { width: 38px; height: 38px; padding: 8px; box-sizing: border-box; border-radius: 10px;
+  background: var(--ln-pale); color: var(--ln-accent); }
+.ln-dcard b { display: block; font-size: 15.5px; font-weight: 700; color: var(--ln-ink); margin: 1px 0 6px; letter-spacing: -0.01em; }
+.ln-dcard span { display: block; font-size: 14px; line-height: 1.55; color: var(--ln-muted); }
+@media (max-width: 900px) { .ln-dcards { grid-template-columns: 1fr; } }
+/* the Model performance sections: a row of pills */
+.st-key-perf_section { margin: 6px 0 22px; }
+.st-key-perf_section button { background: var(--ln-surface) !important; border-color: var(--ln-rule) !important;
+  color: var(--ln-ink) !important; }
+.st-key-perf_section button p { font-size: 14px !important; font-weight: 600 !important; color: var(--ln-ink) !important; }
+.st-key-perf_section button[aria-checked="true"] { background: var(--ln-pale) !important; border-color: var(--ln-accent) !important; }
+.st-key-perf_section button:hover { border-color: var(--ln-accent) !important; }
+</style>
+"""
+
+
 def render(go_to):
     if not _passcode_gate():
         return
 
     from ui.theme import page_head
     with page_head():
-        st.markdown(
-            '<div class="ln-hero"><div><h1 class="ln-headline">Model overview &amp; fairness dashboard.</h1>'
-            '<p class="ln-sub">Personal financing, credit cards and car financing share the Home Credit XGBoost '
-            'models with their own rules; business financing has its own model. '
-            'Explainability: TreeSHAP · Fairness: Fairlearn</p></div></div>', unsafe_allow_html=True)
+        st.markdown(DASH_CSS + _dash_header_html(), unsafe_allow_html=True)
     st.divider()
 
     tabs = st.tabs([
@@ -97,40 +154,43 @@ def render(go_to):
     # TAB 1: MODEL PERFORMANCE
     # ============================================================
     with tabs[0]:
-        _approval_model_section()
-        st.divider()
-        st.markdown("##### Repayment model · Test set")
-        st.caption("Will an approved applicant repay? Trained on approved loans only "
-                   "(application_train.csv). Second check on the applicant screen.")
-        metrics = _load_model_metrics()
+        section = st.segmented_control(
+            "Section", PERF_SECTIONS, default=PERF_SECTIONS[0], key="perf_section",
+            label_visibility="collapsed") or PERF_SECTIONS[0]
+        if section == "Approval model":
+            _approval_model_section()
+        elif section == "Repayment model":
+            st.markdown("##### Repayment model · Test set")
+            st.caption("Will an approved applicant repay? Trained on approved loans only "
+                       "(application_train.csv). Second check on the applicant screen.")
+            metrics = _load_model_metrics()
 
-        if not metrics:
-            st.info("Model files not found in model/. Run `python model/train_model.py` "
-                    "to train the model and show its test-set results here.")
-        else:
-            c1, c2, c3, c4 = st.columns(4)
-            c1.metric(
-                "Accuracy", f"{metrics['accuracy']:.1%}",
-                delta="Meets 80% baseline ✓" if metrics["accuracy"] >= 0.80 else "Below 80% baseline ✗",
-                delta_color="normal" if metrics["accuracy"] >= 0.80 else "inverse",
-            )
-            c2.metric("F1-Score (default)",  f"{metrics['f1']:.3f}")
-            c3.metric("Precision (default)", f"{metrics['precision']:.3f}")
-            c4.metric("Recall (default)",    f"{metrics['recall']:.3f}")
+            if not metrics:
+                st.info("Model files not found in model/. Run `python model/train_model.py` "
+                        "to train the model and show its test-set results here.")
+            else:
+                c1, c2, c3, c4 = st.columns(4)
+                c1.metric(
+                    "Accuracy", f"{metrics['accuracy']:.1%}",
+                    delta="Meets 80% baseline ✓" if metrics["accuracy"] >= 0.80 else "Below 80% baseline ✗",
+                    delta_color="normal" if metrics["accuracy"] >= 0.80 else "inverse",
+                )
+                c2.metric("F1-Score (default)",  f"{metrics['f1']:.3f}")
+                c3.metric("Precision (default)", f"{metrics['precision']:.3f}")
+                c4.metric("Recall (default)",    f"{metrics['recall']:.3f}")
 
-            c5, c6, c7 = st.columns(3)
-            c5.metric("ROC-AUC", f"{metrics['roc_auc']:.3f}")
-            c6.metric("Decision threshold", f"P(default) < {metrics['threshold']:.2f}",
-                      help="Chosen on a validation split of the training data (max F1). "
-                           "The same value draws the approval line on the applicant screen.")
-            c7.metric("Approval rate", f"{metrics['approval_rate']:.1%}")
-
-        info = _load_training_info()
-        st.divider()
-        st.markdown("##### Dataset & training configuration")
-        ca, cb = st.columns(2)
-        with ca:
-            st.markdown(f"""
+                c5, c6, c7 = st.columns(3)
+                c5.metric("ROC-AUC", f"{metrics['roc_auc']:.3f}")
+                c6.metric("Decision threshold", f"P(default) < {metrics['threshold']:.2f}",
+                          help="Chosen on a validation split of the training data (max F1). "
+                               "The same value draws the approval line on the applicant screen.")
+                c7.metric("Approval rate", f"{metrics['approval_rate']:.1%}")
+        elif section == "Data & training":
+            info = _load_training_info()
+            st.markdown("##### Dataset & training configuration")
+            ca, cb = st.columns(2)
+            with ca:
+                st.markdown(f"""
 - **Dataset:** Home Credit Default Risk (Kaggle)
 - **Sample:** {info.get('n_sample', 150_000):,} records (stratified)
 - **Features:** {len(info.get('all_features', [])) or 33} model inputs ({len(info.get('engineered', [])) or 6} engineered)
@@ -139,9 +199,9 @@ def render(go_to):
 - **Class imbalance:** no resampling or weighting; threshold tuned on validation data
 - **Applicant app adds:** a DSR cap of 60% on net income (DSR basis: BNM Financial Stability Review 1H 2024; 60%: PIDM, 2022, as BNM sets no limit) and a self-reported credit-history question (mapped to bureau-score percentiles)
 - **Split:** 80% train / 20% test (stratified)
-            """)
-        with cb:
-            st.markdown("""
+                """)
+            with cb:
+                st.markdown("""
 - **Algorithm:** XGBoost (XGBClassifier)
 - **n_estimators:** 800
 - **max_depth:** 6
@@ -149,16 +209,16 @@ def render(go_to):
 - **Validation:** 5-fold cross-validation (ROC-AUC)
 - **Monotone constraints:** debt-to-income, loan-to-income, bureau scores
 - **eval_metric:** AUC
-            """)
+                """)
 
-        st.caption("Every decision the applicant screen makes is logged anonymously — "
-                   "see the Live monitoring tab.")
-        st.divider()
-        products.car_model_section()
-        st.divider()
-        products.card_section()
-        st.divider()
-        _msme_model_section()
+            st.caption("Every decision the applicant screen makes is logged anonymously — "
+                       "see the Live monitoring tab.")
+        elif section == "Car financing":
+            products.car_model_section()
+        elif section == "Credit cards":
+            products.card_section()
+        else:
+            _msme_model_section()
 
     # ============================================================
     # TAB 2: FAIRNESS METRICS
@@ -296,9 +356,6 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
     # ============================================================
     with tabs[4]:
         _live_monitoring()
-
-    if st.button("← Change role"):
-        go_to("role_select")
 
 
 # ============================================================

@@ -104,7 +104,7 @@ CSS = """
 
 :root {
   --ln-bg: #F3F0E7; --ln-surface: #FAF8F2; --ln-pale: #E4EAE0; --ln-sage: #C9D5C3; --ln-sage-deep: #94AA92;
-  --ln-ink: #17382B; --ln-muted: #5D6B62; --ln-rule: #DAD5C8;
+  --ln-ink: #10301F; --ln-muted: #45524A; --ln-rule: #DAD5C8;
   --ln-accent: #1E4A34; --ln-hover: #2E6448; --ln-bright: #4C805D; --ln-serif-ink: #3F6E50;
   --ln-btn: #1E4A34; --ln-btn-ink: #FFFFFF; --ln-btn-hover: #143827;
   --ln-good: #2E7D4F; --ln-bad: #B23B2E; --ln-warn: #9A5B0C; --ln-zone: #DCE7D6; --ln-brand: #1E4A34;

@@ -152,8 +152,8 @@ def _portal():
     role = st.session_state.role
     if st.session_state.screen == "role_intro":
         role = st.session_state.get("intro_role")
-    if st.session_state.screen in ("role_select", "role_intro") or role not in ("applicant", "analyst"):
-        return ""          # the landing has no label; the intro pages show the Home button instead
+    if st.session_state.screen in ("role_select", "role_intro", "analyst") or role not in ("applicant", "analyst"):
+        return ""          # the landing has no label; the intro pages and the dashboard show Home instead
     icon = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
             '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.4 4-6.6 8-6.6s7.2 2.2 8 6.6"/></svg>')
     return f'<span class="ln-portal">{icon}{role.capitalize()} portal</span>'
@@ -193,7 +193,7 @@ def _header():
             links = []
             if on_result:
                 links += [("Edit application", lambda: go_to("form")), ("Ask the advisor", lambda: go_to("chat"))]
-            if st.session_state.role:
+            if st.session_state.role and st.session_state.screen != "analyst":   # the dashboard has Home
                 links.append(("Start over", start_over))
             from ui.theme import theme_toggle
             # Same place on every screen: links, the portal, then the day/night switch, flush right
@@ -208,7 +208,7 @@ def _header():
                 if st.session_state.screen == "role_select":   # analysts come in from the header
                     from ui.role_select import analyst_portal_button
                     analyst_portal_button(go_to)
-                if st.session_state.screen == "role_intro":
+                if st.session_state.screen in ("role_intro", "analyst"):
                     if st.button("Home", key="nav_home", type="tertiary", icon=":material/home:"):
                         go_home()
                 theme_toggle()      # day / night switch, on every screen
