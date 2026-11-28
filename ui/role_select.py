@@ -49,25 +49,16 @@ LANDING_CSS = """
 .ln-landhero p { font-size: 16px; line-height: 1.65; color: var(--ln-land-soft); margin: 4px 0 0; max-width: 58ch; }
 .ln-ghost .ln-stagger > * { animation: none !important; }
 
-/* arrows: one line icon, drawn with a mask so it takes the text colour */
-.ln-arrow, .st-key-btn_analyst button::after, .st-key-btn_applicant button::after {
-  content: ""; display: block; width: 48px; height: 12px; background: currentColor;
-  -webkit-mask: var(--ln-arrow) center / contain no-repeat; mask: var(--ln-arrow) center / contain no-repeat;
-  transition: transform .45s var(--ln-land-ease); }
-.ln-arrow-l, .st-key-btn_analyst button::after {
-  --ln-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 12'%3E%3Cpath d='M47 6H2M7 1L2 6l5 5' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E"); }
-.ln-arrow-r, .st-key-btn_applicant button::after {
-  --ln-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 12'%3E%3Cpath d='M1 6h45M41 1l5 5-5 5' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E"); }
-
 /* ---- the two ways in ---- */
 .st-key-ln_nav { max-width: 880px; width: 100%; margin: 56px auto 0; }
 .st-key-ln_nav [data-testid="stHorizontalBlock"] { gap: 24px !important; }
 .st-key-ln_opt_analyst, .st-key-ln_opt_applicant { position: relative; gap: 0 !important;
   transition: opacity .45s ease; }
 .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button {
-  min-height: 200px; width: 100%; padding: 38px 20px 92px !important; border-radius: 22px !important;
+  min-height: 200px; width: 100%; padding: 52px 20px 92px !important; border-radius: 22px !important;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 16px;
-  background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important;
+  background: rgba(255, 255, 255, 0.04) !important; border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  box-shadow: none !important;
   color: var(--ln-land-ink) !important;
   transition: background .45s ease, border-color .45s ease; }
 .st-key-btn_analyst button p, .st-key-btn_applicant button p {
@@ -77,15 +68,13 @@ LANDING_CSS = """
   text-align: center; font-size: 14px !important; line-height: 1.45 !important; color: var(--ln-land-soft); pointer-events: none;
   opacity: 0.8; transition: opacity .45s ease; }
 .st-key-ln_opt_analyst [data-testid="stMarkdownContainer"], .st-key-ln_opt_applicant [data-testid="stMarkdownContainer"] { margin: 0; }
-/* hover / keyboard focus: the chosen side lifts, its arrow travels, the other side steps back */
+/* hover / keyboard focus: the chosen side lights up, the other side steps back */
 .stApp .st-key-btn_analyst button:is(:hover, :focus-visible) {
   background: radial-gradient(90% 120% at 0% 50%, rgba(34, 197, 94, 0.20), rgba(255, 255, 255, 0.03) 70%) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important; }
+  border-color: rgba(255, 255, 255, 0.55) !important; }
 .stApp .st-key-btn_applicant button:is(:hover, :focus-visible) {
   background: radial-gradient(90% 120% at 100% 50%, rgba(34, 197, 94, 0.20), rgba(255, 255, 255, 0.03) 70%) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important; }
-.st-key-btn_analyst button:is(:hover, :focus-visible)::after { transform: translateX(-12px); }
-.st-key-btn_applicant button:is(:hover, :focus-visible)::after { transform: translateX(12px); }
+  border-color: rgba(255, 255, 255, 0.55) !important; }
 .st-key-ln_nav button:is(:hover, :focus-visible) p { transform: scale(1.05); }
 .st-key-ln_opt_analyst:has(button:is(:hover, :focus-visible)) .ln-opt-note,
 .st-key-ln_opt_applicant:has(button:is(:hover, :focus-visible)) .ln-opt-note { opacity: 1; }
@@ -94,11 +83,10 @@ LANDING_CSS = """
 .st-key-ln_nav button:focus-visible { outline: 2px solid #FFFFFF !important; outline-offset: 4px; }
 @media (max-width: 640px) {
   .st-key-ln_nav { margin-top: 32px; }
-  .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { min-height: 176px; padding: 26px 16px 88px !important; }
+  .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { min-height: 176px; padding: 40px 16px 88px !important; }
   .ln-opt-note { bottom: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ln-arrow, .st-key-btn_analyst button::after, .st-key-btn_applicant button::after,
   .st-key-ln_nav button p, .st-key-ln_opt_analyst, .st-key-ln_opt_applicant { transition: none !important; }
 }
 
@@ -322,9 +310,9 @@ def hero_html() -> str:
     return ('<div class="ln-landhero ln-stagger">'
             f'<div class="ln-hero-logo">{logo_html("white", 64)}</div>'
             '<span class="ln-kicker">Smart loan decision support</span>'
-            '<h1>See why a loan is declined,<br>and <em>what would change it.</em></h1>'
-            '<p>Lendisi evaluates loan applications using machine learning, explains decisions factor by '
-            'factor, and identifies the smallest changes that could improve an applicant\'s eligibility.</p>'
+            '<h1>See why your loan declined,<br>and <em>what would change it.</em></h1>'
+            '<p>No more guessing why a loan was declined. Lendisi walks you through every factor behind '
+            'a decision and maps out the simplest path to getting approved.</p>'
             '</div>')
 
 

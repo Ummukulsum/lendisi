@@ -55,7 +55,7 @@ CSS_WARN = "var(--ln-warn)"   # borderline (car financing)
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 LOGO_HEADER = os.path.join(ASSETS, "lendisi_logo_header.png")
-LOGO_WHITE = os.path.join(ASSETS, "lendisi_logo_white.png")
+LOGO_WHITE = os.path.join(ASSETS, "lendisi_logo_white.svg")   # vector, stays sharp when zoomed
 LOGO_MONO = os.path.join(ASSETS, "lendisi_logo_mono.png")          # forest, for ivory pages
 LOGO_MONO_NIGHT = os.path.join(ASSETS, "lendisi_logo_mono_night.png")   # ivory, for night mode
 FAVICON = os.path.join(ASSETS, "lendisi_favicon.png")
@@ -66,7 +66,8 @@ ICON = os.path.join(ASSETS, "lendisi_avatar.png")   # square, for the chat avata
 def _data_uri(path: str) -> str:
     try:
         with open(path, "rb") as f:
-            return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+            mime = "image/svg+xml" if path.endswith(".svg") else "image/png"
+            return f"data:{mime};base64," + base64.b64encode(f.read()).decode()
     except OSError:
         return ""
 
