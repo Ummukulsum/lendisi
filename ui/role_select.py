@@ -41,6 +41,10 @@ LANDING_CSS = """
 .ln-landhero { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; text-align: left; }
 .ln-landhero .ln-hero-logo { align-self: center; margin-bottom: 30px; }
 .ln-landhero .ln-hero-logo .ln-logo { display: block; }
+/* the tagline sits under the word mark, starting at the L (48.3% into the logo) */
+.ln-landhero .ln-brandlock { position: relative; }
+.ln-landhero .ln-tagline { position: absolute; left: 48.3%; top: 41px; white-space: nowrap;
+  font-size: 10.5px; letter-spacing: 0.2em; }
 .ln-landhero .ln-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ln-land-soft); }
 .ln-landhero h1 { font-family: var(--ln-serif) !important; font-size: clamp(32px, 4.3vw, 54px); line-height: 1.08;
@@ -308,8 +312,8 @@ def hero_html() -> str:
     """Logo, promise and description. Shared with the transition ghost
     (ui/transitions.py), so the screen that slides away is this one."""
     return ('<div class="ln-landhero ln-stagger">'
-            f'<div class="ln-hero-logo">{logo_html("white", 64)}</div>'
-            '<span class="ln-kicker">Smart loan decision support</span>'
+            f'<div class="ln-hero-logo"><div class="ln-brandlock">{logo_html("white", 64)}'
+            '<span class="ln-kicker ln-tagline">Smart loan decision support</span></div></div>'
             '<h1>See why your loan declined,<br>and <em>what would change it.</em></h1>'
             '<p>No more guessing why a loan was declined. Lendisi walks you through every factor behind '
             'a decision and maps out the simplest path to getting approved.</p>'
