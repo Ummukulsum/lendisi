@@ -33,8 +33,11 @@ LANDING_CSS = """
 .ln-ghost-landing { --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Playfair Display', Georgia, serif; }
 :root { --ln-forest: #14532D; --ln-sage: #86A897; --ln-mist: #E6EDE8; --ln-mist-ink: #14532D;
         --ln-sage-ink: #0F2A1B; --ln-pill: #14532D; --ln-pill-hover: #0F3F22;
-        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #2E9F5C 0%, #1E8049 52%, #176B3C 100%);
-        --ln-land-deep: #1E8049; --ln-land-accent: #BBF7D0; --ln-land-ink: #FFFFFF; --ln-land-soft: #F1F9F4;
+        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #E8F5E9 0%, #CDE9CF 50%, #A5D6A7 100%);
+        --ln-land-deep: #CDE9CF; --ln-land-accent: #2E7D32; --ln-land-ink: #0F3D14; --ln-land-soft: #3D5A43;
+        --ln-land-chrome: #1B5E20; --ln-land-line: rgba(27, 94, 32, 0.32); --ln-land-line-hi: rgba(27, 94, 32, 0.62);
+        --ln-land-fill: rgba(255, 255, 255, 0.38); --ln-land-glow: rgba(46, 125, 50, 0.16); --ln-land-focus: #1B5E20;
+        --ln-land-panel: rgba(255, 255, 255, 0.45); --ln-land-hoverfill: rgba(27, 94, 32, 0.05);
         --ln-land-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* ---- hero (also drawn inside the transition ghost) ---- */
@@ -61,7 +64,7 @@ LANDING_CSS = """
 .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button {
   min-height: 200px; width: 100%; padding: 52px 20px 92px !important; border-radius: 22px !important;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 16px;
-  background: rgba(255, 255, 255, 0.04) !important; border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  background: var(--ln-land-fill) !important; border: 1px solid var(--ln-land-line) !important;
   box-shadow: none !important;
   color: var(--ln-land-ink) !important;
   transition: background .45s ease, border-color .45s ease; }
@@ -74,17 +77,17 @@ LANDING_CSS = """
 .st-key-ln_opt_analyst [data-testid="stMarkdownContainer"], .st-key-ln_opt_applicant [data-testid="stMarkdownContainer"] { margin: 0; }
 /* hover / keyboard focus: the chosen side lights up, the other side steps back */
 .stApp .st-key-btn_analyst button:is(:hover, :focus-visible) {
-  background: radial-gradient(90% 120% at 0% 50%, rgba(34, 197, 94, 0.20), rgba(255, 255, 255, 0.03) 70%) !important;
-  border-color: rgba(255, 255, 255, 0.55) !important; }
+  background: radial-gradient(90% 120% at 0% 50%, var(--ln-land-glow), var(--ln-land-fill) 70%) !important;
+  border-color: var(--ln-land-line-hi) !important; }
 .stApp .st-key-btn_applicant button:is(:hover, :focus-visible) {
-  background: radial-gradient(90% 120% at 100% 50%, rgba(34, 197, 94, 0.20), rgba(255, 255, 255, 0.03) 70%) !important;
-  border-color: rgba(255, 255, 255, 0.55) !important; }
+  background: radial-gradient(90% 120% at 100% 50%, var(--ln-land-glow), var(--ln-land-fill) 70%) !important;
+  border-color: var(--ln-land-line-hi) !important; }
 .st-key-ln_nav button:is(:hover, :focus-visible) p { transform: scale(1.05); }
 .st-key-ln_opt_analyst:has(button:is(:hover, :focus-visible)) .ln-opt-note,
 .st-key-ln_opt_applicant:has(button:is(:hover, :focus-visible)) .ln-opt-note { opacity: 1; }
 .st-key-ln_nav:has(.st-key-btn_analyst button:is(:hover, :focus-visible)) .st-key-ln_opt_applicant,
 .st-key-ln_nav:has(.st-key-btn_applicant button:is(:hover, :focus-visible)) .st-key-ln_opt_analyst { opacity: 0.45; }
-.st-key-ln_nav button:focus-visible { outline: 2px solid #FFFFFF !important; outline-offset: 4px; }
+.st-key-ln_nav button:focus-visible { outline: 2px solid var(--ln-land-focus) !important; outline-offset: 4px; }
 @media (max-width: 640px) {
   .st-key-ln_nav { margin-top: 32px; }
   .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { min-height: 176px; padding: 40px 16px 88px !important; }
@@ -96,10 +99,10 @@ LANDING_CSS = """
 
 /* ---- about this prototype, on the green ---- */
 .st-key-ln_about { max-width: 760px; width: 100%; margin: 40px auto 0; }
-.st-key-ln_about details { background: rgba(0, 0, 0, 0.14); border: 1px solid rgba(255, 255, 255, 0.16) !important; }
-.st-key-ln_about summary:hover { background: rgba(255, 255, 255, 0.05); }
-.st-key-ln_about *, .st-key-ln_about summary p { color: #E3EEE7 !important; }
-.st-key-ln_about table td, .st-key-ln_about table th { border-color: rgba(255, 255, 255, 0.18) !important; background: transparent !important; }
+.st-key-ln_about details { background: var(--ln-land-panel); border: 1px solid var(--ln-land-line) !important; }
+.st-key-ln_about summary:hover { background: var(--ln-land-hoverfill); }
+.st-key-ln_about *, .st-key-ln_about summary p { color: var(--ln-land-chrome) !important; }
+.st-key-ln_about table td, .st-key-ln_about table th { border-color: var(--ln-land-line) !important; background: transparent !important; }
 
 </style>
 """
@@ -109,11 +112,14 @@ NIGHT_LANDING = """
 :root { --ln-forest: #103F24; --ln-sage: #1B3527; --ln-mist: #102419; --ln-mist-ink: #4ADE80;
         --ln-sage-ink: #E8F5EC; --ln-pill: #166534; --ln-pill-hover: #15803D;
         --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #0F3A22 0%, #0A2716 50%, #04170B 100%);
-        --ln-land-deep: #0A2716; --ln-land-accent: #4ADE80; --ln-land-soft: #A9C4B3; }
+        --ln-land-deep: #0A2716; --ln-land-accent: #4ADE80; --ln-land-ink: #FFFFFF; --ln-land-soft: #A9C4B3;
+        --ln-land-chrome: #E3EEE7; --ln-land-line: rgba(255, 255, 255, 0.30); --ln-land-line-hi: rgba(255, 255, 255, 0.55);
+        --ln-land-fill: rgba(255, 255, 255, 0.04); --ln-land-glow: rgba(34, 197, 94, 0.20); --ln-land-focus: #FFFFFF;
+        --ln-land-panel: rgba(0, 0, 0, 0.14); --ln-land-hoverfill: rgba(255, 255, 255, 0.05); }
 </style>
 """
 
-# The landing fills the whole window with the forest gradient.
+# The landing fills the whole window with its gradient (pale green by day, deep forest by night).
 LANDING_PAGE_BG = """
 <style>
 :root { --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Playfair Display', Georgia, serif; }
@@ -141,7 +147,7 @@ LANDING_PAGE_BG = """
   display: none; }
 .ln-landhero h1 [data-testid="stHeaderActionElements"] { display: none; }
 [data-testid="stHeader"] *, .st-key-nav_theme button, .st-key-nav_theme button p,
-.st-key-nav_theme button span { color: #E3EEE7 !important; }
+.st-key-nav_theme button span { color: var(--ln-land-chrome) !important; }
 </style>
 """
 
@@ -311,8 +317,9 @@ def _css():
 def hero_html() -> str:
     """Logo, promise and description. Shared with the transition ghost
     (ui/transitions.py), so the screen that slides away is this one."""
+    night = bool(st.session_state.get("night"))
     return ('<div class="ln-landhero ln-stagger">'
-            f'<div class="ln-hero-logo"><div class="ln-brandlock">{logo_html("white", 64)}'
+            f'<div class="ln-hero-logo"><div class="ln-brandlock">{logo_html("white" if night else "forest", 64)}'
             '<span class="ln-kicker ln-tagline">Smart loan decision support</span></div></div>'
             '<h1>See why your loan declined,<br>and <em>what would change it.</em></h1>'
             '<p>No more guessing why a loan was declined. Lendisi walks you through every factor behind '

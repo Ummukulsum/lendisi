@@ -56,6 +56,7 @@ CSS_WARN = "var(--ln-warn)"   # borderline (car financing)
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 LOGO_HEADER = os.path.join(ASSETS, "lendisi_logo_header.png")
 LOGO_WHITE = os.path.join(ASSETS, "lendisi_logo_white.svg")   # vector, stays sharp when zoomed
+LOGO_FOREST = os.path.join(ASSETS, "lendisi_logo_forest.svg")  # vector, for the pale-green landing
 LOGO_MONO = os.path.join(ASSETS, "lendisi_logo_mono.png")          # forest, for ivory pages
 LOGO_MONO_NIGHT = os.path.join(ASSETS, "lendisi_logo_mono_night.png")   # ivory, for night mode
 FAVICON = os.path.join(ASSETS, "lendisi_favicon.png")
@@ -82,7 +83,7 @@ def logo_html(variant: str = "auto", height: int = 36) -> str:
     if variant == "auto":
         path = LOGO_MONO_NIGHT if is_night() else LOGO_MONO
     else:
-        path = {"white": LOGO_WHITE, "header": LOGO_HEADER}.get(variant, LOGO_MONO)
+        path = {"white": LOGO_WHITE, "forest": LOGO_FOREST, "header": LOGO_HEADER}.get(variant, LOGO_MONO)
     uri = _data_uri(path) or _data_uri(LOGO_HEADER)
     if not uri:
         return '<span class="ln-brand">lendisi</span>'

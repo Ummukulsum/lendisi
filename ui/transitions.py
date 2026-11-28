@@ -171,7 +171,7 @@ def _motion_css(sign: int) -> str:
 .ln-ghost-nav {{ display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 880px; margin: 56px auto 0; }}
 .ln-ghost-nav > div {{ position: relative; box-sizing: border-box; height: 200px; padding: 52px 20px 0; display: flex; flex-direction: column;
   align-items: center; gap: 16px; color: var(--ln-land-ink); font-family: var(--ln-sans);
-  border: 1px solid rgba(255, 255, 255, 0.30); border-radius: 22px; background: rgba(255, 255, 255, 0.04); }}
+  border: 1px solid var(--ln-land-line); border-radius: 22px; background: var(--ln-land-fill); }}
 .ln-ghost-nav span {{ font-size: clamp(19px, 1.9vw, 23px); font-weight: 800; letter-spacing: 0.06em; line-height: 1.6; }}
 .ln-ghost-nav small {{ position: absolute; left: 0; right: 0; bottom: 30px; margin: 0 auto; max-width: 32ch; text-align: center;
   font-size: 14px; line-height: 1.45; color: var(--ln-land-soft); opacity: 0.8; }}
