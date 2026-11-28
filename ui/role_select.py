@@ -41,7 +41,7 @@ LANDING_CSS = """
         --ln-land-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* ---- hero (also drawn inside the transition ghost) ---- */
-.ln-landhero { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; text-align: left; }
+.ln-landhero { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
 .ln-landhero .ln-hero-logo { align-self: center; margin-bottom: 30px; }
 .ln-landhero .ln-hero-logo .ln-logo { display: block; }
 /* the tagline sits under the word mark, starting at the L (48.3% into the logo) */
@@ -54,16 +54,16 @@ LANDING_CSS = """
 .ln-landhero h1 { font-family: var(--ln-serif) !important; font-size: clamp(32px, 4.3vw, 54px); line-height: 1.08;
   font-weight: 700; letter-spacing: -0.015em; margin: 0; padding: 0; color: var(--ln-land-ink); }
 .ln-landhero h1 em { font-style: normal; color: var(--ln-land-accent); }
-.ln-landhero p { font-size: 16px; line-height: 1.65; color: var(--ln-land-soft); margin: 4px 0 0; max-width: 58ch; }
+.ln-landhero p { font-size: 16px; line-height: 1.65; color: var(--ln-land-soft); margin: 4px auto 0; max-width: 58ch; }
 .ln-ghost .ln-stagger > * { animation: none !important; }
 
 /* ---- the two ways in ---- */
-.st-key-ln_nav { max-width: 460px; width: 100%; margin: 56px auto 0; }
+.st-key-ln_nav { max-width: 420px; width: 100%; margin: 48px auto 0; }
 .st-key-ln_nav [data-testid="stHorizontalBlock"] { gap: 24px !important; }
 .st-key-ln_opt_analyst, .st-key-ln_opt_applicant { position: relative; gap: 0 !important;
   transition: opacity .45s ease; }
 .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button {
-  min-height: 200px; width: 100%; padding: 52px 20px 92px !important; border-radius: 22px !important;
+  min-height: 128px; width: 100%; padding: 26px 24px 66px !important; border-radius: 18px !important;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 16px;
   background: var(--ln-land-fill) !important; border: 1px solid var(--ln-land-line) !important;
   box-shadow: none !important;
@@ -72,7 +72,7 @@ LANDING_CSS = """
 .st-key-btn_analyst button p, .st-key-btn_applicant button p {
   color: var(--ln-land-ink) !important; font-size: clamp(19px, 1.9vw, 23px) !important; font-weight: 800;
   letter-spacing: 0.06em; transition: transform .45s var(--ln-land-ease); }
-.ln-opt-note { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0 auto !important; max-width: 46ch;
+.ln-opt-note { position: absolute; left: 0; right: 0; bottom: 20px; margin: 0 auto !important; max-width: 46ch;
   text-align: center; font-size: 14px !important; line-height: 1.45 !important; color: var(--ln-land-soft); pointer-events: none;
   opacity: 0.8; transition: opacity .45s ease; }
 .st-key-ln_opt_analyst [data-testid="stMarkdownContainer"], .st-key-ln_opt_applicant [data-testid="stMarkdownContainer"] { margin: 0; }
@@ -91,15 +91,15 @@ LANDING_CSS = """
 .st-key-ln_nav button:focus-visible { outline: 2px solid var(--ln-land-focus) !important; outline-offset: 4px; }
 @media (max-width: 640px) {
   .st-key-ln_nav { margin-top: 32px; }
-  .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { min-height: 176px; padding: 40px 16px 88px !important; }
-  .ln-opt-note { bottom: 24px; }
+  .stApp .st-key-btn_analyst button, .stApp .st-key-btn_applicant button { min-height: 128px; padding: 22px 16px 68px !important; }
+  .ln-opt-note { bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .st-key-ln_nav button p, .st-key-ln_opt_analyst, .st-key-ln_opt_applicant { transition: none !important; }
 }
 
 /* ---- about this prototype, on the green ---- */
-.st-key-ln_about { max-width: 760px; width: 100%; margin: 40px auto 0; }
+.st-key-ln_about { max-width: 700px; width: 100%; margin: 32px auto 0; }
 .st-key-ln_about details { background: var(--ln-land-panel); border: 1px solid var(--ln-land-line) !important; }
 .st-key-ln_about summary:hover { background: var(--ln-land-hoverfill); }
 .st-key-ln_about *, .st-key-ln_about summary p { color: var(--ln-land-chrome) !important; }

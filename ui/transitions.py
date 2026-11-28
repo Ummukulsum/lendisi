@@ -166,15 +166,15 @@ def _motion_css(sign: int) -> str:
 /* -- the original landing (forest), laid out where its blocks sit -- */
 .ln-ghost-landing {{ --ln-ghost-bg: var(--ln-land-deep); background: var(--ln-land-bg); }}
 .ln-ghost-inner {{ max-width: 1200px; margin: 0 auto; padding: 112px 1rem 0; }}
-.ln-ghost-nav {{ display: grid; grid-template-columns: 1fr; gap: 24px; max-width: 460px; margin: 56px auto 0; }}
-.ln-ghost-nav > div {{ position: relative; box-sizing: border-box; height: 200px; padding: 52px 20px 0; display: flex; flex-direction: column;
+.ln-ghost-nav {{ display: grid; grid-template-columns: 1fr; gap: 24px; max-width: 420px; margin: 48px auto 0; }}
+.ln-ghost-nav > div {{ position: relative; box-sizing: border-box; height: 128px; padding: 26px 24px 0; display: flex; flex-direction: column;
   align-items: center; gap: 16px; color: var(--ln-land-ink); font-family: var(--ln-sans);
-  border: 1px solid var(--ln-land-line); border-radius: 22px; background: var(--ln-land-fill); }}
+  border: 1px solid var(--ln-land-line); border-radius: 18px; background: var(--ln-land-fill); }}
 .ln-ghost-nav span {{ font-size: clamp(19px, 1.9vw, 23px); font-weight: 800; letter-spacing: 0.06em; line-height: 1.6; }}
-.ln-ghost-nav small {{ position: absolute; left: 0; right: 0; bottom: 30px; margin: 0 auto; max-width: 46ch; text-align: center;
+.ln-ghost-nav small {{ position: absolute; left: 0; right: 0; bottom: 20px; margin: 0 auto; max-width: 46ch; text-align: center;
   font-size: 14px; line-height: 1.45; color: var(--ln-land-soft); opacity: 0.8; }}
-@media (max-width: 640px) {{ .ln-ghost-nav {{ grid-template-columns: 1fr; margin-top: 32px; }} .ln-ghost-nav > div {{ height: 176px; padding-top: 40px; }}
-  .ln-ghost-nav small {{ bottom: 24px; }} }}
+@media (max-width: 640px) {{ .ln-ghost-nav {{ grid-template-columns: 1fr; margin-top: 32px; }} .ln-ghost-nav > div {{ height: 128px; padding-top: 22px; }}
+  .ln-ghost-nav small {{ bottom: 18px; }} }}
 
 /* -- an ivory page: the header, and for an intro its three columns -- */
 .ln-ghost-page {{ --ln-ghost-bg: var(--ln-bg); background: var(--ln-bg);
