@@ -38,7 +38,7 @@ LANDING_CSS = """
         --ln-land-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* ---- hero (also drawn inside the transition ghost) ---- */
-.ln-landhero { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; text-align: left; }
+.ln-landhero { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; text-align: left; }
 .ln-landhero .ln-hero-logo { align-self: center; margin-bottom: 30px; }
 .ln-landhero .ln-hero-logo .ln-logo { display: block; }
 .ln-landhero .ln-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
