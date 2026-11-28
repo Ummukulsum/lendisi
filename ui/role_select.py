@@ -309,17 +309,17 @@ ROLES = {
         go="Start my application", screen="form"),
     "analyst": dict(
         pill="Analyst view", pill_icon="chart",
-        headline="See how the models decide.", accent="Check that they're fair.",
-        lede="Inspect accuracy, the factors that matter most, and fairness by gender, employment type and "
-             "company size, across the personal, car and business models.",
+        headline="Inspect how models decide.", accent="Audit their fairness.",
+        lede="Review test accuracy, core feature weights, and strict fairness compliance across personal, "
+             "car, and business loan portfolios.",
         benefits=[("gauge", "Model accuracy"), ("scale", "Fairness checks"), ("pulse", "Live monitoring")],
         journey_label="Your review path",
         steps=[("lock", "Enter the passcode",
-                "The dashboard is for credit analysts, researchers and policymakers."),
+                "For an authorized access environment for credit analysts, researchers, and policymakers."),
                ("scale", "Check performance and fairness",
-                "Test-set results, global SHAP and the fairness limits for each model."),
+                "Inspect model accuracy, feature importance (SHAP), and demographic fairness boundaries."),
                ("pulse", "Monitor live decisions",
-                "An anonymous log of outcomes, fairness alerts and advisor safety checks.")],
+                "Track anonymous credit outcomes, fairness alerts, and automated safety audits.")],
         go="Open the dashboard", screen="analyst"),
 }
 
