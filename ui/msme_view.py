@@ -95,9 +95,24 @@ def render_form(go_to, cfg):
                 values[key] = st.number_input(label, value=_prev(key), step=1_000, placeholder="RM",
                                               min_value=None if key in ("net_profit", "operating_profit") else 0,
                                               help=help_, key=f"msme_{key}")
+    with left:
+        # The P&L has 3 lines and the balance sheet 5: this note fills the space under the P&L,
+        # so the two columns end level and the button sits under a balanced block.
+        st.markdown(
+            '<div class="ln-acc-note"><b>What Lendisi works out from these</b>'
+            '<ul><li>12 financial ratios, such as the debt ratio, current and quick ratios, '
+            'margins and return on assets, read by the failure-risk model</li>'
+            '<li>Repayment cover (DSCR): operating profit against all yearly loan repayments, '
+            f'including this loan at an indicative {MSME_FLAT_RATE:g}% p.a. flat</li></ul></div>',
+            unsafe_allow_html=True)
     st.markdown("""<style>
 .ln-acc-h { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--ln-muted); margin: 6px 0 4px; }
+.ln-acc-note { margin-top: 10px; padding: 16px 18px; border-radius: var(--ln-r-card); background: var(--ln-surface);
+  border: 1px solid var(--ln-rule); font-size: 14px; line-height: 1.5; color: var(--ln-muted); }
+.ln-acc-note b { display: block; color: var(--ln-ink); font-size: 14.5px; margin-bottom: 6px; }
+.ln-acc-note ul { margin: 0; padding-left: 18px; }
+.ln-acc-note li { margin: 0 0 6px; }
 </style>""", unsafe_allow_html=True)
 
     # Live accounting checks: warnings as you type, so slips are caught before the ratios are worked out

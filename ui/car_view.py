@@ -65,42 +65,55 @@ def render_form(go_to, cfg):
 
     # ── About you: money in and out, work and household ───────
     st.markdown('<div class="ln-h2 ln-form-h">About you</div>', unsafe_allow_html=True)
-    c3, c4 = st.columns(2)
-    with c3:
+    # Paired rows, so related answers sit side by side and both columns end level
+    r1a, r1b = st.columns(2)
+    with r1a:
         d["net_income"] = st.number_input("Net monthly income (RM)", min_value=0, max_value=500_000, step=100,
                                           value=_num(_prev("net_income")), placeholder="e.g. 6,000",
                                           help="After tax and EPF deductions (the basis BNM asks banks to use).")
+    with r1b:
+        d["age"] = st.number_input("Age (years)", min_value=18, max_value=80, step=1,
+                                   value=_num(_prev("age")), placeholder="e.g. 30")
+    r2a, r2b = st.columns(2)
+    with r2a:
         d["commitments"] = st.number_input("Existing monthly commitments (RM)", min_value=0, max_value=200_000,
                                            step=50, value=_num(_prev("commitments")), placeholder="Enter 0 if none",
                                            help="All current monthly repayments: loans, other hire purchase, "
                                                 "credit card minimum payments, PTPTN.")
+    with r2b:
+        d["dependants"] = st.number_input("Number of dependants", min_value=0, max_value=20, step=1,
+                                          value=_num(_prev("dependants")), placeholder="Enter 0 if none")
+    r3a, r3b = st.columns(2)
+    with r3a:
         d["employment_type"] = st.selectbox("Employment type", EMPLOYMENT, placeholder=pick,
                                             index=_idx(EMPLOYMENT, _prev("employment_type")),
                                             format_func=lambda x: "Self-employed" if x == "Businessman" else x)
-        if d["employment_type"] in ("Businessman", "Commercial associate"):
-            st.caption("Income that varies (self-employed, commission, gig work): enter your average monthly "
-                       "income over the last 12 months after tax and EPF, e.g. from your Form B or bank "
-                       "statements. Banks often count only part of variable income, so check the "
-                       "'if your income is 20% lower' line on the result.")
+    with r3b:
         d["years_employed"] = st.number_input("Years in current job", min_value=0, max_value=50, step=1,
                                               value=_num(_prev("years_employed")), placeholder="e.g. 4")
-        d["education"] = st.selectbox("Highest education level", EDUCATION, placeholder=pick,
-                                      index=_idx(EDUCATION, _prev("education")))
-    with c4:
-        d["age"] = st.number_input("Age (years)", min_value=18, max_value=80, step=1,
-                                   value=_num(_prev("age")), placeholder="e.g. 30")
-        d["dependants"] = st.number_input("Number of dependants", min_value=0, max_value=20, step=1,
-                                          value=_num(_prev("dependants")), placeholder="Enter 0 if none")
+    if d["employment_type"] in ("Businessman", "Commercial associate"):
+        st.caption("Income that varies (self-employed, commission, gig work): enter your average monthly "
+                   "income over the last 12 months after tax and EPF, e.g. from your Form B or bank "
+                   "statements. Banks often count only part of variable income, so check the "
+                   "'if your income is 20% lower' line on the result.")
+    r4a, r4b = st.columns(2)
+    with r4a:
         d["late_payments"] = st.selectbox("Late payments on your CCRIS/CTOS report (last 12 months)", opts,
                                           index=_idx(opts, _prev("late_payments")), placeholder=pick,
                                           format_func=lambda k: CREDIT_HISTORY_OPTIONS[k][0])
+    with r4b:
         d["enquiries"] = st.number_input("Credit enquiries on your report (last 12 months)", min_value=0,
                                          max_value=50, step=1, value=_num(_prev("enquiries")),
                                          placeholder="Enter 0 if none",
                                          help="How many times lenders checked your report because you applied "
                                               "for credit.")
-        st.caption("Read your own CCRIS report (free through BNM's eCCRIS) or CTOS report first, so these two "
-                   "answers are accurate. Checking your own report does not count as an enquiry.")
+    st.caption("Read your own CCRIS report (free through BNM's eCCRIS) or CTOS report first, so these two "
+               "answers are accurate. Checking your own report does not count as an enquiry.")
+    r5a, r5b = st.columns(2)
+    with r5a:
+        d["education"] = st.selectbox("Highest education level", EDUCATION, placeholder=pick,
+                                      index=_idx(EDUCATION, _prev("education")))
+    with r5b:
         d["gender"] = st.selectbox("Gender", ["M", "F"], index=_idx(["M", "F"], _prev("gender")), placeholder=pick,
                                    format_func=lambda x: "Male" if x == "M" else "Female",
                                    help="Collected for AI fairness monitoring only. Not a model input, never "
