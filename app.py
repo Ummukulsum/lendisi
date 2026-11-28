@@ -187,6 +187,9 @@ def _header():
                 portal = _portal()
                 if portal:
                     st.markdown(portal, unsafe_allow_html=True)
+                if st.session_state.screen == "role_select":   # analysts come in from the header
+                    from ui.role_select import analyst_portal_button
+                    analyst_portal_button(go_to)
                 theme_toggle()      # day / night switch, on every screen
 
 

@@ -46,8 +46,9 @@ LANDING_CSS = """
 .ln-landhero .ln-hero-logo .ln-logo { display: block; }
 /* the tagline sits under the word mark, starting at the L (48.3% into the logo) */
 .ln-landhero .ln-brandlock { position: relative; }
-.ln-landhero .ln-tagline { position: absolute; left: 48.3%; top: 41px; white-space: nowrap;
-  font-size: 10.5px; letter-spacing: 0.2em; }
+.ln-landhero .ln-kicker.ln-tagline { position: absolute; left: 48.3%; top: 41px; white-space: nowrap;
+  font-size: 12px; letter-spacing: 0.22em; }
+@media (max-width: 640px) { .ln-landhero .ln-kicker.ln-tagline { font-size: 9.5px; letter-spacing: 0.08em; } }
 .ln-landhero .ln-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ln-land-soft); }
 .ln-landhero h1 { font-family: var(--ln-serif) !important; font-size: clamp(32px, 4.3vw, 54px); line-height: 1.08;
@@ -57,7 +58,7 @@ LANDING_CSS = """
 .ln-ghost .ln-stagger > * { animation: none !important; }
 
 /* ---- the two ways in ---- */
-.st-key-ln_nav { max-width: 880px; width: 100%; margin: 56px auto 0; }
+.st-key-ln_nav { max-width: 460px; width: 100%; margin: 56px auto 0; }
 .st-key-ln_nav [data-testid="stHorizontalBlock"] { gap: 24px !important; }
 .st-key-ln_opt_analyst, .st-key-ln_opt_applicant { position: relative; gap: 0 !important;
   transition: opacity .45s ease; }
@@ -71,7 +72,7 @@ LANDING_CSS = """
 .st-key-btn_analyst button p, .st-key-btn_applicant button p {
   color: var(--ln-land-ink) !important; font-size: clamp(19px, 1.9vw, 23px) !important; font-weight: 800;
   letter-spacing: 0.06em; transition: transform .45s var(--ln-land-ease); }
-.ln-opt-note { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0 auto !important; max-width: 32ch;
+.ln-opt-note { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0 auto !important; max-width: 46ch;
   text-align: center; font-size: 14px !important; line-height: 1.45 !important; color: var(--ln-land-soft); pointer-events: none;
   opacity: 0.8; transition: opacity .45s ease; }
 .st-key-ln_opt_analyst [data-testid="stMarkdownContainer"], .st-key-ln_opt_applicant [data-testid="stMarkdownContainer"] { margin: 0; }
@@ -148,6 +149,14 @@ LANDING_PAGE_BG = """
 .ln-landhero h1 [data-testid="stHeaderActionElements"] { display: none; }
 [data-testid="stHeader"] *, .st-key-nav_theme button, .st-key-nav_theme button p,
 .st-key-nav_theme button span { color: var(--ln-land-chrome) !important; }
+.st-key-nav_analyst button { min-height: 34px !important; padding: 0 16px !important; border-radius: 999px !important;
+  border: 1px solid var(--ln-land-line) !important; background: var(--ln-land-fill) !important;
+  transition: background .3s ease, border-color .3s ease; }
+.st-key-nav_analyst button:is(:hover, :focus-visible) { border-color: var(--ln-land-line-hi) !important;
+  background: var(--ln-land-glow) !important; }
+.st-key-nav_analyst button, .st-key-nav_analyst button p, .st-key-nav_analyst button span {
+  color: var(--ln-land-chrome) !important; font-size: 14px !important; font-weight: 600 !important; }
+.st-key-nav_analyst button [data-testid="stIconMaterial"] { font-size: 17px !important; }
 </style>
 """
 
@@ -335,17 +344,13 @@ def render(go_to):
     st.markdown(LANDING_PAGE_BG, unsafe_allow_html=True)
     with st.container(key="ln_land"):
         st.markdown(hero_html(), unsafe_allow_html=True)
+        # The applicant card is the one way in on the page; analysts use the
+        # "Analyst portal" link in the header (app.py, analyst_portal_button()).
         with st.container(key="ln_nav"):
-            left, right = st.columns(2)
-            with left, st.container(key="ln_opt_analyst"):
-                if st.button("ANALYST VIEW", key="btn_analyst", width="stretch"):
-                    _choose("analyst", go_to)
-                st.markdown('<p class="ln-opt-note">Model performance, fairness and live decisions</p>',
-                            unsafe_allow_html=True)
-            with right, st.container(key="ln_opt_applicant"):
+            with st.container(key="ln_opt_applicant"):
                 if st.button("APPLICANT VIEW", key="btn_applicant", width="stretch"):
                     _choose("applicant", go_to)
-                st.markdown('<p class="ln-opt-note">Check a loan, see why, and what would change it</p>',
+                st.markdown('<p class="ln-opt-note">Check your loan odds, inspect key factors, and discover ways to improve approval rate.</p>',
                             unsafe_allow_html=True)
 
     with st.container(key="ln_about"):
@@ -364,6 +369,15 @@ def render(go_to):
 
 **Disclaimer:** research prototype only. Not connected to any real bank, and does not make real loan decisions.
             """)
+
+
+def analyst_portal_button(go_to):
+    """The analysts' way in, in the landing header next to the day/night switch.
+    It opens the analyst intro (then the passcode-gated dashboard, ui/analyst_view.py),
+    with the same slide as the old Analyst View card."""
+    if st.button("Analyst portal", key="nav_analyst", type="tertiary", icon=":material/insights:",
+                 help="Model performance, fairness and live decisions"):
+        _choose("analyst", go_to)
 
 
 def _choose(role, go_to):
