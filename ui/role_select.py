@@ -20,7 +20,7 @@ import html
 
 import streamlit as st
 
-from ui.architecture import ARCH_CSS, building_svg
+from ui.architecture import ARCH_CSS, finance_svg
 from ui.theme import logo_html
 
 COLS = [46, 22, 32]        # intro: left text | building | journey (also used by the ghost)
@@ -183,27 +183,30 @@ INTRO_CSS = """
 .ln-display [data-testid="stHeaderActionElements"] { display: none; }
 .ln-lede { font-size: 18px !important; line-height: 1.6 !important; color: var(--ln-muted) !important; margin: 26px 0 0 !important;
   max-width: 46ch; }
-.ln-short-rule { width: 64px; height: 1px; background: var(--ln-ink); margin: 34px 0 30px; opacity: 0.55; }
+.ln-benefit-block { display: inline-flex; flex-direction: column; max-width: 100%; }
+.ln-short-rule { width: 100%; height: 1px; background: var(--ln-ink); margin: 34px 0 30px; opacity: 0.55; }
 .ln-benefits { display: flex; list-style: none; margin: 0 0 40px !important; padding: 0 !important; }
-.ln-benefits li { flex: 0 1 150px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+.ln-benefits li { flex: 0 1 150px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
   padding: 2px 18px; margin: 0 !important; font-size: 15px; line-height: 1.35; color: var(--ln-ink); }
 .ln-benefits li + li { border-left: 1px solid var(--ln-rule); }
 .ln-benefits li:first-child { padding-left: 0; }
 .ln-benefits svg { width: 34px; height: 34px; color: var(--ln-accent); }
 
-/* ---- actions: primary pill | text link with an arrow ---- */
-.st-key-ln_cta { gap: 26px !important; align-items: center; }
-.st-key-ln_cta .stButton > button[kind="primary"] { min-height: 58px; padding-left: 30px !important; padding-right: 30px !important; }
-.st-key-ln_cta .stButton > button[kind="primary"] p { font-size: 16px; }
-.st-key-ln_cta .ln-cta-vr { width: 1px; height: 40px; background: var(--ln-rule); }
-.st-key-ln_cta .stButton > button[kind="tertiary"] { gap: 12px; }
-.st-key-ln_cta .stButton > button[kind="tertiary"] p { font-size: 15px; }
-.st-key-ln_cta .stButton > button[kind="tertiary"]::before {
+/* ---- actions: one primary pill, centred under the benefits (which are 3 x 150px wide) ---- */
+.st-key-ln_cta { max-width: 450px; justify-content: center; align-items: center; }
+.st-key-ln_cta .stButton > button[kind="primary"] { min-height: 64px; padding-left: 44px !important; padding-right: 44px !important; }
+.st-key-ln_cta .stButton > button[kind="primary"] p { font-size: 17.5px; }
+.st-key-ln_cta .stButton > button[kind="primary"]::after { display: none !important; }
+/* ---- "Go back", above the pill ---- */
+.st-key-ln_back { margin: 0 0 18px; }
+.st-key-ln_back .stButton > button[kind="tertiary"] { gap: 10px; padding: 0 !important; min-height: 28px; }
+.st-key-ln_back .stButton > button[kind="tertiary"] p { font-size: 15px; font-weight: 600; }
+.st-key-ln_back .stButton > button[kind="tertiary"]::before {
   content: ""; flex: none; width: 18px; height: 12px; background: currentColor;
   -webkit-mask: var(--ln-arrow-l) center / contain no-repeat; mask: var(--ln-arrow-l) center / contain no-repeat;
   transition: transform var(--ln-t) var(--ln-ease); }
-.st-key-ln_cta .stButton > button[kind="tertiary"]:hover::before { transform: translateX(-4px); }
-.st-key-ln_cta .stButton > button[kind="tertiary"]:hover { text-decoration: none; }
+.st-key-ln_back .stButton > button[kind="tertiary"]:hover::before { transform: translateX(-4px); }
+.st-key-ln_back .stButton > button[kind="tertiary"]:hover { text-decoration: none; }
 .ln-cta-note { font-size: 14px !important; color: var(--ln-muted) !important; margin: 18px 0 0 !important; max-width: 52ch; }
 
 /* ---- right: the journey ---- */
@@ -239,9 +242,9 @@ INTRO_CSS = """
   .ln-benefits li { padding: 2px 10px; font-size: 14px; }
   .ln-jcard { grid-template-columns: 40px minmax(0, 1fr); padding: 18px; }
 }
-@media (max-width: 640px) { .st-key-ln_cta .ln-cta-vr { display: none; } .st-key-ln_cta { gap: 18px !important; } }
+@media (max-width: 640px) { .st-key-ln_cta { max-width: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .st-key-ln_cta .stButton > button::before { transition: none !important; }
+  .st-key-ln_back .stButton > button::before { transition: none !important; }
 }
 </style>
 """
@@ -254,6 +257,12 @@ ICONS = {
     "shield": _SVG.format('<path d="M24 5l15 5v11c0 10-6.5 17-15 21-8.5-4-15-11-15-21V10z"/><path d="M17 24l5 5 9-10"/>'),
     "bulb": _SVG.format('<path d="M24 12a10 10 0 0 0-6 18c1.5 1.2 2 2.6 2 4.5h8c0-1.9.5-3.3 2-4.5a10 10 0 0 0-6-18z"/>'
                         '<path d="M20 39h8M21 43h6M24 3v3M10 9l2 2M38 9l-2 2M5 21h3M40 21h3"/>'),
+    "routes": _SVG.format('<path d="M24 4v40M17 44h14"/><path d="M24 9h13l5 5-5 5H24"/>'
+                          '<path d="M24 23H11l-5 5 5 5h13"/>'),          # a signpost: more than one way
+    "assistant": _SVG.format('<path d="M8 9h32a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H22l-8 7v-7H8a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z"/>'
+                             '<rect x="15" y="16" width="18" height="12" rx="4"/><circle cx="20.5" cy="22" r="1.4"/>'
+                             '<circle cx="27.5" cy="22" r="1.4"/><path d="M24 16v-3"/><circle cx="24" cy="12" r="1"/>'
+                             '<path d="M12 22h3M33 22h3"/>'),
     "growth": _SVG.format('<path d="M6 42h36"/><path d="M10 42V32M17 42V27M24 42V30M31 42V23M38 42V17"/>'
                           '<path d="M8 25l10-8 7 4 15-12"/><path d="M33 9h7v7"/>'),
     "gauge": _SVG.format('<path d="M8 32a16 16 0 0 1 32 0"/><path d="M24 32l8-10"/><circle cx="24" cy="32" r="2.5"/>'
@@ -285,16 +294,18 @@ ICONS = {
 ROLES = {
     "applicant": dict(
         pill="Applicant view", pill_icon="people",
-        headline="Understand your loan.", accent="Know your next step.",
-        lede="Get a clear explanation of your result for personal, car or business financing, "
+        headline="Understand your loan.", accent="Plan your next step.",
+        lede="Get a clear explanation of your result for personal, credit card, car or business financing, "
              "and explore ways to improve your eligibility.",
-        benefits=[("shield", "Transparent results"), ("bulb", "Actionable insights"), ("growth", "Explore options")],
+        benefits=[("shield", "Transparent results"), ("bulb", "Actionable insights"), ("routes", "Explore options")],
         journey_label="Your loan journey",
-        steps=[("profile", "Complete your financial information",
-                "Tell us about your income, debts and the loan you want. Nothing is stored with your name."),
-               ("inspect", "Understand your loan assessment", "See each check and the factors behind your result."),
-               ("idea", "Explore possible improvements",
-                "Discover what changes could help you qualify, and ask the AI advisor.")],
+        steps=[("profile", "Enter your financial information",
+                "Tell us about yourself, your income, debts, and the loan you want. "
+                "None of the personal details will be stored."),
+               ("inspect", "Understand your loan assessment",
+                "Get to know more about your results and understand it deeply."),
+               ("assistant", "Explore alternative paths",
+                "Chat with the AI advisor and see what changes can be made to help you get approved.")],
         go="Start my application", screen="form"),
     "analyst": dict(
         pill="Analyst view", pill_icon="chart",
@@ -400,7 +411,7 @@ def intro_hero_html(c: dict) -> str:
     return (f'<div class="ln-stagger">{pill}'
             f'<h1 class="ln-display"><span class="l1">{html.escape(c["headline"])}</span><em>{html.escape(c["accent"])}</em></h1>'
             f'<p class="ln-lede">{html.escape(c["lede"])}</p>'
-            f'<div class="ln-short-rule"></div>{benefits}</div>')
+            f'<div class="ln-benefit-block"><div class="ln-short-rule"></div>{benefits}</div></div>')
 
 
 def journey_html(c: dict) -> str:
@@ -413,14 +424,18 @@ def journey_html(c: dict) -> str:
 
 
 def arch_html() -> str:
-    return f'<div class="ln-arch-col">{building_svg()}</div>'
+    return f'<div class="ln-arch-col">{finance_svg()}</div>'
 
 
-def _split(c: dict, actions):
-    """The three-column composition; actions() draws the buttons under the text."""
+def _split(c: dict, actions, back=None):
+    """The three-column composition; back() draws the "Go back" link above the
+    text and actions() the button under it."""
     with st.container(key="ln_split"):
         left, mid, right = st.columns(COLS, gap=None)
         with left:
+            if back:
+                with st.container(key="ln_back"):
+                    back()
             st.markdown(intro_hero_html(c), unsafe_allow_html=True)
             with st.container(key="ln_cta", horizontal=True, vertical_alignment="center"):
                 actions()
@@ -430,10 +445,6 @@ def _split(c: dict, actions):
             st.markdown(arch_html(), unsafe_allow_html=True)
         with right:
             st.markdown(journey_html(c), unsafe_allow_html=True)
-
-
-def _vr():
-    st.markdown('<div class="ln-cta-vr"></div>', unsafe_allow_html=True)
 
 
 # ── Role intro ────────────────────────────────────────────────
@@ -449,11 +460,12 @@ def render_intro(go_to):
         if st.button(r["go"], type="primary", key="intro_go"):
             st.session_state.role = role
             go_to(r["screen"])
-        _vr()
-        if st.button("Back to role selection", type="tertiary", key="intro_back"):
+
+    def back():
+        if st.button("Go back", type="tertiary", key="intro_back"):
             from ui import transitions
             transitions.start(transitions.home_direction(role), ghost="intro", role=role)
             go_to("role_select")
 
-    _split(r, actions)
+    _split(r, actions, back)
 

@@ -114,6 +114,21 @@ def go_to(screen: str):
     st.rerun()
 
 
+def go_home():
+    """The logo and the Home button: back to the landing, sliding the way the user came in.
+    The application is kept; the analyst has to enter the passcode again."""
+    screen = st.session_state.screen
+    if screen == "role_intro":
+        role = st.session_state.get("intro_role")
+        transitions.start(transitions.home_direction(role), ghost="intro", role=role)
+    elif screen != "role_select":
+        role = st.session_state.role or st.session_state.get("intro_role")
+        transitions.start(transitions.home_direction(role), ghost="page", role=role)
+    st.session_state.role = None
+    st.session_state.analyst_ok = False
+    go_to("role_select")
+
+
 def start_over():
     # Slide home the way the user came in, reversed
     if st.session_state.screen != "role_select":
@@ -137,8 +152,8 @@ def _portal():
     role = st.session_state.role
     if st.session_state.screen == "role_intro":
         role = st.session_state.get("intro_role")
-    if st.session_state.screen == "role_select" or role not in ("applicant", "analyst"):
-        return ""
+    if st.session_state.screen in ("role_select", "role_intro") or role not in ("applicant", "analyst"):
+        return ""          # the landing has no label; the intro pages show the Home button instead
     icon = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
             '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.4 4-6.6 8-6.6s7.2 2.2 8 6.6"/></svg>')
     return f'<span class="ln-portal">{icon}{role.capitalize()} portal</span>'
@@ -166,11 +181,14 @@ def _header():
                     line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
                             f"income RM {fd['income']:,}/mo")
             else:
-                line = "Smart loan decision support"
+                line = "Smart Loan Decision Support"
             from ui.theme import logo_html
             if st.session_state.screen != "role_select":     # the landing carries its own big logo
-                st.markdown(f'<div class="ln-header">{logo_html("auto", 40)}<span class="ln-vr"></span>'
-                            f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
+                with st.container(key="ln_brand"):
+                    st.markdown(f'<div class="ln-header">{logo_html("auto", 40)}<span class="ln-vr"></span>'
+                                f'<span class="ln-appline">{line}</span></div>', unsafe_allow_html=True)
+                    if st.button("Lendisi home", key="nav_logo", type="tertiary"):
+                        go_home()
         with hdr_right:
             links = []
             if on_result:
@@ -190,6 +208,9 @@ def _header():
                 if st.session_state.screen == "role_select":   # analysts come in from the header
                     from ui.role_select import analyst_portal_button
                     analyst_portal_button(go_to)
+                if st.session_state.screen == "role_intro":
+                    if st.button("Home", key="nav_home", type="tertiary", icon=":material/home:"):
+                        go_home()
                 theme_toggle()      # day / night switch, on every screen
 
 

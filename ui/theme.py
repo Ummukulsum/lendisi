@@ -243,6 +243,24 @@ hr { border-color: var(--ln-rule) !important; }
 .ln-portal { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 500; color: var(--ln-ink);
   white-space: nowrap; padding-right: 22px; border-right: 1px solid var(--ln-rule); line-height: 34px; }
 .ln-portal svg { width: 22px; height: 22px; }
+/* the logo is a link home: an invisible button laid over the logo */
+.st-key-ln_brand { position: relative; }
+.st-key-nav_logo { position: absolute !important; left: 0; top: 50%; transform: translateY(-50%); width: 160px; height: 48px; z-index: 2; }
+.st-key-nav_logo .stButton, .st-key-nav_logo [data-testid="stTooltipHoverTarget"] { width: 100%; height: 100%; }
+.st-key-nav_logo button { width: 100%; height: 100%; min-height: 0 !important; padding: 0 !important; border: 0 !important;
+  background: transparent !important; color: transparent !important; cursor: pointer; border-radius: 8px !important; }
+.st-key-nav_logo button p { opacity: 0; }
+.st-key-nav_logo button:focus-visible { outline: 2px solid var(--ln-accent) !important; outline-offset: 2px; }
+/* Streamlit's toolbar strip spans the top of the window; let clicks through it to the logo,
+   except on its own buttons and links */
+[data-testid="stHeader"], [data-testid="stToolbar"] { pointer-events: none; }
+[data-testid="stToolbar"] button, [data-testid="stToolbar"] a, [data-testid="stToolbar"] [role="button"] { pointer-events: auto; }
+/* Home, on the intro pages (where the portal label used to be) */
+.st-key-nav_home button { gap: 10px; padding: 0 22px 0 0 !important; border-radius: 0 !important; border: 0 !important;
+  border-right: 1px solid var(--ln-rule) !important; min-height: 34px !important; line-height: 34px; }
+.st-key-nav_home button p { font-size: 14.5px !important; font-weight: 500 !important; color: var(--ln-ink) !important; }
+.st-key-nav_home button [data-testid="stIconMaterial"] { font-size: 22px !important; color: var(--ln-ink) !important; }
+.st-key-nav_home button:hover p, .st-key-nav_home button:hover [data-testid="stIconMaterial"] { color: var(--ln-accent) !important; }
 /* theme switch: icon only (the label stays for screen readers) */
 .st-key-nav_theme button { padding: 0 2px !important; min-height: 36px; }
 .st-key-nav_theme button [data-testid="stMarkdownContainer"] { position: absolute; width: 1px; height: 1px; overflow: hidden;

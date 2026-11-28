@@ -67,15 +67,17 @@ def _ghost_landing_html() -> str:
             '<small>Check your loan odds, inspect key factors, and discover ways to improve approval rate.</small></div></div></div>')
 
 
-def _ghost_header_html(role) -> str:
+def _ghost_header_html(role, home=False) -> str:
     """The app header (logo | descriptor ... portal | theme), as drawn by app.py."""
     from ui.theme import logo_html
     icon = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
             '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.4 4-6.6 8-6.6s7.2 2.2 8 6.6"/></svg>')
     portal = (f'<span class="ln-portal ln-ghost-portal">{icon}{html.escape(role.capitalize())} portal</span>'
               if role in ("applicant", "analyst") else "")
+    if home:      # the intro pages show a Home button there
+        portal = '<span class="ln-portal ln-ghost-portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>Home</span>'
     return (f'<div class="ln-ghost-top"><div class="ln-header">{logo_html("auto", 40)}<span class="ln-vr"></span>'
-            f'<span class="ln-appline">Smart loan decision support</span></div>{portal}</div>')
+            f'<span class="ln-appline">Smart Loan Decision Support</span></div>{portal}</div>')
 
 
 def _ghost_intro_html(role) -> str:
@@ -84,10 +86,10 @@ def _ghost_intro_html(role) -> str:
     r = ROLES.get(role)
     if not r:
         return _ghost_page_html(role)
-    actions = (f'<div class="ln-ghost-cta"><span class="ln-ghost-btn">{html.escape(r["go"])}<i></i></span>'
-               '<span class="ln-ghost-vr"></span><span class="ln-ghost-link"><i></i>Back to role selection</span></div>')
-    return ('<div class="ln-ghost-ed">' + _ghost_header_html(role) + '<div class="ln-ghost-grid">'
-            f'<div class="g1">{intro_hero_html(r)}{actions}</div>'
+    actions = f'<div class="ln-ghost-cta"><span class="ln-ghost-btn">{html.escape(r["go"])}</span></div>'
+    back = '<div class="ln-ghost-back"><span class="ln-ghost-link"><i></i>Go back</span></div>'
+    return ('<div class="ln-ghost-ed">' + _ghost_header_html(role, home=True) + '<div class="ln-ghost-grid">'
+            f'<div class="g1">{back}{intro_hero_html(r)}{actions}</div>'
             f'<div class="g2">{arch_html()}</div>'
             f'<div class="g3">{journey_html(r)}</div></div></div>')
 
@@ -192,10 +194,11 @@ def _motion_css(sign: int) -> str:
 .ln-ghost-grid > .g1 {{ flex: 0 0 {c1}%; padding: 44px 48px 40px 0; }}
 .ln-ghost-grid > .g2 {{ flex: 0 0 {c2}%; margin-top: -18px; }}
 .ln-ghost-grid > .g3 {{ flex: 0 0 {c3}%; padding: 40px 0 40px 36px; }}
-.ln-ghost-cta {{ display: flex; align-items: center; gap: 26px; }}
-.ln-ghost-btn {{ display: inline-flex; align-items: center; gap: 12px; height: 58px; padding: 0 29px; border-radius: 999px;
-  background: var(--ln-btn); color: var(--ln-btn-ink); font: 600 16px var(--ln-sans); }}
-.ln-ghost-link {{ display: inline-flex; align-items: center; gap: 8px; margin-left: 15px; color: var(--ln-accent); font: 600 15px var(--ln-sans); }}
+.ln-ghost-cta {{ display: flex; align-items: center; justify-content: center; max-width: 450px; }}
+.ln-ghost-btn {{ display: inline-flex; align-items: center; gap: 12px; height: 64px; padding: 0 44px; border-radius: 999px;
+  background: var(--ln-btn); color: var(--ln-btn-ink); font: 600 17.5px var(--ln-sans); }}
+.ln-ghost-back {{ height: 28px; margin: 0 0 34px; display: flex; align-items: center; }}
+.ln-ghost-link {{ display: inline-flex; align-items: center; gap: 10px; color: var(--ln-accent); font: 600 15px var(--ln-sans); }}
 .ln-ghost-btn i, .ln-ghost-link i {{ width: 18px; height: 12px; background: currentColor;
   -webkit-mask: var(--ln-arrow-r) center / contain no-repeat; mask: var(--ln-arrow-r) center / contain no-repeat; }}
 .ln-ghost-link i {{ -webkit-mask-image: var(--ln-arrow-l); mask-image: var(--ln-arrow-l); }}
