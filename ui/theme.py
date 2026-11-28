@@ -6,10 +6,12 @@
 # Every screen styles itself with these; change a value here and the
 # whole app follows.
 #
-#   colour   --ln-bg        warm ivory page
-#            --ln-surface   slightly lighter ivory: inputs, panels
-#            --ln-pale      sage tint: quiet highlights, pills
-#            --ln-sage / --ln-sage-deep   architectural greens
+#   colour   day palette: #E8F5E9 page · #A5D6A7 sage · #66BB6A bright, with deep greens for text
+#            --ln-bg        pale green page (#E8F5E9)
+#            --ln-surface   warm beige (#FAF8F2): inputs, cards, panels — the accent to the greens
+#            --ln-beige     the deeper beige (#F3F0E7) for quiet bands
+#            --ln-pale      light green tint: quiet highlights, pills
+#            --ln-sage / --ln-sage-deep   #A5D6A7 / #66BB6A
 #            --ln-ink       deep forest text      --ln-muted  secondary text
 #            --ln-rule      thin neutral borders and dividers
 #            --ln-accent    forest links / active states
@@ -38,15 +40,15 @@ import os
 
 import streamlit as st
 
-INK = "#17382B"      # text: deep forest
-MUTED = "#5D6B62"
-RULE = "#DAD5C8"
-ACCENT = "#1E4A34"   # buttons, links, focus
-BRIGHT = "#4C805D"   # markers and highlights
-PALE = "#E4EAE0"     # sage tint
-GOOD = "#2E7D4F"     # approved
+INK = "#0F3D14"      # text: deep green
+MUTED = "#3D5A43"
+RULE = "#BFDDC1"
+ACCENT = "#1B5E20"   # buttons, links, focus
+BRIGHT = "#66BB6A"   # markers and highlights
+PALE = "#D3ECD5"     # light green tint
+GOOD = "#2E7D32"     # approved
 BAD = "#B23B2E"      # declined
-BG = "#F3F0E7"       # ivory
+BG = "#E8F5E9"       # pale green page
 
 # Same colours as CSS variables, for inline HTML styles. They follow the
 # day/night switch automatically (the Python hex values above do not).
@@ -103,11 +105,12 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap');
 
 :root {
-  --ln-bg: #F3F0E7; --ln-surface: #FAF8F2; --ln-pale: #E4EAE0; --ln-sage: #C9D5C3; --ln-sage-deep: #94AA92;
-  --ln-ink: #10301F; --ln-muted: #45524A; --ln-rule: #DAD5C8;
-  --ln-accent: #1E4A34; --ln-hover: #2E6448; --ln-bright: #4C805D; --ln-serif-ink: #3F6E50;
-  --ln-btn: #1E4A34; --ln-btn-ink: #FFFFFF; --ln-btn-hover: #143827;
-  --ln-good: #2E7D4F; --ln-bad: #B23B2E; --ln-warn: #9A5B0C; --ln-zone: #DCE7D6; --ln-brand: #1E4A34;
+  --ln-bg: #E8F5E9; --ln-surface: #FAF8F2; --ln-pale: #D3ECD5; --ln-sage: #A5D6A7; --ln-sage-deep: #66BB6A;
+  --ln-ink: #0F3D14; --ln-muted: #3D5A43; --ln-rule: #BFDDC1;
+  --ln-accent: #1B5E20; --ln-hover: #2E7D32; --ln-bright: #66BB6A; --ln-serif-ink: #2E7D32;
+  --ln-btn: #1B5E20; --ln-btn-ink: #FFFFFF; --ln-btn-hover: #134517;
+  --ln-good: #2E7D32; --ln-bad: #B23B2E; --ln-warn: #9A5B0C; --ln-zone: #C8E6C9; --ln-brand: #1B5E20;
+  --ln-beige: #F3F0E7;
   --ln-sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
   --ln-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --ln-mono: var(--ln-sans);
@@ -117,9 +120,9 @@ CSS = """
   --ln-header-h: 64px;
   --ln-arrow-r: ARROW_R; --ln-arrow-l: ARROW_L;
   /* the architectural drawing (ui/architecture.py) */
-  --ln-arch-wall: #CCD7C6; --ln-arch-wall2: #B7C6B1; --ln-arch-slab: #F1EEE5; --ln-arch-slab2: #DCE0D4;
-  --ln-arch-glass: #2B5840; --ln-arch-glass2: #3D6E52; --ln-arch-mull: #1D4330;
-  --ln-arch-leaf1: #345F42; --ln-arch-leaf2: #55835F; --ln-arch-leaf3: #82A580; --ln-arch-ground: #E2E7DA;
+  --ln-arch-wall: #C8E6C9; --ln-arch-wall2: #A5D6A7; --ln-arch-slab: #F6F2E8; --ln-arch-slab2: #E9E3D3;
+  --ln-arch-glass: #1B5E20; --ln-arch-glass2: #2E7D32; --ln-arch-mull: #0F3D14;
+  --ln-arch-leaf1: #2E7D32; --ln-arch-leaf2: #43A047; --ln-arch-leaf3: #66BB6A; --ln-arch-ground: #EFEADC;
 }
 
 /* ---- Base ---- */
@@ -169,7 +172,7 @@ hr { border-color: var(--ln-rule) !important; }
 [data-testid="stMetricValue"] { font-family: var(--ln-sans); font-weight: 600; letter-spacing: -0.02em; }
 [data-testid="stMetricLabel"] p { color: var(--ln-muted) !important; font-weight: 600; }
 [data-testid="stDataFrame"], [data-testid="stTable"] { border-radius: var(--ln-r-ctl); overflow: hidden; }
-[data-testid="stPopoverBody"] { border-radius: var(--ln-r-card) !important; border: 1px solid var(--ln-rule); box-shadow: 0 12px 32px -18px rgba(23, 56, 43, 0.35); }
+[data-testid="stPopoverBody"] { border-radius: var(--ln-r-card) !important; border: 1px solid var(--ln-rule); box-shadow: 0 12px 32px -18px rgba(15, 61, 20, 0.35); }
 
 /* ---- Buttons: pill shape, one motion ---- */
 .stButton > button, .stFormSubmitButton > button, .stDownloadButton > button, [data-testid="stPopover"] button {
@@ -179,7 +182,7 @@ hr { border-color: var(--ln-rule) !important; }
 .stButton > button:disabled, .stFormSubmitButton > button:disabled { opacity: 0.45; cursor: not-allowed; }
 .stButton > button:focus-visible, .stFormSubmitButton > button:focus-visible, .stDownloadButton > button:focus-visible,
 [data-testid="stPopover"] button:focus-visible { outline: 2px solid var(--ln-bright) !important; outline-offset: 3px; }
-.stButton > button[kind="secondary"], .stDownloadButton > button { background: transparent; border: 1px solid var(--ln-rule);
+.stButton > button[kind="secondary"], .stDownloadButton > button { background: var(--ln-surface); border: 1px solid var(--ln-rule);
   color: var(--ln-ink); }
 .stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover { border-color: var(--ln-accent);
   background: var(--ln-pale); color: var(--ln-accent); }
@@ -578,8 +581,8 @@ def page_head():
 
 
 # Chart palette: forest, sage and the outcome colours of the rest of the app
-CHART = {"brand": "#1E4A34", "good": "#2E7D4F", "bad": "#B23B2E", "warn": "#9A5B0C",
-         "neutral": "#B4C2AF", "ink": "#3E5247", "sage": "#7FA083"}
+CHART = {"brand": "#1B5E20", "good": "#2E7D32", "bad": "#B23B2E", "warn": "#9A5B0C",
+         "neutral": "#A5D6A7", "ink": "#2F4A35", "sage": "#66BB6A"}
 _CHART_NIGHT = {"brand": "#A9D0B1", "good": "#8CC79B", "bad": "#EE8C7C", "warn": "#E2B25C",
                 "neutral": "#4E6656", "ink": "#D6D9CF", "sage": "#6F9478"}
 _FONT = "Manrope, Helvetica Neue, Arial, sans-serif"

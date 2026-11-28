@@ -446,7 +446,7 @@ def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True),
     rows = []
     base, factors = points
     if exact:
-        rows.append(_wf_row("Average applicant", 0, _clamp(base), f"{base:.0f}", "#A7BFB0", MUTED, line_at=THRESHOLD))
+        rows.append(_wf_row("Average applicant", 0, _clamp(base), f"{base:.0f}", "#A5D6A7", MUTED, line_at=THRESHOLD))
         run = base
         for label, v in factors:
             a, b = _clamp(run), _clamp(run + v)

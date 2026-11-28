@@ -36,8 +36,8 @@ LANDING_CSS = """
         --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #E8F5E9 0%, #CDE9CF 50%, #A5D6A7 100%);
         --ln-land-deep: #CDE9CF; --ln-land-accent: #2E7D32; --ln-land-ink: #0F3D14; --ln-land-soft: #3D5A43;
         --ln-land-chrome: #1B5E20; --ln-land-line: rgba(27, 94, 32, 0.32); --ln-land-line-hi: rgba(27, 94, 32, 0.62);
-        --ln-land-fill: rgba(255, 255, 255, 0.38); --ln-land-glow: rgba(46, 125, 50, 0.16); --ln-land-focus: #1B5E20;
-        --ln-land-panel: rgba(255, 255, 255, 0.45); --ln-land-hoverfill: rgba(27, 94, 32, 0.05);
+        --ln-land-fill: rgba(250, 248, 242, 0.62); --ln-land-glow: rgba(46, 125, 50, 0.16); --ln-land-focus: #1B5E20;
+        --ln-land-panel: rgba(250, 248, 242, 0.7); --ln-land-hoverfill: rgba(27, 94, 32, 0.05);
         --ln-land-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* ---- hero (also drawn inside the transition ghost) ---- */

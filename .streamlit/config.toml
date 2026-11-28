@@ -1,8 +1,8 @@
 [theme]
 # Lendisi green & white (brand sheet, Nov 2026)
 base = "light"
-primaryColor = "#14532D"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F0FDF4"
-textColor = "#0F2A1B"
-borderColor = "#D0DDD5"
+primaryColor = "#1B5E20"
+backgroundColor = "#E8F5E9"
+secondaryBackgroundColor = "#FAF8F2"
+textColor = "#0F3D14"
+borderColor = "#BFDDC1"

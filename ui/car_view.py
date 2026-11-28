@@ -372,7 +372,7 @@ def _waterfall(res, top=6):
                 f'style="left:{left}%;width:{max(width, 0.4)}%;background:{colour}"></div></div>'
                 f'<span class="ln-wf-val" style="color:{colour}">{value}</span></div>')
 
-    rows = [row("Average applicant", 0, pct(base), f"{base:.1f}%", "#A7BFB0")]
+    rows = [row("Average applicant", 0, pct(base), f"{base:.1f}%", "#A5D6A7")]
     run = base
     for r in factors + ([{"label": "Other factors", "points": other}] if abs(other) > 0.005 else []):
         v = r["points"]
