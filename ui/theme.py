@@ -330,6 +330,8 @@ hr { border-color: var(--ln-rule) !important; }
 .ln-wf-bar { position: absolute; top: 0; bottom: 0; }
 .ln-wf-val { text-align: right; font-weight: 600; }
 .ln-caption { font-size: 12px !important; color: var(--ln-muted); line-height: 1.5; margin: 12px 0 0; }
+/* captions: the muted text colour at full strength (Streamlit fades them to 60%, too light on green) */
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--ln-muted) !important; opacity: 1 !important; }
 .ln-wf-note { font-size: 13px; line-height: 1.5; color: var(--ln-ink); background: var(--ln-pale);
   border-left: 2px solid var(--ln-bad); border-radius: 6px; padding: 10px 12px; margin: 0 0 14px; }
 .ln-wf-note.warn { border-left-color: var(--ln-warn); }

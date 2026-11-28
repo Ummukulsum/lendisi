@@ -181,7 +181,7 @@ def _header():
                     line = (f"Personal loan · RM {fd['loan_amount']:,} · {fd['loan_term_years'] * 12} mo · "
                             f"income RM {fd['income']:,}/mo")
             else:
-                line = "Smart Loan Decision Support"
+                line = "SMART LOAN DECISION SUPPORT"
             from ui.theme import logo_html
             if st.session_state.screen != "role_select":     # the landing carries its own big logo
                 with st.container(key="ln_brand"):

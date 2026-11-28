@@ -77,7 +77,7 @@ def _ghost_header_html(role, home=False) -> str:
     if home:      # the intro pages show a Home button there
         portal = '<span class="ln-portal ln-ghost-portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>Home</span>'
     return (f'<div class="ln-ghost-top"><div class="ln-header">{logo_html("auto", 40)}<span class="ln-vr"></span>'
-            f'<span class="ln-appline">Smart Loan Decision Support</span></div>{portal}</div>')
+            f'<span class="ln-appline">SMART LOAN DECISION SUPPORT</span></div>{portal}</div>')
 
 
 def _ghost_intro_html(role) -> str:

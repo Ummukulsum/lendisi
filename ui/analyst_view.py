@@ -143,11 +143,11 @@ def render(go_to):
     st.divider()
 
     tabs = st.tabs([
-        "Model performance",
-        "Fairness metrics",
+        "Model Performance",
+        "Fairness Metrics",
         "Global SHAP",
-        "Case explorer",
-        "Live monitoring",
+        "Case Explorer",
+        "Live Monitoring",
     ])
 
     # ============================================================
@@ -212,7 +212,7 @@ def render(go_to):
                 """)
 
             st.caption("Every decision the applicant screen makes is logged anonymously — "
-                       "see the Live monitoring tab.")
+                       "see the Live Monitoring tab.")
         elif section == "Car financing":
             products.car_model_section()
         elif section == "Credit cards":
@@ -224,12 +224,10 @@ def render(go_to):
     # TAB 2: FAIRNESS METRICS
     # ============================================================
     with tabs[1]:
-        st.markdown("##### Fairness evaluation · Fairlearn · Test set")
+        st.markdown("##### Fairness Evaluation · Fairlearn · Test Set")
         st.caption(
-            "Metrics evaluated at inference time for each prediction and "
-            "across the full test set. Per-prediction evaluation "
-            "approximates operational monitoring within Streamlit's "
-            "stateless architecture."
+            "Audited on the held-out test set across demographic subgroups, with session-level "
+            "prediction logging approximating live monitoring."
         )
 
         fairness = _load_fairness_metrics()
@@ -281,11 +279,8 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
     # TAB 3: GLOBAL SHAP
     # ============================================================
     with tabs[2]:
-        st.markdown("##### Global feature importance · Mean |SHAP value| across test set")
-        st.caption(
-            "Which features influence the model's decisions most overall "
-            "— not just for one applicant."
-        )
+        st.markdown("##### Global Feature Importance · Mean |SHAP value| Across Test Set")
+        st.caption("Monitor which features influence the model's decisions most overall.")
 
         importance = _load_global_shap()
         if not importance:
@@ -329,11 +324,10 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
     # Live rows from X_test.csv — analyst picks any real case.
     # ============================================================
     with tabs[3]:
-        st.markdown("##### Local SHAP · Individual case exploration")
+        st.markdown("##### Local SHAP · Individual Case Exploration")
         st.caption(
-            "Select any real applicant from the held-out test set to see "
-            "the model's prediction and the instance-level SHAP explanation. "
-            "This is how a credit analyst would audit a specific decision."
+            "Select any applicant from the held-out test set to see "
+            "the model's prediction and the instance-level SHAP explanation."
         )
 
         x_path = os.path.join(MODEL_DIR, "X_test.csv")
@@ -635,13 +629,8 @@ DEMO_CASES = {
 # TAB 5: LIVE MONITORING — reads the audit log
 # ============================================================
 def _live_monitoring():
-    st.markdown("##### Live monitoring · every logged decision")
-    st.caption(
-        "Anonymous record of each assessment made on the applicant screen "
-        "(storage/audit_log.py). No names, incomes or loan amounts are stored. "
-        "Equalised Odds needs real repayment outcomes, so it is measured on the "
-        "test set (Fairness metrics tab), not here."
-    )
+    st.markdown("##### Live Monitoring · Every Applicant's Results")
+    st.caption("Anonymous record of each applicant's assessment made on Lendisi.")
     try:
         from storage import audit_log
         from fairness.fairness_evaluator import DIR_THRESHOLD
