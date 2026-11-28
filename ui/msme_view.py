@@ -15,23 +15,30 @@ import streamlit as st
 
 from ui.theme import CSS_BAD as BAD, CSS_GOOD as GOOD, CSS_INK as INK, CSS_MUTED as MUTED
 
-ACCOUNT_FIELDS = [
-    # key, label, help, default
-    ("revenue", "Annual revenue (RM)", "Total sales for the last financial year.", 600_000),
-    ("operating_profit", "Operating profit (RM)",
-     "Profit from the business's operations, before interest and tax (EBIT).", 90_000),
-    ("net_profit", "Net profit after tax (RM)", "The bottom line. Enter a negative number for a loss.", 60_000),
-    ("total_assets", "Total assets (RM)", "Everything the business owns: cash, stock, receivables, equipment, property.", 400_000),
-    ("total_liabilities", "Total liabilities (RM)", "Everything the business owes: loans, suppliers, other debts.", 150_000),
-    ("current_assets", "Current assets (RM)", "Cash, stock and money owed to you that turn into cash within 12 months.", 180_000),
-    ("inventory", "Of which inventory / stock (RM)", "Part of current assets. Enter 0 for service businesses.", 30_000),
-    ("current_liabilities", "Current liabilities (RM)", "Debts due within 12 months: suppliers, short-term loans, overdraft.", 80_000),
+# Read straight off the statements: income statement on the left, balance sheet on the right
+PL_FIELDS = [
+    # key, label, help
+    ("revenue", "Annual revenue (RM)", "Total sales for the last financial year."),
+    ("operating_profit", "Operating profit / EBIT (RM)",
+     "Profit from the business's operations, before interest and tax (EBIT). Negative for a loss."),
+    ("net_profit", "Net profit after tax (RM)", "The bottom line. Enter a negative number for a loss."),
 ]
+BS_FIELDS = [
+    ("total_assets", "Total assets (RM)", "Everything the business owns: cash, stock, receivables, equipment, property."),
+    ("current_assets", "Current assets (RM)", "Cash, stock and money owed to you that turn into cash within 12 months."),
+    ("inventory", "Of which inventory / stock (RM)", "Part of current assets (used for the quick ratio). "
+                                                     "Enter 0 for service businesses."),
+    ("total_liabilities", "Total liabilities (RM)", "Everything the business owes: loans, suppliers, other debts."),
+    ("current_liabilities", "Current liabilities (RM)", "Debts due within 12 months: suppliers, short-term loans, overdraft."),
+]
+ACCOUNT_FIELDS = PL_FIELDS + BS_FIELDS
 TERMS = [1, 2, 3, 4, 5, 6, 7]
 
 
-def _prev(key, default):
-    return (st.session_state.get("msme_form") or {}).get(key, default)
+def _prev(key):
+    """The previous answer, or None (an empty field: no example values)."""
+    v = (st.session_state.get("msme_form") or {}).get(key)
+    return None if v is None else int(v)
 
 
 # ── Form ──────────────────────────────────────────────────────
@@ -46,43 +53,83 @@ def render_form(go_to, cfg):
             "latest annual accounts to estimate the risk of business failure, and a repayment-cover "
             "check makes sure profit can carry the loan.")
 
+    from model.predict_msme import MSME_FLAT_RATE, monthly_instalment
     st.markdown('<div class="ln-h2 ln-form-h">Loan details</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
     lo, hi = cfg["amount_range"]
     with c1:
+        prev_loan = _prev("loan_amount")
         loan = st.number_input("Loan amount requested (RM)", min_value=lo, max_value=hi, step=5_000,
-                               value=int(min(max(_prev("loan_amount", 100_000), lo), hi)))
-        years = st.selectbox("Loan term", TERMS, index=TERMS.index(_prev("term_years", 5)),
-                             format_func=lambda y: f"{y} year{'s' if y > 1 else ''}")
+                               value=None if prev_loan is None else min(max(prev_loan, lo), hi),
+                               placeholder=f"RM {lo:,} to {hi:,}")
+        years = st.selectbox("Loan term", TERMS, index=TERMS.index(_prev("term_years")) if _prev("term_years") in TERMS
+                             else None, placeholder="Select…", format_func=lambda y: f"{y} year{'s' if y > 1 else ''}")
         existing = st.number_input("Existing business loan repayments (RM per month)", min_value=0,
-                                   max_value=500_000, step=500, value=int(_prev("existing_monthly", 0)),
+                                   max_value=500_000, step=500, value=_prev("existing_monthly"),
+                                   placeholder="Enter 0 if none",
                                    help="All current monthly repayments on business loans, hire purchase and financing.")
     with c2:
-        instal = int(loan / (years * 12))
-        st.markdown(
-            f'<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div>'
-            f'<strong>RM {instal:,}</strong>'
-            f'<p class="ln-caption">RM {loan:,} over {years * 12} months, flat, no interest. '
-            f'Your yearly operating profit should cover all loan repayments at least {DSCR_MIN}×.</p></div>',
-            unsafe_allow_html=True)
+        if loan and years:
+            instal = monthly_instalment(loan, years)
+            st.markdown(
+                f'<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div>'
+                f'<strong>RM {instal:,.0f}</strong>'
+                f'<p class="ln-caption">Indicative {MSME_FLAT_RATE:g}% p.a. flat over {years * 12} months. '
+                f'Yearly operating profit should cover total annual repayments by at least {DSCR_MIN}×.</p></div>',
+                unsafe_allow_html=True)
+        else:
+            st.markdown(
+                '<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div><strong>RM —</strong>'
+                f'<p class="ln-caption">Enter the amount and term to see it (indicative {MSME_FLAT_RATE:g}% p.a. '
+                'flat).</p></div>', unsafe_allow_html=True)
 
     st.markdown('<div class="ln-h2 ln-form-h">Your latest annual accounts</div>', unsafe_allow_html=True)
     st.caption("From your most recent financial statements (MPERS / SSM filing). Lendisi uses them only "
                "to compute ratios; the figures are not stored.")
-    with st.form("msme_accounts_form"):
-        cols = st.columns(2)
-        values = {}
-        for i, (key, label, help_, default) in enumerate(ACCOUNT_FIELDS):
-            with cols[i % 2]:
-                values[key] = st.number_input(label, value=int(_prev(key, default)), step=1_000,
-                                              min_value=None if key == "net_profit" or key == "operating_profit" else 0,
-                                              help=help_)
-        submitted = st.form_submit_button("Check my business application", type="primary", width="stretch")
+    values = {}
+    left, right = st.columns(2)
+    for col, title, fields in ((left, "Income statement (P&L)", PL_FIELDS), (right, "Balance sheet", BS_FIELDS)):
+        with col:
+            st.markdown(f'<div class="ln-acc-h">{title}</div>', unsafe_allow_html=True)
+            for key, label, help_ in fields:
+                values[key] = st.number_input(label, value=_prev(key), step=1_000, placeholder="RM",
+                                              min_value=None if key in ("net_profit", "operating_profit") else 0,
+                                              help=help_, key=f"msme_{key}")
+    st.markdown("""<style>
+.ln-acc-h { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ln-muted); margin: 6px 0 4px; }
+.st-key-msme_inventory { padding-left: 22px; border-left: 2px solid var(--ln-rule); }
+</style>""", unsafe_allow_html=True)
 
+    # Live accounting checks: warnings as you type, so slips are caught before the ratios are worked out
+    v = values
+    warn = []
+    if v["current_assets"] is not None and v["total_assets"] is not None and v["current_assets"] > v["total_assets"]:
+        warn.append(("error", "Current assets are more than total assets. Current assets are part of total assets."))
+    if v["inventory"] is not None and v["current_assets"] is not None and v["inventory"] > v["current_assets"]:
+        warn.append(("error", "Inventory is more than current assets. Inventory is part of current assets."))
+    if (v["current_liabilities"] is not None and v["total_liabilities"] is not None
+            and v["current_liabilities"] > v["total_liabilities"]):
+        warn.append(("error", "Current liabilities are more than total liabilities. "
+                              "Current liabilities are part of total liabilities."))
+    if v["net_profit"] is not None and v["operating_profit"] is not None and v["net_profit"] > v["operating_profit"]:
+        warn.append(("info", "Net profit is higher than operating profit. That is unusual unless the business had "
+                             "significant non-operating income (e.g. an asset sale); please double-check."))
+    for kind, msg in warn:
+        (st.warning if kind == "error" else st.info)(msg)
+
+    submitted = st.button("Check my business application", type="primary", width="stretch", key="msme_submit")
     if not submitted:
         return
+    labels = {k: l.replace(" (RM)", "") for k, l, _ in ACCOUNT_FIELDS}
+    labels.update(loan_amount="Loan amount", term_years="Loan term", existing_monthly="Existing business loan repayments")
+    entered = {**values, "loan_amount": loan, "term_years": years, "existing_monthly": existing}
+    missing = [labels[k] for k, x in entered.items() if x is None]
+    if missing:
+        st.error("Please fill in: " + ", ".join(missing) + ".")
+        return
     from model.predict_msme import assess, validate
-    form = {**values, "loan_amount": loan, "term_years": years, "existing_monthly": existing}
+    form = entered
     errors = validate(form)
     if errors:
         for e in errors:

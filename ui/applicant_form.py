@@ -8,7 +8,9 @@
 # DESIGN DECISIONS
 #   - Plain English labels (not raw dataset column names)
 #   - Loan term selector so the repayment estimate is meaningful
-#   - st.form() so Streamlit only reruns on submit, not every keystroke
+#   - Fields start empty (no example values) and nothing is checked until
+#     the applicant presses the button: pressing Enter in a field only
+#     confirms that field (an st.form would submit the whole page on Enter)
 #   - Demo mode if model .pkl files are not yet present
 # ============================================================
 
@@ -62,56 +64,114 @@ def render(go_to):
     # applicant's previous answers instead of the defaults.
     prev = st.session_state.get("form_data") or {}
 
-    def _prev(field, default, lo=None, hi=None):
-        v = prev.get(field, default)
+    def _prev(field, lo=None, hi=None):
+        """The applicant's previous answer, or None (an empty field)."""
+        v = prev.get(field)
+        if v is None:
+            return None
         try:
-            v = type(default)(v)
+            v = int(v)
         except (TypeError, ValueError):
-            v = default
+            return None
         if lo is not None:
             v = max(lo, v)
         if hi is not None:
             v = min(hi, v)
         return v
 
-    def _prev_index(field, options, default=0):
+    def _prev_index(field, options):
         v = prev.get(field)
-        return options.index(v) if v in options else default
+        return options.index(v) if v in options else None
 
-    # ── Loan details (outside the form) ───────────────────────
-    # Widgets inside st.form only send their values on submit, so the
-    # repayment estimate could not update. Amount and term live here
-    # instead; changing either reruns the page and the estimate follows.
     from model.card_policy import CARD_TYPE, card_commitment, policy as card_policy
+    from model.predict import CREDIT_HISTORY_OPTIONS
     card = loan_type == CARD_TYPE
+    pick = "Select…"
+    EMPLOYMENT = ["Working", "Businessman", "Commercial associate", "State servant", "Pensioner", "Unemployed"]
+    EDUCATION = ["Secondary / secondary special", "Higher education", "Incomplete higher",
+                 "Lower secondary", "Academic degree"]
+
+    # ── About you: money in and out, work and household ───────
+    st.markdown('<div class="ln-h2 ln-form-h">About you</div>', unsafe_allow_html=True)
+    col3, col4 = st.columns(2)
+    with col3:
+        income = st.number_input(
+            "Monthly income (RM)", min_value=0, max_value=500_000, step=100,
+            value=_prev("income", 0, 500_000), placeholder="e.g. 3,500",
+            help="Your total monthly take-home (net) income from all sources: after tax, EPF and SOCSO. "
+                 "In Malaysia, DSR is worked out on net income (Bank Negara Malaysia, Financial Stability "
+                 "Review 1H 2024)."
+        )
+        monthly_debt = st.number_input(
+            "Existing monthly debt payments (RM)", min_value=0, max_value=100_000, step=50,
+            value=_prev("monthly_debt", 0, 100_000), placeholder="Enter 0 if none",
+            help="Total of all existing monthly loan repayments, hire purchase, credit card minimum payments, etc."
+        )
+        card_issuers = 0
+        if card:
+            card_issuers = st.number_input(
+                "Banks you already have a credit card with", min_value=0, max_value=20, step=1,
+                value=_prev("card_issuers", 0, 20), placeholder="Enter 0 if none",
+                help=("Count banks, not cards. BNM limits people earning RM 36,000 a year "
+                      "or less to cards from 2 banks."),
+            )
+        employment_type = st.selectbox(
+            "Employment type", options=EMPLOYMENT, index=_prev_index("employment_type", EMPLOYMENT),
+            placeholder=pick, format_func=lambda x: "Self-employed" if x == "Businessman" else x,
+        )
+        years_employed = st.number_input(
+            "Years in current employment", min_value=0, max_value=50, step=1,
+            value=_prev("years_employed", 0, 50), placeholder="e.g. 3",
+            help="Enter 0 if self-employed, recently started, or unemployed"
+        )
+        education = st.selectbox(
+            "Highest education level", options=EDUCATION, index=_prev_index("education", EDUCATION),
+            placeholder=pick,
+        )
+    with col4:
+        age = st.number_input("Age (years)", min_value=18, max_value=80, step=1,
+                              value=_prev("age", 18, 80), placeholder="e.g. 28")
+        dependants = st.number_input(
+            "Number of dependants", min_value=0, max_value=20, step=1,
+            value=_prev("dependants", 0, 20), placeholder="Enter 0 if none",
+            help="Children or family members financially dependent on you"
+        )
+        late_payments = st.selectbox(
+            "Late payments on your CCRIS/CTOS report (last 12 months)",
+            options=list(CREDIT_HISTORY_OPTIONS), index=_prev_index("late_payments", list(CREDIT_HISTORY_OPTIONS)),
+            placeholder=pick, format_func=lambda k: CREDIT_HISTORY_OPTIONS[k][0],
+            help="Self-reported. Lendisi cannot check your credit report, so this stands in for a credit bureau score.",
+        )
+        gender = st.selectbox(
+            "Gender", options=["M", "F"], index=_prev_index("gender", ["M", "F"]), placeholder=pick,
+            format_func=lambda x: "Male" if x == "M" else "Female",
+            help=("Collected for AI fairness monitoring only — not used as a credit decision factor. "
+                  "Supports the Fairness principle of the AICB AI Governance Framework."),
+        )
+
+    # ── Loan details: the estimate updates as soon as both are filled ──
     st.markdown(f'<div class="ln-h2 ln-form-h">{"Card details" if card else "Loan details"}</div>',
                 unsafe_allow_html=True)
     col1, col2 = st.columns(2)
-
     with col1:
         loan_amount = st.number_input(
             "Credit limit requested (RM)" if card else "Loan amount requested (RM)",
-            min_value=min_amount,
-            max_value=max_amount,
-            value=_prev("loan_amount", min(max(20_000, min_amount), max_amount), min_amount, max_amount),
-            step=500 if card else 1_000,
+            min_value=min_amount, max_value=max_amount, step=500 if card else 1_000,
+            value=_prev("loan_amount", min_amount, max_amount),
+            placeholder=f"RM {min_amount:,} to {max_amount:,}",
             help=("The credit limit you want on the card" if card else "The total amount you wish to borrow")
         )
         if card:
-            # A card has no repayment term (see model/card_policy.py)
-            loan_term_years = 0
+            loan_term_years = 0          # a card has no repayment term (see model/card_policy.py)
         else:
             loan_term_years = st.selectbox(
-                "Loan term",
-                options=term_options,
-                index=_prev_index("loan_term_years", term_options,
-                                  term_options.index(3) if 3 in term_options else 0),
-                format_func=lambda x: f"{x} year{'s' if x > 1 else ''}",
+                "Loan term", options=term_options, index=_prev_index("loan_term_years", term_options),
+                placeholder=pick, format_func=lambda x: f"{x} year{'s' if x > 1 else ''}",
                 help="How long you plan to repay the loan"
             )
-
+    estimated_monthly = None
     with col2:
-        if card:
+        if card and loan_amount:
             # One figure everywhere: 5% of the limit (DSR, both models, recourse)
             estimated_monthly = int(round(card_commitment(loan_amount)))
             pct = card_policy("commitment_pct")
@@ -124,14 +184,10 @@ def render(go_to):
                 f'income, and you can hold cards from at most {card_policy("max_issuers_low_income")} banks.</p></div>',
                 unsafe_allow_html=True,
             )
-        else:
-            # Estimated monthly repayment — calculated from loan amount
-            # and term. Shown as informational, not editable. These two
-            # inputs sit OUTSIDE the form so the estimate updates live.
+        elif not card and loan_amount and loan_term_years:
             # Simple flat division (prototype — no interest rate applied).
-            loan_term_months  = loan_term_years * 12
+            loan_term_months = loan_term_years * 12
             estimated_monthly = int(loan_amount / loan_term_months)
-
             st.markdown(
                 f'<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div>'
                 f'<strong>RM {estimated_monthly:,}</strong>'
@@ -139,142 +195,41 @@ def render(go_to):
                 f'no interest. Updates as you change the amount or term.</p></div>',
                 unsafe_allow_html=True,
             )
-
-
-    with st.form("applicant_form"):
-
-        st.markdown('<div class="ln-h2 ln-form-h">Money in and out</div>', unsafe_allow_html=True)
-        col3, col4 = st.columns(2)
-
-        with col3:
-            income = st.number_input(
-                "Monthly income (RM)",
-                min_value=0,
-                max_value=500_000,
-                value=_prev("income", 3_500, 0, 500_000),
-                step=100,
-                help="Your total monthly take-home (net) income from all sources: after tax, EPF and SOCSO. "
-                     "In Malaysia, DSR is worked out on net income (Bank Negara Malaysia, Financial Stability "
-                     "Review 1H 2024)."
-            )
-            monthly_debt = st.number_input(
-                "Existing monthly debt payments (RM)",
-                min_value=0,
-                max_value=100_000,
-                value=_prev("monthly_debt", 600, 0, 100_000),
-                step=50,
-                help=(
-                    "Total of all existing monthly loan repayments, "
-                    "hire purchase, credit card minimum payments, etc."
-                )
-            )
-            card_issuers = 0
-            if card:
-                card_issuers = st.number_input(
-                    "Banks you already have a credit card with",
-                    min_value=0, max_value=20, step=1,
-                    value=_prev("card_issuers", 0, 0, 20),
-                    help=("Count banks, not cards. BNM limits people earning RM 36,000 a year "
-                          "or less to cards from 2 banks."),
-                )
-
-        with col4:
-            age = st.number_input(
-                "Age (years)",
-                min_value=18,
-                max_value=80,
-                value=_prev("age", 28, 18, 80),
-                step=1
-            )
-            years_employed = st.number_input(
-                "Years in current employment",
-                min_value=0,
-                max_value=50,
-                value=_prev("years_employed", 3, 0, 50),
-                step=1,
-                help="Enter 0 if self-employed, recently started, or unemployed"
+        else:
+            st.markdown(
+                f'<div class="ln-repay ln-form-repay"><div>'
+                f'{"Monthly commitment counted" if card else "Estimated monthly repayment"}</div>'
+                f'<strong>RM —</strong><p class="ln-caption">'
+                f'{"Enter the credit limit" if card else "Enter the amount and term"} to see it.</p></div>',
+                unsafe_allow_html=True,
             )
 
-        st.markdown('<div class="ln-h2 ln-form-h">About you</div>', unsafe_allow_html=True)
-        col5, col6 = st.columns(2)
-
-        with col5:
-            employment_type = st.selectbox(
-                "Employment type",
-                options=[
-                    "Working",
-                    "Businessman",           # displayed as "Self-employed" below
-                    "Commercial associate",
-                    "State servant",
-                    "Pensioner",
-                    "Unemployed",
-                ],
-                format_func=lambda x: "Self-employed" if x == "Businessman" else x,
-                index=_prev_index("employment_type", ["Working", "Businessman", "Commercial associate",
-                                                      "State servant", "Pensioner", "Unemployed"]),
-            )
-            education = st.selectbox(
-                "Highest education level",
-                options=[
-                    "Secondary / secondary special",
-                    "Higher education",
-                    "Incomplete higher",
-                    "Lower secondary",
-                    "Academic degree",
-                ],
-                index=_prev_index("education", ["Secondary / secondary special", "Higher education",
-                                                "Incomplete higher", "Lower secondary", "Academic degree"]),
-            )
-
-        with col6:
-            dependants = st.number_input(
-                "Number of dependants",
-                min_value=0,
-                max_value=20,
-                value=_prev("dependants", 1, 0, 20),
-                step=1,
-                help="Children or family members financially dependent on you"
-            )
-            from model.predict import CREDIT_HISTORY_OPTIONS
-            late_payments = st.selectbox(
-                "Late payments on your CCRIS/CTOS report (last 12 months)",
-                options=list(CREDIT_HISTORY_OPTIONS),
-                format_func=lambda k: CREDIT_HISTORY_OPTIONS[k][0],
-                index=_prev_index("late_payments", list(CREDIT_HISTORY_OPTIONS)),
-                help=(
-                    "Self-reported. Lendisi cannot check your credit report, so this "
-                    "stands in for a credit bureau score."
-                ),
-            )
-            gender = st.selectbox(
-                "Gender",
-                options=["M", "F"],
-                format_func=lambda x: "Male" if x == "M" else "Female",
-                index=_prev_index("gender", ["M", "F"]),
-                help=(
-                    "Collected for AI fairness monitoring only — not used "
-                    "as a credit decision factor. Supports the Fairness principle of the "
-                    "AICB AI Governance Framework."
-                )
-            )
-
-        st.markdown(
-            '<p class="ln-caption">Lendisi keeps only an anonymous record of each decision '
-            '(no name, IC number, income or loan amount) to monitor fairness. '
-            'Gender is collected only to check that the model treats groups fairly '
-            '(AICB AI Governance Framework, Fairness principle) '
-            'and is never used as a reason or a suggestion.</p>',
-            unsafe_allow_html=True,
-        )
-
-        submitted = st.form_submit_button(
-            "Check my application",
-            type="primary",
-            width="stretch"
-        )
+    st.markdown(
+        '<p class="ln-caption">Lendisi keeps only an anonymous record of each decision '
+        '(no name, IC number, income or loan amount) to monitor fairness. '
+        'Gender is collected only to check that the model treats groups fairly '
+        '(AICB AI Governance Framework, Fairness principle) '
+        'and is never used as a reason or a suggestion.</p>',
+        unsafe_allow_html=True,
+    )
+    # Only this button runs the check (pressing Enter in a field does not)
+    submitted = st.button("Check my application", type="primary", width="stretch", key="apply_submit")
 
     # ── On submit ─────────────────────────────────────────────
     if submitted:
+        answers = {"Monthly income": income, "Existing monthly debt payments": monthly_debt,
+                   "Employment type": employment_type, "Years in current employment": years_employed,
+                   "Highest education level": education, "Age": age, "Number of dependants": dependants,
+                   "Late payments on your CCRIS/CTOS report": late_payments, "Gender": gender,
+                   ("Credit limit requested" if card else "Loan amount requested"): loan_amount}
+        if card:
+            answers["Banks you already have a credit card with"] = card_issuers
+        else:
+            answers["Loan term"] = loan_term_years
+        missing = [k for k, v in answers.items() if v is None]
+        if missing:
+            st.error("Please fill in: " + ", ".join(missing) + ".")
+            return
         if income == 0:
             st.error("Please enter your monthly income to continue.")
             return
@@ -407,8 +362,6 @@ def render(go_to):
                 st.error(f"Error running assessment: {e}")
                 st.exception(e)   # shows full traceback for debugging
 
-    if st.button("Back to role selection", type="tertiary"):
-        go_to("role_select")
 
 
 # ── Demo mode ─────────────────────────────────────────────────

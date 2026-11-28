@@ -14,6 +14,10 @@
 #      annual operating profit ÷ annual loan repayments (this loan +
 #      existing business loans). Must be at least DSCR_MIN, a common
 #      bank benchmark (a prototype assumption; each bank sets its own).
+#      The new loan's repayment includes interest at an indicative
+#      MSME_FLAT_RATE % a year, flat: Malaysian SME term facilities are
+#      typically quoted at about 5-8% a year flat, so 0% would understate
+#      the repayment and overstate the DSCR.
 #
 # Explanations: TreeSHAP computed by XGBoost itself (pred_contribs),
 # converted to percentage points of risk that add up to the applicant's risk.
@@ -37,6 +41,12 @@ INFO_PATH = os.path.join(HERE, "msme_features.pkl")
 
 DSCR_MIN = 1.25
 MAX_TERM_YEARS = 7
+MSME_FLAT_RATE = 6.5        # % a year, flat: indicative benchmark for the repayment estimate and DSCR
+
+
+def monthly_instalment(loan: float, term_years: float, rate: float = MSME_FLAT_RATE) -> float:
+    """Flat-rate instalment: (principal + principal x rate x years) / months."""
+    return loan * (1 + rate / 100 * term_years) / (term_years * 12)
 
 SHORT_LABELS = {
     "NP_TA": "Return on assets", "TL_TA": "Debt ratio", "WC_TA": "Working capital ÷ assets",
@@ -137,7 +147,7 @@ def _shap_points(X: pd.DataFrame):
 
 
 def dscr_of(acc: dict, loan: float, term_years: float, existing_monthly: float):
-    instal = loan / (term_years * 12)
+    instal = monthly_instalment(loan, term_years)
     annual_service = 12 * (instal + existing_monthly)
     return (acc["operating_profit"] / annual_service if annual_service > 0 else float("inf")), instal
 
@@ -213,18 +223,21 @@ def _dscr_options(acc: dict, loan: float, years: float, existing: float) -> list
     room_monthly = acc["operating_profit"] / DSCR_MIN / 12 - existing
     months = years * 12
     if room_monthly > 0:
-        max_loan = math.floor(room_monthly * months / 1000) * 1000
+        # the largest loan whose flat-rate instalment fits the room
+        max_loan = math.floor(room_monthly * months / (1 + MSME_FLAT_RATE / 100 * years) / 1000) * 1000
         if 0 < max_loan < loan:
             opts.append({"badge": "Borrow less", "easy": True,
                          "changes": [{"label": "Loan amount (RM)", "from": f"{loan:.0f}", "to": f"{max_loan:.0f}"}],
                          "note": f"At RM {max_loan:,.0f} over the same {years:g} years, profit covers repayments "
                                  f"{DSCR_MIN}× or more."})
-        n = math.ceil(loan / room_monthly / 12) if room_monthly > 0 else None
+        # shortest term n with loan (1 + r n) / (12 n) <= room, i.e. n >= loan / (12 room - loan r)
+        denom = 12 * room_monthly - loan * MSME_FLAT_RATE / 100
+        n = math.ceil(loan / denom) if denom > 0 else None
         if n and years < n <= MAX_TERM_YEARS:
             opts.append({"badge": "Longer repayment period", "easy": True,
                          "changes": [{"label": "Loan term (years)", "from": f"{years:g}", "to": f"{n}"}],
                          "note": f"Spreading RM {loan:,.0f} over {n} years brings the monthly repayment within reach."})
-    instal = loan / months
+    instal = monthly_instalment(loan, years)
     max_existing = math.floor((acc["operating_profit"] / DSCR_MIN / 12 - instal) / 100) * 100
     if 0 <= max_existing < existing:
         opts.append({"badge": "Clear some existing loans", "easy": False,

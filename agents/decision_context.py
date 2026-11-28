@@ -148,7 +148,7 @@ def _msme_prompt_block(d):
         names = {"health": "check 1 (failure risk)", "dscr": "check 2 (repayment cover)"}
         lines.append("- Declined by: " + ", ".join(names[r] for r in d["decline_reasons"]))
     lines.append(f"- Loan RM {d['loan_amount']:,.0f} over {d['term_years']:g} years: about RM {d['instalment']:,} "
-                 f"a month (flat, no interest); existing business repayments RM {d['existing_monthly']:,.0f} a month")
+                 f"a month (indicative 6.5% a year, flat); existing business repayments RM {d['existing_monthly']:,.0f} a month")
     lines.append(f"- Accounts: revenue RM {d['revenue']:,.0f}, operating profit RM {d['operating_profit']:,.0f}, "
                  f"net profit RM {d['net_profit']:,.0f}, total assets RM {d['total_assets']:,.0f}, "
                  f"total liabilities RM {d['total_liabilities']:,.0f}")

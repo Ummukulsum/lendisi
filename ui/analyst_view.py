@@ -5,8 +5,10 @@
 #   1. Model performance  — accuracy, F1, precision, recall, ROC-AUC
 #   2. Fairness metrics   — DIR + Equalised Odds via Fairlearn
 #   3. Global SHAP        — mean |SHAP| across test set
-#   4. Case explorer      — pick any real row from X_test.csv and
-#                           see the model's prediction + local SHAP
+#   4. Test-Set Audit     — pick any held-out Home Credit record from
+#                           X_test.csv (not a Lendisi applicant) and see
+#                           the repayment model's decision, the real
+#                           outcome and local SHAP
 #   5. Live monitoring    — every logged decision (audit log),
 #                           running DIR, fairness alerts, CSV export,
 #                           filtered by product
@@ -146,7 +148,7 @@ def render(go_to):
         "Model Performance",
         "Fairness Metrics",
         "Global SHAP",
-        "Case Explorer",
+        "Test-Set Audit",
         "Live Monitoring",
     ])
 
@@ -324,10 +326,11 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
     # Live rows from X_test.csv — analyst picks any real case.
     # ============================================================
     with tabs[3]:
-        st.markdown("##### Local SHAP · Individual Case Exploration")
+        st.markdown("##### Audit a Test-Set Case")
         st.caption(
-            "Select any applicant from the held-out test set to see "
-            "the model's prediction and the instance-level SHAP explanation."
+            "These are Home Credit records held back from training, not people who applied on Lendisi. "
+            "Each has a known outcome, so you can see where the repayment model was right or wrong, "
+            "and the local SHAP explanation of why."
         )
 
         x_path = os.path.join(MODEL_DIR, "X_test.csv")
@@ -370,7 +373,7 @@ def _render_live_cases(x_path: str, y_path: str):
     y_test = pd.read_csv(y_path).squeeze()
 
     total = len(X_test)
-    st.caption(f"Test set: {total:,} real cases available")
+    st.caption(f"Test set: {total:,} held-out Home Credit records")
 
     # ── Case selection controls ───────────────────────────────
     col_filter, col_idx = st.columns([2, 1])
@@ -394,19 +397,19 @@ def _render_live_cases(x_path: str, y_path: str):
 
     with col_idx:
         row_position = st.number_input(
-            f"Row number (0 – {len(filtered_idx)-1})",
+            f"Test record (0 – {len(filtered_idx)-1})",
             min_value=0,
             max_value=len(filtered_idx) - 1,
             value=0,
             step=1,
-            help="Pick which row from the filtered set to inspect"
+            help="Which record from the filtered test set to audit"
         )
 
     selected_row = int(filtered_idx[row_position])
     actual_label = int(y_test.iloc[selected_row])
 
     # Show the raw feature values for this case
-    with st.expander("View this applicant's raw feature values"):
+    with st.expander("View this record's raw feature values"):
         row_df = X_test.iloc[[selected_row]].T.reset_index()
         row_df.columns = ["Feature", "Value"]
         row_df["Value"] = row_df["Value"].map(lambda v: "" if pd.isna(v) else str(v))
@@ -414,7 +417,7 @@ def _render_live_cases(x_path: str, y_path: str):
 
     st.markdown("---")
 
-    if st.button("Run prediction + SHAP for this case →", type="primary"):
+    if st.button("Run prediction + SHAP for this case", type="primary"):
         with st.spinner("Running model and SHAP explanation…"):
             try:
                 m_path = os.path.join(MODEL_DIR, "xgb_model.json")
@@ -452,7 +455,7 @@ def _render_live_cases(x_path: str, y_path: str):
                     if os.path.exists(threshold_path) else 0.30
                 )
                 approved = prob_default < threshold
-                prob_approval = float(prob_array[0])
+                prob_repay = float(prob_array[0])      # the repayment model's chance of repaying
 
                 # Result banner
                 actual_str = "Repaid ✓" if actual_label == 0 else "Defaulted ✗"
@@ -461,11 +464,11 @@ def _render_live_cases(x_path: str, y_path: str):
                 col_res1, col_res2 = st.columns(2)
                 with col_res1:
                     if approved:
-                        st.success(f"**Model decision: {model_str}**\nApproval probability: {prob_approval:.1%}")
+                        st.success(f"**Model decision: {model_str}**\nChance of repaying: {prob_repay:.1%}")
                     else:
-                        st.error(f"**Model decision: {model_str}**\nApproval probability: {prob_approval:.1%}")
+                        st.error(f"**Model decision: {model_str}**\nChance of repaying: {prob_repay:.1%}")
                 with col_res2:
-                    st.info(f"**Actual outcome:** {actual_str}\n\nRow {selected_row} from test set")
+                    st.info(f"**Actual outcome:** {actual_str}\n\nTest record {selected_row}")
 
                 # Agreement / disagreement flag
                 model_correct = (approved and actual_label == 0) or (not approved and actual_label == 1)
@@ -500,7 +503,8 @@ def _render_live_cases(x_path: str, y_path: str):
 
                 features_l = [f for f, _ in pairs]
                 values_l   = [v for _, v in pairs]
-                colors_l   = [CHART["good"] if v >= 0 else CHART["bad"] for v in values_l]
+                # Values are in log-odds of default: + raises the risk (red), − lowers it (green)
+                colors_l   = [CHART["bad"] if v > 0 else CHART["good"] for v in values_l]
 
                 fig2 = go.Figure(go.Bar(
                     x=values_l, y=features_l,
@@ -512,10 +516,11 @@ def _render_live_cases(x_path: str, y_path: str):
                 ))
                 fig2.update_layout(
                     title=dict(
-                        text=f"Local SHAP — Row {selected_row} ({model_str})",
+                        text=f"Local SHAP — Test record {selected_row} ({model_str})",
                         font=dict(color="#17382B", size=13)
                     ),
                     xaxis=dict(
+                        title="SHAP value (log-odds of default): + raises the risk, − lowers it",
                         color="#5D6B62",
                         gridcolor="rgba(20,83,45,0.08)",
                         zeroline=True,

@@ -144,9 +144,13 @@ def render_loan_type_picker():
     st.session_state.loan_type, separate from form_data, because the form
     rebuilds form_data on every submit."""
     keys = list(LOAN_TYPES)
-    current = st.session_state.get("loan_type", keys[0])
-    choice = st.radio("What do you need the loan for?", keys,
-                      index=keys.index(current) if current in keys else 0,
+    # A keyed radio, seeded from the last choice: without a key, Streamlit
+    # rebuilt the widget whenever its starting index changed, and a click
+    # from car financing straight to business financing was lost.
+    if st.session_state.get("loan_type_pick") not in keys:
+        current = st.session_state.get("loan_type", keys[0])
+        st.session_state.loan_type_pick = current if current in keys else keys[0]
+    choice = st.radio("What do you need the loan for?", keys, key="loan_type_pick",
                       format_func=lambda k: LOAN_TYPES[k]["label"], horizontal=True)
     st.session_state.loan_type = choice
     cfg = LOAN_TYPES[choice]

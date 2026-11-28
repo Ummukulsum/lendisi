@@ -30,12 +30,25 @@ COLOUR = {"likely": GOOD, "borderline": WARN, "unlikely": BAD, "not_possible": B
 
 
 def _prev(key):
-    """Previous answer: the draft being edited, else the last submitted form."""
+    """Previous answer: the draft being edited, else the last submitted form, else
+    None (an empty field: the form shows no example values)."""
     for src in ("car_draft", "car_form"):
         d = st.session_state.get(src) or {}
-        if key in d:
+        if d.get(key) is not None:
             return d[key]
-    return DEFAULTS[key]
+    return True if key == "is_new" else None
+
+
+def _num(v, cast=int, hi=None):
+    """A previous answer for a number field (None stays None)."""
+    if v is None:
+        return None
+    v = cast(v)
+    return min(v, hi) if hi is not None else v
+
+
+def _idx(options, v):
+    return options.index(v) if v in options else None
 
 
 # ── Form ──────────────────────────────────────────────────────
@@ -47,79 +60,22 @@ def render_form(go_to, cfg):
             "identity, and this tool does not pull your credit record, so it does not affect your credit "
             "score. The bank still makes the real decision.")
     d = {}
+    pick = "Select…"
+    opts = list(CREDIT_HISTORY_OPTIONS)
 
-    st.markdown('<div class="ln-h2 ln-form-h">The car and the loan</div>', unsafe_allow_html=True)
-    c1, c2 = st.columns(2)
-    with c1:
-        d["car_price"] = st.number_input("Car price (RM)", min_value=10_000, max_value=1_000_000, step=1_000,
-                                         value=int(_prev("car_price")))
-        d["is_new"] = st.radio("New or used?", [True, False], index=0 if _prev("is_new") else 1,
-                               format_func=lambda v: "New" if v else "Used", horizontal=True)
-        d["car_age"] = 0
-        if not d["is_new"]:
-            d["car_age"] = st.number_input("Car age (years)", min_value=0, max_value=30, step=1,
-                                           value=int(_prev("car_age")))
-        dmin = policy("deposit_min_pct")
-        need = math.ceil(d["car_price"] * dmin / 100)
-        d["deposit"] = st.number_input("Deposit / down payment (RM)", min_value=0, max_value=int(d["car_price"]),
-                                       step=500, value=int(min(_prev("deposit"), d["car_price"])),
-                                       help=f"By law (Hire-Purchase Act 1967, s.31) at least {dmin}% of the "
-                                            f"cash price, so at most {100 - dmin}% can be financed.")
-        dep_pct = 100 * d["deposit"] / d["car_price"]
-        ok = dep_pct >= dmin - 1e-9
-        st.markdown(f'<p class="ln-field-msg" style="color:{GOOD if ok else BAD}">'
-                    f'{"✓" if ok else "✗"} {dep_pct:.1f}% of the price. '
-                    f'{"" if ok else f"The legal minimum is {dmin}% (RM {need:,})."}</p>',
-                    unsafe_allow_html=True)
-    with c2:
-        tmax = max_tenure(d["is_new"])
-        years = list(range(1, tmax + 1))
-        prev_years = min(int(_prev("term_years")), tmax)
-        d["term_years"] = st.selectbox("Loan tenure", years, index=years.index(prev_years),
-                                       format_func=lambda y: f"{y} year{'s' if y > 1 else ''}",
-                                       help=f"Up to {tmax} years for a {'new' if d['is_new'] else 'used'} car "
-                                            f"({'BNM limit' if d['is_new'] else 'common bank practice'}).")
-        cap = eir_cap(d["term_years"])
-        d["eir_pct"] = st.number_input("Interest rate, EIR (% a year)", min_value=0.0, max_value=float(cap),
-                                       step=0.05, format="%.2f", value=float(min(_prev("eir_pct"), cap)),
-                                       help=f"The effective interest rate on a reducing balance, as lenders must "
-                                            f"quote it since 1 June 2026. Legal cap: {cap:g}% for this tenure.")
-        d["net_income"] = st.number_input("Net monthly income (RM)", min_value=0, max_value=500_000, step=100,
-                                          value=int(_prev("net_income")),
-                                          help="After tax and EPF deductions (the basis BNM asks banks to use).")
-        d["commitments"] = st.number_input("Existing monthly commitments (RM)", min_value=0, max_value=200_000,
-                                           step=50, value=int(_prev("commitments")),
-                                           help="All current monthly repayments: loans, other hire purchase, "
-                                                "credit card minimum payments, PTPTN.")
-    d["savings"] = st.number_input("Savings you could put towards the deposit (RM, optional)", min_value=0,
-                                   max_value=1_000_000, step=1_000, value=int(_prev("savings")),
-                                   help="Only used so that suggested changes stay realistic. Leave at 0 to skip.")
-
-    # Live figures: update as soon as any field changes
-    fig = loan_figures({**d, "commitments": d["commitments"], "net_income": max(d["net_income"], 1)})
-    dsr_col = GOOD if fig["dsr_pct"] <= policy("dsr_ok_pct") else WARN if fig["dsr_pct"] <= policy("dsr_max_pct") else BAD
-    st.markdown(
-        f'<div class="ln-repay ln-form-repay"><div>Estimated monthly instalment</div>'
-        f'<strong>RM {fig["instalment"]:,.0f}</strong>'
-        f'<div class="ln-live">'
-        f'<div>Amount financed<strong>RM {fig["loan"]:,.0f}</strong></div>'
-        f'<div>Total interest<strong>RM {fig["total_interest"]:,.0f}</strong></div>'
-        f'<div>Financed share of price<strong>{fig["ltv_pct"]:.0f}%</strong></div>'
-        f'<div>Repayments vs income (DSR)<strong style="color:{dsr_col}">{fig["dsr_pct"]:.0f}%</strong></div>'
-        f'</div><p class="ln-caption">Reducing balance at {d["eir_pct"]:.2f}% EIR over {fig["months"]} months: '
-        f'interest is charged only on what you still owe. DSR = (this instalment + existing commitments) ÷ net '
-        f'income; up to {policy("dsr_ok_pct")}% is typical, {policy("dsr_ok_pct")}–{policy("dsr_max_pct")}% '
-        f'is borderline.</p></div>', unsafe_allow_html=True)
-
-    if d["net_income"] > 0:
-        afford_table({**d, "savings": d["savings"] or None}, d["car_price"], d["term_years"])
-
+    # ── About you: money in and out, work and household ───────
     st.markdown('<div class="ln-h2 ln-form-h">About you</div>', unsafe_allow_html=True)
     c3, c4 = st.columns(2)
     with c3:
-        d["age"] = st.number_input("Age (years)", min_value=18, max_value=80, step=1, value=int(_prev("age")))
-        d["employment_type"] = st.selectbox("Employment type", EMPLOYMENT,
-                                            index=EMPLOYMENT.index(_prev("employment_type")),
+        d["net_income"] = st.number_input("Net monthly income (RM)", min_value=0, max_value=500_000, step=100,
+                                          value=_num(_prev("net_income")), placeholder="e.g. 6,000",
+                                          help="After tax and EPF deductions (the basis BNM asks banks to use).")
+        d["commitments"] = st.number_input("Existing monthly commitments (RM)", min_value=0, max_value=200_000,
+                                           step=50, value=_num(_prev("commitments")), placeholder="Enter 0 if none",
+                                           help="All current monthly repayments: loans, other hire purchase, "
+                                                "credit card minimum payments, PTPTN.")
+        d["employment_type"] = st.selectbox("Employment type", EMPLOYMENT, placeholder=pick,
+                                            index=_idx(EMPLOYMENT, _prev("employment_type")),
                                             format_func=lambda x: "Self-employed" if x == "Businessman" else x)
         if d["employment_type"] in ("Businessman", "Commercial associate"):
             st.caption("Income that varies (self-employed, commission, gig work): enter your average monthly "
@@ -127,28 +83,115 @@ def render_form(go_to, cfg):
                        "statements. Banks often count only part of variable income, so check the "
                        "'if your income is 20% lower' line on the result.")
         d["years_employed"] = st.number_input("Years in current job", min_value=0, max_value=50, step=1,
-                                              value=int(_prev("years_employed")))
-        d["dependants"] = st.number_input("Number of dependants", min_value=0, max_value=20, step=1,
-                                          value=int(_prev("dependants")))
-        d["education"] = st.selectbox("Highest education level", EDUCATION, index=EDUCATION.index(_prev("education")))
+                                              value=_num(_prev("years_employed")), placeholder="e.g. 4")
+        d["education"] = st.selectbox("Highest education level", EDUCATION, placeholder=pick,
+                                      index=_idx(EDUCATION, _prev("education")))
     with c4:
-        opts = list(CREDIT_HISTORY_OPTIONS)
+        d["age"] = st.number_input("Age (years)", min_value=18, max_value=80, step=1,
+                                   value=_num(_prev("age")), placeholder="e.g. 30")
+        d["dependants"] = st.number_input("Number of dependants", min_value=0, max_value=20, step=1,
+                                          value=_num(_prev("dependants")), placeholder="Enter 0 if none")
         d["late_payments"] = st.selectbox("Late payments on your CCRIS/CTOS report (last 12 months)", opts,
-                                          index=opts.index(_prev("late_payments")),
+                                          index=_idx(opts, _prev("late_payments")), placeholder=pick,
                                           format_func=lambda k: CREDIT_HISTORY_OPTIONS[k][0])
         d["enquiries"] = st.number_input("Credit enquiries on your report (last 12 months)", min_value=0,
-                                         max_value=50, step=1, value=int(_prev("enquiries")),
+                                         max_value=50, step=1, value=_num(_prev("enquiries")),
+                                         placeholder="Enter 0 if none",
                                          help="How many times lenders checked your report because you applied "
                                               "for credit.")
         st.caption("Read your own CCRIS report (free through BNM's eCCRIS) or CTOS report first, so these two "
                    "answers are accurate. Checking your own report does not count as an enquiry.")
-        d["gender"] = st.selectbox("Gender", ["M", "F"], index=["M", "F"].index(_prev("gender")),
+        d["gender"] = st.selectbox("Gender", ["M", "F"], index=_idx(["M", "F"], _prev("gender")), placeholder=pick,
                                    format_func=lambda x: "Male" if x == "M" else "Female",
                                    help="Collected for AI fairness monitoring only. Not a model input, never "
                                         "a reason or a suggestion (AICB AI Governance Framework, Fairness).")
+
+    # ── The car and the loan ──────────────────────────────────
+    st.markdown('<div class="ln-h2 ln-form-h">The car and the loan</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns(2)
+    dmin = policy("deposit_min_pct")
+    ok, need = True, None
+    with c1:
+        d["car_price"] = st.number_input("Car price (RM)", min_value=10_000, max_value=1_000_000, step=1_000,
+                                         value=_num(_prev("car_price")), placeholder="e.g. 95,000")
+        d["is_new"] = st.radio("New or used?", [True, False], index=0 if _prev("is_new") else 1,
+                               format_func=lambda v: "New" if v else "Used", horizontal=True)
+        d["car_age"] = 0
+        if not d["is_new"]:
+            d["car_age"] = st.number_input("Car age (years)", min_value=0, max_value=30, step=1,
+                                           value=_num(_prev("car_age")), placeholder="e.g. 3")
+        d["deposit"] = st.number_input("Deposit / down payment (RM)", min_value=0,
+                                       max_value=int(d["car_price"] or 1_000_000), step=500,
+                                       value=_num(_prev("deposit"), hi=d["car_price"]), placeholder="e.g. 9,500",
+                                       help=f"By law (Hire-Purchase Act 1967, s.31) at least {dmin}% of the "
+                                            f"cash price, so at most {100 - dmin}% can be financed.")
+        if d["car_price"] and d["deposit"] is not None:
+            need = math.ceil(d["car_price"] * dmin / 100)
+            dep_pct = 100 * d["deposit"] / d["car_price"]
+            ok = dep_pct >= dmin - 1e-9
+            st.markdown(f'<p class="ln-field-msg" style="color:{GOOD if ok else BAD}">'
+                        f'{"✓" if ok else "✗"} {dep_pct:.1f}% of the price. '
+                        f'{"" if ok else f"The legal minimum is {dmin}% (RM {need:,})."}</p>',
+                        unsafe_allow_html=True)
+    with c2:
+        tmax = max_tenure(d["is_new"])
+        years = list(range(1, tmax + 1))
+        prev_years = _prev("term_years")
+        d["term_years"] = st.selectbox("Loan tenure", years, placeholder=pick,
+                                       index=_idx(years, min(int(prev_years), tmax) if prev_years else None),
+                                       format_func=lambda y: f"{y} year{'s' if y > 1 else ''}",
+                                       help=f"Up to {tmax} years for a {'new' if d['is_new'] else 'used'} car "
+                                            f"({'BNM limit' if d['is_new'] else 'common bank practice'}).")
+        cap = eir_cap(d["term_years"] or 1)
+        d["eir_pct"] = st.number_input("Interest rate, EIR (% a year)", min_value=0.0, max_value=float(cap),
+                                       step=0.05, format="%.2f", value=_num(_prev("eir_pct"), float, cap),
+                                       placeholder="e.g. 3.50",
+                                       help=f"The effective interest rate on a reducing balance, as lenders must "
+                                            f"quote it since 1 June 2026. Legal cap: {cap:g}% for this tenure.")
+        d["savings"] = st.number_input("Savings you could put towards the deposit (RM, optional)", min_value=0,
+                                       max_value=1_000_000, step=1_000, value=_num(_prev("savings")),
+                                       placeholder="Optional",
+                                       help="Only used so that suggested changes stay realistic. Leave empty to skip.")
+
+    # Live figures: shown once the car and loan fields are filled
+    have_loan = all(d[k] is not None for k in ("car_price", "deposit", "term_years", "eir_pct"))
+    if have_loan:
+        fig = loan_figures({**d, "commitments": d["commitments"] or 0, "net_income": max(d["net_income"] or 0, 1)})
+        have_dsr = d["net_income"] and d["commitments"] is not None
+        dsr_col = (GOOD if fig["dsr_pct"] <= policy("dsr_ok_pct") else WARN if fig["dsr_pct"] <= policy("dsr_max_pct")
+                   else BAD)
+        dsr_txt = f'<strong style="color:{dsr_col}">{fig["dsr_pct"]:.0f}%</strong>' if have_dsr else '<strong>—</strong>'
+        st.markdown(
+            f'<div class="ln-repay ln-form-repay"><div>Estimated monthly instalment</div>'
+            f'<strong>RM {fig["instalment"]:,.0f}</strong>'
+            f'<div class="ln-live">'
+            f'<div>Amount financed<strong>RM {fig["loan"]:,.0f}</strong></div>'
+            f'<div>Total interest<strong>RM {fig["total_interest"]:,.0f}</strong></div>'
+            f'<div>Financed share of price<strong>{fig["ltv_pct"]:.0f}%</strong></div>'
+            f'<div>Repayments vs income (DSR){dsr_txt}</div>'
+            f'</div><p class="ln-caption">Reducing balance at {d["eir_pct"]:.2f}% EIR over {fig["months"]} months: '
+            f'interest is charged only on what you still owe. DSR = (this instalment + existing commitments) ÷ net '
+            f'income; up to {policy("dsr_ok_pct")}% is typical, {policy("dsr_ok_pct")}–{policy("dsr_max_pct")}% '
+            f'is borderline.</p></div>', unsafe_allow_html=True)
+        if have_dsr:
+            afford_table({**d, "savings": d["savings"] or None}, d["car_price"], d["term_years"])
+    else:
+        st.markdown('<div class="ln-repay ln-form-repay"><div>Estimated monthly instalment</div>'
+                    '<strong>RM —</strong><p class="ln-caption">Enter the car price, deposit, tenure and interest '
+                    'rate to see your instalment and DSR.</p></div>', unsafe_allow_html=True)
     st.session_state.car_draft = dict(d)
 
     if not st.button("Check my car financing eligibility", type="primary", width="stretch", key="car_submit"):
+        return
+    names = {"net_income": "Net monthly income", "commitments": "Existing monthly commitments",
+             "employment_type": "Employment type", "years_employed": "Years in current job",
+             "education": "Highest education level", "age": "Age", "dependants": "Number of dependants",
+             "late_payments": "Late payments on your CCRIS/CTOS report", "enquiries": "Credit enquiries",
+             "gender": "Gender", "car_price": "Car price", "car_age": "Car age", "deposit": "Deposit",
+             "term_years": "Loan tenure", "eir_pct": "Interest rate"}
+    missing = [n for k, n in names.items() if d.get(k) is None]
+    if missing:
+        st.error("Please fill in: " + ", ".join(missing) + ".")
         return
     if not ok:
         st.error(f"The deposit must be at least {dmin}% of the car price (RM {need:,}) by law. "
