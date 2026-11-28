@@ -88,10 +88,14 @@ def render(go_to):
     approved = _passes(score, profile, repay[1])
     card_fails = [r for r in card_rules(profile) if not r["ok"]]
 
+    from model import outcomes
+    from ui.outcome import CSS as OUTCOME_CSS, legend_html
+    outcome = outcomes.personal(approved, below_line=score < THRESHOLD)
     with page_head():
         step_nav("result", go_to)
-        _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails)
+        _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails, outcome)
         _checks(score, _dsr(profile), repay, profile, points, exact)
+        st.markdown(OUTCOME_CSS + legend_html(outcome), unsafe_allow_html=True)
     _scale(score, applied_score, moved, paths, profile, approved)
     _preset_buttons(paths, profile, go_to)
 
@@ -125,7 +129,7 @@ def render(go_to):
 
 
 # ── Hero ──────────────────────────────────────────────────────
-def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=()):
+def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=(), outcome=None):
     gap = THRESHOLD - score
     # Chance of approval clears the line, but another check declines it.
     # Lead with the decline, not the score, so it never reads as approved.
@@ -133,22 +137,22 @@ def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=()):
     if blocked:
         if card_fails:
             m = card_fails[0]["message"]
-            headline = "Declined: " + m[:1].lower() + m[1:]
+            headline = m
             sub = ("This is a Bank Negara Malaysia rule for credit cards, so it applies whatever the score. "
                    "See the paths below for the change that meets it.")
         elif dsr > DSR_LIMIT:
-            headline = (f"Declined: repayments would take {dsr:.0%} of your income. "
+            headline = (f"Repayments would take {dsr:.0%} of your income. "
                         f"The limit is {DSR_LIMIT:.0%}.")
             sub = "No lender approves a loan the applicant cannot afford, so affordability overrides the score."
         else:
-            headline = ("Declined: a lender would likely consider this application, "
+            headline = ("A lender would likely consider this application, "
                         "but the repayment model rates the risk of default too high.")
             sub = (f"Repayment score {repay[0]}/100; it needs {REPAY_LINE}. "
                    "Borrowing less or over a shorter period lowers the risk.")
         if moved:
             sub += f" Your application as submitted scored {applied_score}."
     elif not moved:
-        headline = ("You are above the approval line." if approved else
+        headline = ("You meet the eligibility requirements." if approved else
                     f"You are {gap} points below the approval line. Here is what would move you over it.")
         sub = ""
     else:
@@ -162,12 +166,14 @@ def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=()):
 
     colour = GOOD if approved else INK
     if blocked:
-        badge = (f'<div class="ln-verdict" style="color:{BAD}">Declined'
+        badge = (f'<div class="ln-verdict" style="color:{BAD}">Not eligible'
                  f'<small>Chance of approval {score}/100</small></div>')
     else:
         badge = f'<div class="ln-score" style="color:{colour}">{score}<small>/100</small></div>'
+    from ui.outcome import pill_html
     st.markdown(
         f'<div class="ln-hero"><div>'
+        + (pill_html(outcome) if outcome else '') +
         f'<h1 class="ln-headline">{html.escape(headline)}</h1>'
         + (f'<p class="ln-sub">{_md_bold(sub)}</p>' if sub else '') + '</div>'
         f'{badge}</div>',
@@ -330,7 +336,7 @@ def _scale(score, applied_score, moved, paths, profile, approved):
     colour = GOOD if approved else BAD if score >= THRESHOLD else INK
     blocked = score >= THRESHOLD and not approved
     zone_off = " off" if blocked else ""
-    zone_label = "Another check fails" if blocked else "Approved"
+    zone_label = "Another check fails" if blocked else "Eligible"
     st.markdown(
         f'<div class="ln-scale" role="img" aria-label="Chance of approval: {score}, approval line {THRESHOLD}">'
         f'<div class="ln-zone{zone_off}" style="left:{THRESHOLD}%"><span>{zone_label}</span></div>'
@@ -618,12 +624,12 @@ def _offers(profile, approved, loan_type, paths):
     if not approved:
         best = max(paths, key=lambda p: (p["ok"], p["score"]), default=None)
         if best and best["ok"]:
-            st.markdown(f'<p class="ln-locked">Bank offers open once your application is approved. '
+            st.markdown(f'<p class="ln-locked">Bank offers open once your result is Eligible. '
                         f'The quickest way there is path {best["key"]}.</p>', unsafe_allow_html=True)
             st.button(f'Try path {best["key"]}: {best["summary"]}', key="offers_try", type="tertiary",
                       on_click=_apply, args=(best["profile"],))
         else:
-            st.markdown('<p class="ln-locked">Bank offers open once your application is approved. '
+            st.markdown('<p class="ln-locked">Bank offers open once your result is Eligible. '
                         'Try the sliders above.</p>', unsafe_allow_html=True)
         return
 
@@ -659,7 +665,7 @@ def _offers(profile, approved, loan_type, paths):
 def _card_offers(profile, approved):
     """Entry-level card from each bank, from its product disclosure sheet."""
     if not approved:
-        st.markdown('<p class="ln-locked">Card offers open once your application is approved. '
+        st.markdown('<p class="ln-locked">Card offers open once your result is Eligible. '
                     'Try the paths or the sliders above.</p>', unsafe_allow_html=True)
         return
     from loan_offers.loan_offers import CARD_SERVICE_TAX_RM, load_card_offers

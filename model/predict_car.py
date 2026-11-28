@@ -43,12 +43,9 @@ from model.car_policy import CAR_POLICY, check_rules, failed, loan_figures, max_
 log = logging.getLogger("lendisi.car")
 MODEL_DIR = os.path.dirname(os.path.abspath(__file__))
 
-OUTCOMES = {
-    "likely":       "Likely eligible",
-    "borderline":   "Borderline",
-    "unlikely":     "Unlikely",
-    "not_possible": "Can't be financed as entered",
-}
+from model.outcomes import CAR as _CAR_OUTCOME, LABEL as _OUTCOME_LABEL
+# The car bands keep their internal names; applicants see the shared outcome words
+OUTCOMES = {band: _OUTCOME_LABEL[o] for band, o in _CAR_OUTCOME.items()}
 RANK = {"not_possible": 0, "unlikely": 1, "borderline": 2, "likely": 3}
 
 # SHAP groups: model columns -> one plain label the applicant recognises

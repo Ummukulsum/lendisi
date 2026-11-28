@@ -131,15 +131,17 @@ def _msme_reason_text(d):
 
 def _msme_sentence(d):
     if d.get("approved"):
-        return (f"Your business passed both checks: a {d['risk_pct']}% risk of failure within 3 years "
-                f"(limit {d['limit_pct']}%) and repayment cover of {d['dscr']:.2f} times (needs {d['dscr_min']}).")
-    return f"Your business application was declined because {_msme_reason_text(d)}."
+        return (f"Your business result is Eligible: it passed both checks, a {d['risk_pct']}% risk of failure "
+                f"within 3 years (limit {d['limit_pct']}%) and repayment cover of {d['dscr']:.2f} times "
+                f"(needs {d['dscr_min']}).")
+    return f"Your business result is Not eligible because {_msme_reason_text(d)}."
 
 
 def _msme_prompt_block(d):
     from model.predict_msme import SHORT_LABELS, fmt_ratio
     mark = lambda ok: "PASS" if ok else "FAIL"
     lines = [f"DECISION: {'APPROVED' if d['approved'] else 'DECLINED'} (business / MSME financing)",
+             f"OUTCOME WORD SHOWN TO THE APPLICANT: {'Eligible' if d['approved'] else 'Not eligible'}",
              f"- Check 1, failure risk within 3 years (AI model on annual accounts): {d['risk_pct']}% "
              f"(limit {d['limit_pct']}%) -> {mark(d['health_ok'])}",
              f"- Check 2, repayment cover (DSCR = operating profit / yearly repayments): {d['dscr']:.2f}x "
@@ -158,8 +160,8 @@ def _msme_prompt_block(d):
 
 
 # ── Car financing (hire purchase) ─────────────────────────────
-CAR_OUTCOME_WORDS = {"likely": "Likely eligible", "borderline": "Borderline", "unlikely": "Unlikely",
-                     "not_possible": "Can't be financed as entered"}
+from model.outcomes import CAR as _CAR_OUTCOME, LABEL as OUTCOME_LABEL, personal as _personal_outcome
+CAR_OUTCOME_WORDS = {band: OUTCOME_LABEL[o] for band, o in _CAR_OUTCOME.items()}
 
 
 def build_car_decision(form: Dict[str, Any], res: Dict[str, Any]) -> Dict[str, Any]:
@@ -236,12 +238,12 @@ def _car_sentence(d):
     tail = " This is indicative only; the bank decides after verifying your documents."
     if d["outcome"] == "likely":
         near = (f" It is close to the usual DSR limit." if "dsr_near" in d["notes"] else "")
-        return (f"Your car financing check is Likely eligible: every rule passes, repayments would take "
+        return (f"Your car financing result is Eligible: every rule passes, repayments would take "
                 f"{d['dsr_pct']}% of your net income (usual limit {d['dsr_ok_pct']}%), and the repayment model "
                 f"puts your risk at {d['risk_pct']}% (its line is {d['threshold_pct']}%).{near}{tail}")
     if d["outcome"] == "not_possible":
-        return f"Your car financing can't be financed as entered: {_car_reason_text(d)}{tail}"
-    return f"Your car financing check is {d['outcome_label']} because {_car_reason_text(d)}{tail}"
+        return f"Your car financing result is Cannot be assessed: {_car_reason_text(d)}{tail}"
+    return f"Your car financing result is {d['outcome_label']} because {_car_reason_text(d)}{tail}"
 
 
 def _car_prompt_block(d):
@@ -319,7 +321,7 @@ def decision_sentence(d: Dict[str, Any]) -> str:
 
     if d.get("approved"):
         checks = "all four checks, including BNM's credit card rules" if d.get("is_card") else "all three checks"
-        return f"Your application passed {checks}. {score_txt}."
+        return f"Your result is Eligible: your application passed {checks}. {score_txt}."
 
     parts = []
     for r in d.get("decline_reasons", []):
@@ -336,7 +338,8 @@ def decision_sentence(d: Dict[str, Any]) -> str:
                     parts.append("a Bank Negara Malaysia credit card rule is not met: "
                                  + rule["message"].rstrip(".")[0].lower() + rule["message"].rstrip(".")[1:])
     why = "; ".join(parts) if parts else "one of the checks did not pass"
-    return f"Your application was declined because {why}. {score_txt}."
+    label = OUTCOME_LABEL[_personal_outcome(False, "approval" in d.get("decline_reasons", []))]
+    return f"Your result is {label} because {why}. {score_txt}."
 
 
 def decision_prompt_block(d: Dict[str, Any]) -> str:
@@ -348,7 +351,9 @@ def decision_prompt_block(d: Dict[str, Any]) -> str:
     def mark(ok):
         return "PASS" if ok else "FAIL"
 
-    lines = [f"DECISION: {'APPROVED' if d.get('approved') else 'DECLINED'}"]
+    lines = [f"DECISION: {'APPROVED' if d.get('approved') else 'DECLINED'}",
+             "OUTCOME WORD SHOWN TO THE APPLICANT: " + OUTCOME_LABEL[_personal_outcome(
+                 bool(d.get("approved")), "approval" in d.get("decline_reasons", []))]]
     line = d.get("approval_line")
     lines.append(f"- Check 1, chance of approval: {d.get('approval_score')}/100"
                  + (f" (approval line for {d.get('employment_type')}: {line})" if line is not None else "")

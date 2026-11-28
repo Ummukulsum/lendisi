@@ -233,10 +233,13 @@ def render_result(go_to):
     if not res:
         go_to("form")
         return
+    from model import outcomes
+    from ui.outcome import CSS as OUTCOME_CSS, legend_html
     with page_head():
         step_nav("result", go_to)
         _hero(res)
         _checks(res, form)
+        st.markdown(OUTCOME_CSS + legend_html(outcomes.car(res["outcome"])), unsafe_allow_html=True)
     _income_sensitivity(res, form)
     st.divider()
     left, right = st.columns([5, 7], gap="large")
@@ -287,24 +290,26 @@ def _main_reason(res):
 
 
 def _hero(res):
+    from model import outcomes
+    from ui.outcome import pill_html
     o = res["outcome"]
+    outcome = outcomes.car(o)
     reason = _main_reason(res)
+    head = outcomes.HEADLINE[outcome]
     if o == "likely":
-        head = "Likely eligible" + (", but close to the DSR limit." if "dsr_near" in res["notes"] else ".")
-        sub = "Every rule passes and the repayment model sees a low risk."
-    elif o == "borderline":
-        head, sub = "Borderline.", reason[0].upper() + reason[1:]
-    elif o == "unlikely":
-        head, sub = "Unlikely.", reason[0].upper() + reason[1:]
+        sub = ("Every rule passes and the repayment model sees a low risk"
+               + (", though repayments are close to the DSR limit." if "dsr_near" in res["notes"] else "."))
+    elif o == "not_possible":
+        sub = reason
     else:
-        head, sub = "Can't be financed as entered.", reason
+        sub = reason[0].upper() + reason[1:]
     sub += " Indicative only. The bank decides after verifying your documents."
     if res["risk_pct"] is not None:
         big, small = f"{res['risk_pct']:.1f}%", "risk of missed repayments"
     else:
         big, small = "—", "the model was not run"
     st.markdown(
-        f'<div class="ln-hero"><div><h1 class="ln-headline">{html.escape(head)}</h1>'
+        f'<div class="ln-hero"><div>{pill_html(outcome)}<h1 class="ln-headline">{html.escape(head)}</h1>'
         f'<p class="ln-sub">{html.escape(sub)}</p></div>'
         f'<div class="ln-verdict" style="color:{COLOUR[o]}">{big}<small>{small}</small></div></div>',
         unsafe_allow_html=True)

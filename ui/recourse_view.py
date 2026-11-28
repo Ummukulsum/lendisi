@@ -27,7 +27,7 @@ def render(go_to):
 
     if not recourse_needed:
         with head:
-            _title("You're fully approved.",
+            _title("You're Eligible.",
                    "Your application clears the approval line and the affordability limit. No changes are needed.")
         st.success("Nothing to act on here — your profile already clears the model's approval line.")
         c_a, c_b = st.columns(2)

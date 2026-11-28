@@ -72,7 +72,7 @@ def render(go_to):
             ]
         else:
             suggestions = [
-                "Why was my application declined?",
+                "Why am I not eligible?",
                 "Which option is easiest to achieve?",
                 "What can I do this month to improve my chances?",
                 "Is the model fair to people like me?",

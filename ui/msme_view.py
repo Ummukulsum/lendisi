@@ -167,10 +167,13 @@ def render_result(go_to):
         go_to("form")
         return
 
+    from model import outcomes
+    from ui.outcome import CSS as OUTCOME_CSS, legend_html
     with page_head():
         step_nav("result", go_to)
         _hero(res)
         _checks(res, form)
+        st.markdown(OUTCOME_CSS + legend_html(outcomes.business(res["approved"])), unsafe_allow_html=True)
 
     st.divider()
     left, right = st.columns([5, 7], gap="large")
@@ -196,23 +199,26 @@ def render_result(go_to):
 
 
 def _hero(res):
+    from model import outcomes
+    from ui.outcome import pill_html
     risk, limit = res["risk_pct"], res["limit_pct"]
+    outcome = outcomes.business(res["approved"])
     if res["approved"]:
-        head = "Your business is likely to qualify."
+        head = outcomes.HEADLINE[outcome]
         sub = "Both checks pass: low risk of business failure, and profit covers the repayments."
     elif not res["health_ok"] and not res["dscr_ok"]:
-        head = "Declined: high failure risk, and profit does not cover the repayments."
+        head = "High failure risk, and profit does not cover the repayments."
         sub = "Both checks fail. The paths below show what would change each one."
     elif not res["health_ok"]:
-        head = f"Declined: the model sees a {risk:.1f}% risk of business failure. The limit is {limit:.1f}%."
+        head = f"The model sees a {risk:.1f}% risk of business failure. The limit is {limit:.1f}%."
         sub = "Profit covers the repayments, but the accounts look too fragile for this loan."
     else:
-        head = (f"Declined: profit would cover repayments only {res['dscr']:.2f}×. "
+        head = (f"Profit would cover repayments only {res['dscr']:.2f}×. "
                 f"Banks usually need {res['dscr_min']}×.")
         sub = "The business itself looks healthy; the loan is too large for its profit."
     colour = GOOD if res["health_ok"] else BAD
     st.markdown(
-        f'<div class="ln-hero"><div><h1 class="ln-headline">{html.escape(head)}</h1>'
+        f'<div class="ln-hero"><div>{pill_html(outcome)}<h1 class="ln-headline">{html.escape(head)}</h1>'
         f'<p class="ln-sub">{html.escape(sub)}</p></div>'
         f'<div class="ln-verdict" style="color:{colour}">{risk:.1f}%'
         f'<small>risk of business failure within 3 years</small></div></div>',

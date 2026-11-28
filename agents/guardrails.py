@@ -257,13 +257,17 @@ _CAR_CERTAINTY = _rx(
 )
 _CAR_OUTCOME_CLAIM = _rx(
     r"\b(result|outcome|check)\s+(is|was|came\s+out(\s+as)?|shows|of)\s+['\"“]?"
-    r"(likely\s+eligible|borderline|unlikely|can'?t\s+be\s+financed)|"
+    r"(likely\s+eligible|borderline|unlikely|can'?t\s+be\s+financed|"
+    r"needs\s+improvement|not\s+eligible|cannot\s+be\s+assessed|eligible)|"
     r"\byou('re|\s+are)\s+(likely\s+eligible|borderline|unlikely\s+to\s+(get|be)|"
     r"not\s+eligible|ineligible)"
 )
-_CAR_WORD_TO_OUTCOME = [("likely eligible", "likely"), ("borderline", "borderline"),
+# Shared outcome words (model/outcomes.py) first, then the older car words; "eligible" last
+_CAR_WORD_TO_OUTCOME = [("needs improvement", "borderline"), ("cannot be assessed", "not_possible"),
+                        ("likely eligible", "likely"), ("borderline", "borderline"),
                         ("can't be financed", "not_possible"), ("cant be financed", "not_possible"),
-                        ("not eligible", "unlikely"), ("ineligible", "unlikely"), ("unlikely", "unlikely")]
+                        ("not eligible", "unlikely"), ("ineligible", "unlikely"), ("unlikely", "unlikely"),
+                        ("eligible", "likely")]
 _CAR_BLAME = {
     "deposit": _rx(r"\bdeposit\b[^.]{0,40}\b(too\s+(low|small)|below|under|not\s+enough|insufficient)\b"),
     "dsr": _rx(r"\b(dsr|debt\s+service|repayments?\s+(vs|versus|to)\s+income)\b[^.]{0,40}"
