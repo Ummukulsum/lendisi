@@ -707,6 +707,7 @@ def _live_monitoring():
                      width="stretch", hide_index=True)
 
     _guardrail_monitoring(audit_log)
+    _advisor_source_monitoring(audit_log)
 
     st.markdown("###### Decision log")
     log = df.drop(columns=["income_group"])
@@ -736,6 +737,40 @@ def _guardrail_monitoring(audit_log):
     st.bar_chart(counts.set_index("rule")["triggers"], horizontal=True, color=chart_colour())
     st.caption("Each trigger names the rule that fired. The applicant's message text is never stored.")
     st.dataframe(events[["created_at", "stage", "guardrail_id", "intent", "attempt", "action", "detail"]].head(50),
+                 width="stretch", hide_index=True)
+
+
+def _advisor_source_monitoring(audit_log):
+    """AI-written vs standard wording, per advisor reply (advisor_reply table).
+    Analyst-only: the applicant's screen never says which one they got."""
+    st.markdown("###### AI advisor replies")
+    try:
+        replies = audit_log.load_advisor_replies()
+    except Exception as e:
+        st.caption(f"Advisor reply log could not be read: {e}")
+        return
+    if replies.empty:
+        st.caption("No advisor replies logged yet.")
+        return
+    n = len(replies)
+    ai = int((replies["source"] == "llm").sum())
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Replies", f"{n:,}")
+    c2.metric("AI-written", f"{ai:,} ({ai / n:.0%})")
+    c3.metric("Standard wording", f"{n - ai:,} ({(n - ai) / n:.0%})")
+    names = audit_log.REPLY_REASONS
+    short = {"ai_first_try": "AI-written", "ai_after_retry": "AI-written on retry",
+             "replaced": "AI replaced", "input_guardrail": "Input guardrail",
+             "out_of_scope": "Off-topic", "fixed_intent": "Greeting / thanks",
+             "no_ai_key": "No AI key", "ai_error": "AI call failed"}
+    counts = replies.groupby("reason").size().rename("replies").reset_index()
+    counts["why"] = counts["reason"].map(lambda r: short.get(r, r))
+    st.bar_chart(counts.set_index("why")["replies"], horizontal=True, color=chart_colour())
+    st.caption("Source of each reply, for testing and monitoring. The applicant is not shown which one "
+               "they got, and no message or reply text is stored.")
+    show = replies.assign(source=replies["source"].map({"llm": "AI-written", "template": "Standard wording"}),
+                          why=replies["reason"].map(lambda r: names.get(r, r)))
+    st.dataframe(show[["created_at", "source", "why", "intent", "attempts", "loan_type", "error"]].head(50),
                  width="stretch", hide_index=True)
 
 

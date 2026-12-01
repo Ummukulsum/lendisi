@@ -83,7 +83,7 @@ def _get_llm():
             from langchain_community.llms import Ollama
             return Ollama(model=OLLAMA_MODEL)
         except Exception as e:
-            st.warning(f"Ollama unavailable: {e}. Falling back to Groq.")
+            print(f"[advisor] Ollama unavailable ({type(e).__name__}); trying Groq")   # server log only
 
     # Groq API — requires GROQ_API_KEY in st.secrets or environment
     try:
@@ -110,7 +110,7 @@ def _get_llm():
             kwargs.update(reasoning_effort="low", max_tokens=1200)
         return ChatGroq(**kwargs)
     except Exception as e:
-        st.warning(f"Groq unavailable: {e}")
+        print(f"[advisor] Groq unavailable ({type(e).__name__}); using standard wording")   # server log only
         return None
 
 
@@ -275,28 +275,29 @@ def recourse_advisor_node(state: dict) -> dict:
         "refusal_response": state.get("refusal_response"),
     }
 
-    def template():
+    def template(reason, error=None):
         return {**state, "agent_response": build_direct_response(intent_result, state),
-                "response_source": "template"}
+                "response_source": "template", "source_reason": reason, "source_error": error}
 
     if intent_result["scope"] == "out_of_scope":
-        return template()
+        return template("out_of_scope")
     if not user_message.strip():
-        return {**state, "agent_response": "", "response_source": "template"}
+        return {**state, "agent_response": "", "response_source": "template", "source_reason": "empty"}
     if should_bypass_llm(intent_result["intent"]):
-        return template()
+        return template("fixed_intent")
     if _get_llm() is None:
-        return template()
+        return template("no_ai_key")
 
     try:
         system_prompt, user_prompt = _build_prompt(state, intent_result)
         response_text = _cached_llm_call(system_prompt, user_prompt,
                                          "ollama" if USE_OLLAMA else GROQ_MODEL)
     except Exception as e:
-        st.caption(f"ℹ️ LLM fallback active: {str(e)[:60]}")
-        return template()
+        # Logged for the analyst (error class only); the applicant sees the standard wording
+        return template("ai_error", type(e).__name__)
 
-    return {**state, "agent_response": strip_latex(response_text), "response_source": "llm"}
+    return {**state, "agent_response": strip_latex(response_text), "response_source": "llm",
+            "source_reason": "ai_after_retry" if state.get("attempts", 0) else "ai_first_try"}
 
 
 def _history_lines(chat_history, turns: int = 4) -> str:

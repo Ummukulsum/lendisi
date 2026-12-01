@@ -30,6 +30,10 @@
 #   guardrail_event one row per advisor guardrail trigger (added
 #                   2026-11-10). Stores the rule ID and a short detail,
 #                   NEVER the applicant's message text.
+#   advisor_reply   one row per advisor reply (added 2026-12-01): was it
+#                   AI-written ('llm') or the standard wording ('template'),
+#                   and why. Analyst-only; the applicant is never told.
+#                   No message or reply text is stored.
 # ============================================================
 
 import hashlib
@@ -105,6 +109,31 @@ guardrail_event = Table(
     CheckConstraint("stage IN ('input', 'output')", name="ck_ge_stage"),
     CheckConstraint("action IN ('blocked', 'redacted', 'retried', 'replaced')", name="ck_ge_action"),
 )
+
+advisor_reply = Table(
+    "advisor_reply", metadata,
+    Column("reply_id", Integer, primary_key=True, autoincrement=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("source", String(10), nullable=False),         # 'llm' / 'template'
+    Column("reason", String(20), nullable=False),         # see REPLY_REASONS
+    Column("intent", String(30)),                         # advisor intent label
+    Column("attempts", Integer),                          # 1 = AI answer needed a retry
+    Column("loan_type", String(20)),                      # personal / credit_line / car / msme
+    Column("error", String(40)),                          # AI error class only, never its message
+    CheckConstraint("source IN ('llm', 'template')", name="ck_ar_source"),
+)
+
+# Why a reply came out the way it did (shown on the analyst dashboard)
+REPLY_REASONS = {
+    "ai_first_try":    "AI-written, passed the output checks first time",
+    "ai_after_retry":  "AI-written, passed on the retry",
+    "replaced":        "AI answer failed the output checks twice, so standard wording",
+    "input_guardrail": "Message blocked by an input guardrail",
+    "out_of_scope":    "Off-topic question",
+    "fixed_intent":    "Greeting, thanks or similar: always standard wording",
+    "no_ai_key":       "No AI available (Groq key missing or Groq not loaded)",
+    "ai_error":        "AI call failed (rate limit, timeout, ...)",
+}
 
 _engine = None
 
@@ -296,6 +325,23 @@ def log_guardrail_events(events: list, intent: str = "") -> None:
     } for e in events]
     with get_engine().begin() as conn:
         conn.execute(insert(guardrail_event), rows)
+
+
+def log_advisor_reply(source: str, reason: str, intent: str = "", attempts: int = 0,
+                      loan_type: str = None, error: str = None) -> None:
+    """One row per advisor reply (agents/graph.py calls this). Never the text."""
+    with get_engine().begin() as conn:
+        conn.execute(insert(advisor_reply).values(
+            created_at=datetime.now().replace(microsecond=0),
+            source=source if source in ("llm", "template") else "template",
+            reason=(reason or "unknown")[:20], intent=(intent or "")[:30],
+            attempts=attempts, loan_type=(loan_type or None) and str(loan_type)[:20],
+            error=(error or None) and str(error)[:40]))
+
+
+def load_advisor_replies() -> pd.DataFrame:
+    with get_engine().connect() as conn:
+        return pd.read_sql(select(advisor_reply).order_by(advisor_reply.c.reply_id.desc()), conn)
 
 
 def load_guardrail_events() -> pd.DataFrame:

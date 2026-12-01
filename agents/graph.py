@@ -93,6 +93,8 @@ class AgentState(TypedDict):
     input_blocked        : bool
     pii_redacted         : List[str]    # kinds of personal data removed (IG5)
     response_source      : str          # "llm" or "template"
+    source_reason        : str          # why (storage/audit_log.REPLY_REASONS)
+    source_error         : str          # AI error class, if the call failed
     attempts             : int          # 0 = first answer, 1 = the one retry
     guardrail_feedback   : str          # failed rule(s), for the retry prompt
     guardrail_violations : List[Dict]   # last output check result
@@ -254,6 +256,8 @@ def run_agent(
         "input_blocked"        : False,
         "pii_redacted"         : [],
         "response_source"      : "",
+        "source_reason"        : "",
+        "source_error"         : "",
         "attempts"             : 0,
         "guardrail_feedback"   : "",
         "guardrail_violations" : [],
@@ -277,6 +281,17 @@ def run_agent(
             audit_log.log_guardrail_events(result["guardrail_events"], intent=result.get("intent", ""))
         except Exception:
             pass   # logging must never break the chat
+    # Analyst-only record of AI-written vs standard wording (never shown to the applicant)
+    if log_events and result.get("agent_response"):
+        try:
+            from storage import audit_log
+            audit_log.log_advisor_reply(
+                source=result.get("response_source") or "template",
+                reason=result.get("source_reason") or "unknown",
+                intent=result.get("intent", ""), attempts=result.get("attempts", 0),
+                loan_type=(form_data or {}).get("loan_type"), error=result.get("source_error"))
+        except Exception:
+            pass
     return result
 
 
@@ -299,6 +314,7 @@ def intent_router_node(state: dict) -> dict:
     if intent_result["scope"] == "out_of_scope":
         routed_state["agent_response"] = intent_result["refusal_response"]
         routed_state["response_source"] = "template"
+        routed_state["source_reason"] = "out_of_scope"
         routed_state["guardrail_events"] = state.get("guardrail_events", []) + [
             {"stage": "input", "guardrail_id": "IG9", "action": "blocked",
              "detail": intent_result["reason"][:200]}]
@@ -313,7 +329,8 @@ def input_guardrail_node(state: dict) -> dict:
     events = state.get("guardrail_events", []) + check["events"]
     if check["blocked"]:
         return {**state, "input_blocked": True, "agent_response": check["reply"],
-                "response_source": "template", "intent": "guardrail_" + check["rule"],
+                "response_source": "template", "source_reason": "input_guardrail",
+                "intent": "guardrail_" + check["rule"],
                 "user_message": check["text"] or "", "pii_redacted": check["pii"],
                 "guardrail_events": events}
     # The redacted text replaces the original from here on (IG5)
@@ -380,7 +397,7 @@ def output_guardrail_node(state: dict) -> dict:
     intent_result = {"intent": state.get("intent", "summary"),
                      "scope": state.get("intent_scope", "in_scope")}
     return {**state, "agent_response": build_direct_response(intent_result, state),
-            "response_source": "template", "guardrail_violations": violations,
+            "response_source": "template", "source_reason": "replaced", "guardrail_violations": violations,
             "guardrail_events": events}
 
 
