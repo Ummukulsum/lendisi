@@ -126,7 +126,7 @@ crisis reply, not "please shorten your message".
   (`intent_agent.classify_intent`).
 - **Action:** existing `REFUSAL_RESPONSE`.
 
-## Stage 2 — Context guardrails (what the LLM is allowed to see)
+## Stage 2 — Context guardrails
 
 | ID | Rule |
 |----|------|
