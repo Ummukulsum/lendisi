@@ -38,7 +38,8 @@ HEADLINE = {
 }
 MEANING = {
     ELIGIBLE: "All applicable model and lender-policy checks have passed.",
-    IMPROVE: "One or more criteria need improvement. The gaps and the changes that would close them are shown.",
+    # Not every result has a change that closes the gap, so don't promise one (UAT, 1 Dec 2026)
+    IMPROVE: "One or more criteria aren't met yet. The result shows the gaps, and any change that would close them.",
     NOT_ELIGIBLE: "One or more eligibility or repayment criteria have failed.",
     CANNOT: "Required information is missing, invalid, or breaks a financing law, so it cannot be assessed.",
 }

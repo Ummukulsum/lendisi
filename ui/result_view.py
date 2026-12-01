@@ -138,8 +138,11 @@ def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=(), outc
         if card_fails:
             m = card_fails[0]["message"]
             headline = m
+            # Point to paths on this screen only when there are some (UAT defect D-05);
+            # rule paths such as closing a card are on the Recourse step
             sub = ("This is a Bank Negara Malaysia rule for credit cards, so it applies whatever the score. "
-                   "See the paths below for the change that meets it.")
+                   + ("See the paths below for the change that meets it." if paths else
+                      "The Recourse step shows the change that meets it."))
         elif dsr > DSR_LIMIT:
             headline = (f"Repayments would take {dsr:.0%} of your income. "
                         f"The limit is {DSR_LIMIT:.0%}.")
