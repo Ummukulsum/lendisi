@@ -122,6 +122,10 @@ def _load_feature_names(filename: str = "feature_names.pkl") -> list:
     return data   # old plain-list format
 
 
+CREDIT_HISTORY_FEATURES = {"EXT_SOURCE_1", "EXT_SOURCE_2", "EXT_SOURCE_3", "EXT_SOURCE_MEAN"}
+LATE_PAYMENTS_LABEL = "Late payments (CCRIS/CTOS)"
+
+
 def _readable(name: str) -> str:
     """
     Convert a raw dataset column name to a plain-English label
@@ -137,7 +141,7 @@ def _readable(name: str) -> str:
         "EXT_SOURCE_3"               : "External credit score 3",
         "EXT_SOURCE_MEAN"            : "Average credit score",
         "CNT_FAM_MEMBERS"            : "Family size",
-        "CNT_CHILDREN"               : "Number of children",
+        "CNT_CHILDREN"               : "Number of dependants",   # the form's wording
         "REGION_POPULATION_RELATIVE" : "Region population density",
         "OBS_30_CNT_SOCIAL_CIRCLE"   : "Social circle observations",
         "DEF_30_CNT_SOCIAL_CIRCLE"   : "Social circle defaults",
@@ -164,6 +168,7 @@ def _readable(name: str) -> str:
         "FLAG_OWN_REALTY"            : "Property ownership",
         "ORGANIZATION_TYPE"          : "Organisation type",
         "WEEKDAY_APPR_PROCESS_START" : "Application weekday",
+        LATE_PAYMENTS_LABEL          : LATE_PAYMENTS_LABEL,
     }
     return label_map.get(name, name.replace("_", " ").title())
 
@@ -253,6 +258,18 @@ def explain_local(input_processed: np.ndarray, model: str = "repayment") -> dict
         else:
             # Fallback if feature names don't line up
             pairs = [(f"Feature {i}", float(v)) for i, v in enumerate(vals)]
+
+        # The four bureau-score features all come from one answer, the
+        # late-payments question (model/predict.CREDIT_HISTORY_OPTIONS), so
+        # show them as one plain-language bar, as the car chart does.
+        # SHAP values are additive, so the group's value is their sum.
+        # (UAT defect D-02, 2026-12-01)
+        prob_vals = np.asarray(prob_vals, dtype=float)
+        idx = [i for i, (f, _) in enumerate(pairs) if f in CREDIT_HISTORY_FEATURES]
+        if idx:
+            keep = [i for i in range(len(pairs)) if i not in idx]
+            pairs = [pairs[i] for i in keep] + [(LATE_PAYMENTS_LABEL, float(sum(pairs[i][1] for i in idx)))]
+            prob_vals = np.append(prob_vals[keep], prob_vals[idx].sum())
 
         # Sort by absolute impact (most influential first)
         pairs_sorted = sorted(pairs, key=lambda x: abs(x[1]), reverse=True)

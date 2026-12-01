@@ -377,7 +377,7 @@ def _shap_label_family(label: str) -> Optional[str]:
     if l.startswith("age"): return "age"
     if "children" in l or "family" in l or "dependant" in l: return "dependants"
     if "education" in l: return "education"
-    if "credit score" in l: return "credit_history"
+    if "credit score" in l or "late payment" in l: return "credit_history"
     return None
 
 

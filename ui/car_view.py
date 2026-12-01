@@ -123,7 +123,7 @@ def render_form(go_to, cfg):
     st.markdown('<div class="ln-h2 ln-form-h">The car and the loan</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
     dmin = policy("deposit_min_pct")
-    ok, need = True, None
+    ok, need, eir_ok = True, None, True
     with c1:
         d["car_price"] = st.number_input("Car price (RM)", min_value=10_000, max_value=1_000_000, step=1_000,
                                          value=_num(_prev("car_price")), placeholder="e.g. 95,000")
@@ -156,11 +156,21 @@ def render_form(go_to, cfg):
                                        help=f"Up to {tmax} years for a {'new' if d['is_new'] else 'used'} car "
                                             f"({'BNM limit' if d['is_new'] else 'common bank practice'}).")
         cap = eir_cap(d["term_years"] or 1)
-        d["eir_pct"] = st.number_input("Interest rate, EIR (% a year)", min_value=0.0, max_value=float(cap),
-                                       step=0.05, format="%.2f", value=_num(_prev("eir_pct"), float, cap),
+        # No max_value here: Streamlit silently ignores a typed value above it while still
+        # showing it in the box (UAT defect D-03). Check the cap below instead, like the deposit.
+        d["eir_pct"] = st.number_input("Interest rate, EIR (% a year)", min_value=0.0, max_value=30.0,
+                                       step=0.05, format="%.2f", value=_num(_prev("eir_pct"), float),
                                        placeholder="e.g. 3.50",
                                        help=f"The effective interest rate on a reducing balance, as lenders must "
                                             f"quote it since 1 June 2026. Legal cap: {cap:g}% for this tenure.")
+        if d["eir_pct"] is not None and d["term_years"]:
+            eir_ok = d["eir_pct"] <= cap + 1e-9
+            span = "up to 5 years" if d["term_years"] <= 5 else "over 5 years"
+            st.markdown(f'<p class="ln-field-msg" style="color:{GOOD if eir_ok else BAD}">'
+                        f'{"✓" if eir_ok else "✗"} '
+                        + (f"Within the legal maximum of {cap:g}% for tenures {span}." if eir_ok else
+                           f"Above the legal maximum of {cap:g}% for tenures {span}. Lenders can't charge this.")
+                        + '</p>', unsafe_allow_html=True)
         d["savings"] = st.number_input("Savings you could put towards the deposit (RM, optional)", min_value=0,
                                        max_value=1_000_000, step=1_000, value=_num(_prev("savings")),
                                        placeholder="Optional",
@@ -168,7 +178,11 @@ def render_form(go_to, cfg):
 
     # Live figures: shown once the car and loan fields are filled
     have_loan = all(d[k] is not None for k in ("car_price", "deposit", "term_years", "eir_pct"))
-    if have_loan:
+    if have_loan and not eir_ok:
+        st.markdown('<div class="ln-repay ln-form-repay"><div>Estimated monthly instalment</div>'
+                    '<strong>RM —</strong><p class="ln-caption">Lower the interest rate to the legal maximum or '
+                    'below to see your instalment and DSR.</p></div>', unsafe_allow_html=True)
+    elif have_loan:
         fig = loan_figures({**d, "commitments": d["commitments"] or 0, "net_income": max(d["net_income"] or 0, 1)})
         have_dsr = d["net_income"] and d["commitments"] is not None
         dsr_col = (GOOD if fig["dsr_pct"] <= policy("dsr_ok_pct") else WARN if fig["dsr_pct"] <= policy("dsr_max_pct")
@@ -210,6 +224,11 @@ def render_form(go_to, cfg):
     if not ok:
         st.error(f"The deposit must be at least {dmin}% of the car price (RM {need:,}) by law. "
                  "Please raise it to continue.")
+        return
+    if not eir_ok:
+        cap = eir_cap(d["term_years"])
+        st.error(f"The interest rate must be at most {cap:g}% a year for a {d['term_years']}-year loan "
+                 "(Hire-Purchase (Amendment) Act). Please lower it to continue.")
         return
     if d["net_income"] <= 0:
         st.error("Please enter your net monthly income to continue.")

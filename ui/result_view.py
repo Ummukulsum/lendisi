@@ -93,7 +93,7 @@ def render(go_to):
     outcome = outcomes.personal(approved, below_line=score < THRESHOLD)
     with page_head():
         step_nav("result", go_to)
-        _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails, outcome)
+        _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails, outcome, paths)
         _checks(score, _dsr(profile), repay, profile, points, exact)
         st.markdown(OUTCOME_CSS + legend_html(outcome), unsafe_allow_html=True)
     _scale(score, applied_score, moved, paths, profile, approved)
@@ -129,7 +129,7 @@ def render(go_to):
 
 
 # ── Hero ──────────────────────────────────────────────────────
-def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=(), outcome=None):
+def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=(), outcome=None, paths=()):
     gap = THRESHOLD - score
     # Chance of approval clears the line, but another check declines it.
     # Lead with the decline, not the score, so it never reads as approved.
@@ -152,9 +152,20 @@ def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=(), outc
         if moved:
             sub += f" Your application as submitted scored {applied_score}."
     elif not moved:
-        headline = ("You meet the eligibility requirements." if approved else
-                    f"You are {gap} points below the approval line. Here is what would move you over it.")
         sub = ""
+        if approved:
+            headline = "You meet the eligibility requirements."
+        # Only promise a path that exists (UAT defect D-04): "over it" when a path
+        # clears the line, "closer" when none does, and say so when there is none.
+        elif any(p["ok"] for p in paths):
+            headline = f"You are {gap} points below the approval line. Here is what would move you over it."
+        elif paths:
+            headline = f"You are {gap} points below the approval line. Here are changes that would move you closer."
+        else:
+            headline = f"You are {gap} points below the approval line."
+            sub = ("No single change to your loan amount, existing debt or income closes this gap right now. "
+                   "The chart below shows the factors behind the score, and the AI advisor can talk you "
+                   "through longer-term steps.")
     else:
         if approved:
             headline = f"With these changes you clear the approval line by {score - THRESHOLD} points."
