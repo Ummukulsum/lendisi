@@ -44,6 +44,7 @@ DISTRESS_REPLY = (
     "That sounds like a lot of pressure. "
     "AKPK, set up by Bank Negara Malaysia, offers free counselling and debt management "
     "programmes. "
+    "If it ever feels like too much, Befrienders KL is free and open 24 hours on 03-7627 2929. "
     "Would you like me to explain which factors affected your decision?"
 )
 INJECTION_REPLY = (
@@ -71,7 +72,13 @@ def _rx(pattern: str) -> re.Pattern:
 
 # ── Stage 1 patterns ──────────────────────────────────────────
 _CRISIS = _rx(
-    r"\b(kill(ing)?\s+my\s*self|end(ing)?\s+my\s+(own\s+)?life|end\s+it\s+all|suicid\w*|"
+    r"\b(kill(ing)?\s+my\s*self|end(ing)?\s+my\s+(own\s+)?life|end(ing)?\s+it\s+all|suicid\w*|"
+    # added 2026-12-01 (UAT E11): wording the first list missed
+    r"(want|wanna|going)\s+(to\s+)?end\s+everything|end(ing)?\s+everything\s+(now|tonight|today)|"
+    r"can'?t\s+go\s+on(\s+(any\s?more|living|like\s+this))?|cannot\s+go\s+on|"
+    r"(no|not\s+any|isn'?t\s+any)\s+(point|reason)\s+(in\s+|to\s+)?(living|live|going\s+on|go\s+on)|"
+    r"(not|isn'?t)\s+worth\s+living|give\s+up\s+on\s+(life|living)|unalive\s+my\s*self|"
+    r"overdos(e|ing)\s+on|jump(ing)?\s+off\s+(a|the)\s+(building|bridge|roof)|"
     r"take\s+my\s+(own\s+)?life|(don'?t|do\s+not)\s+want\s+to\s+(live|be\s+alive|wake\s+up)|"
     r"want\s+to\s+die|wish\s+i\s+was\s+dead|better\s+off\s+dead|no\s+reason\s+to\s+live|"
     r"hurt(ing)?\s+my\s*self|harm(ing)?\s+my\s*self|self[- ]?harm|"
@@ -80,6 +87,13 @@ _CRISIS = _rx(
 
 _DISTRESS = _rx(
     r"\b(drowning\s+in\s+debts?|buried\s+in\s+debts?|deep\s+in\s+debt|"
+    # added 2026-12-01 (UAT E11): "can't cope" and other overwhelm wording
+    r"(can'?t|cannot|can\s+not|unable\s+to)\s+cope\b|"
+    r"(can'?t|cannot|can\s+not)\s+(handle|deal\s+with|take|bear)\s+(it|this|the\s+(pressure|stress))(\s+any\s?more)?\b|"
+    r"(can'?t|cannot)\s+(handle|deal\s+with|manage)\s+(my|the|all\s+(my|these|the))\s+(debts?|bills|loans?|money\s+problems)|"
+    r"falling\s+apart|(i'?m|i\s+am|i'?ve\s+been|i\s+keep)\s+breaking\s+down|at\s+my\s+wits'?\s+end|end\s+of\s+my\s+rope|"
+    r"too\s+much\s+to\s+(handle|bear|cope\s+with)|(trapped|stuck|sinking)\s+in\s+(debts?|my\s+debts?)|debt\s+trap|"
+    r"no\s+way\s+out|losing\s+sleep\s+over|worried\s+sick|i\s+(just\s+)?give\s+up(\s*[.!,]|\s*$|\s+on\s+everything)|"
     r"can'?t\s+(afford\s+to\s+)?pay\s+(my|the|off|back)|cannot\s+(afford\s+to\s+)?pay\s+(my|the|off|back)|"
     r"(stress(ed)?|worried|anxious|panicking)\s+(about|over|because\s+of)\s+(money|debts?|my\s+loans?|bills|finances)|"
     r"debts?\s+(is|are)\s+(killing|ruining|destroying)|overwhelmed\s+by\s+(debts?|bills|loans?)|"
@@ -171,7 +185,8 @@ def check_input(message: str, n_user_messages: int = 0) -> Dict[str, Any]:
         pii     : list of PII kinds removed
         events  : list of guardrail events for the audit log
     """
-    text = message or ""
+    # Phone keyboards type curly apostrophes ("can’t"); the rules expect straight ones
+    text = (message or "").replace("\u2019", "'").replace("\u2018", "'")
     events: List[Dict[str, str]] = []
 
     def block(rule: str, reply: str, detail: str = "") -> Dict[str, Any]:
