@@ -554,7 +554,7 @@ def afford_table(f, price_now, years_now, on_result=False):
     rows = affordability_table(f)
     if not rows:
         return
-    st.markdown('<div class="ln-h2 ln-form-h">How much car can you afford?</div>', unsafe_allow_html=True)
+    st.markdown('<div class="ln-h2 ln-form-h">YOUR CAR AFFORDABILITY ASSESSMENT</div>', unsafe_allow_html=True)
     comf = policy("comfortable_instalment_pct")
     ok, hi = policy("dsr_ok_pct"), policy("dsr_max_pct")
     head = (f'<tr><th>Tenure</th><th class="num">Comfortable<br><small>instalment ≤ {comf}% of income</small></th>'

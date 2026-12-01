@@ -66,8 +66,9 @@ def fairness_monitor_node(state: dict) -> dict:
     if len(log) >= 3:
         import pandas as pd
         df = pd.DataFrame(log)
-        if "gender" in df.columns and df["gender"].nunique() > 1:
-            rates = df.groupby("gender")["approved"].mean()
+        if {"gender", "prediction"}.issubset(df.columns) and df["gender"].nunique() > 1:
+            approved = df["prediction"].eq("Approved")
+            rates = approved.groupby(df["gender"]).mean()
             if "F" in rates.index and "M" in rates.index:
                 gap = abs(rates["M"] - rates["F"])
                 if gap > 0.25 and dir_running is None:
