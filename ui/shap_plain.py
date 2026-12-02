@@ -121,7 +121,7 @@ def summary_html(kind, base, final, factors, top=3):
     def items(rs, verb):
         return "".join(f"<li>{html.escape(_subject(l, v))} {verb} {_size(abs(e), cuts)}.</li>" for l, e, v in rs)
 
-    parts = [CSS, '<div class="ln-plain"><b class="ln-plain-h">In plain words</b>', f"<p>{lead}</p>"]
+    parts = [CSS, '<div class="ln-plain"><b class="ln-plain-h">For Your Understanding</b>', f"<p>{lead}</p>"]
     if helped:
         parts.append(f'<div class="ln-plain-k">What helped most</div><ul>{items(helped, up)}</ul>')
     if hurt:

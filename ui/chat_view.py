@@ -109,15 +109,17 @@ def render(go_to, new_application=None):
         if st.button("Start new chat", width="stretch", key="chat_new"):
             _new_chat()
             st.rerun()
-    # A separate, lower level: this one clears the application, not just the chat
-    st.markdown('<div class="ln-form-gap"></div>', unsafe_allow_html=True)
-    _, mid, _ = st.columns([1, 1, 1])
-    with mid:
-        if st.button("Start new application", type="primary", width="stretch", key="chat_new_app"):
-            if new_application:
-                new_application()
-            else:
-                go_to("form")
+    # A separate, lower level: this one clears the application, not just the chat.
+    # It sits in the pinned bottom bar (st.bottom, where st.chat_input lives), under the chat box.
+    bottom = getattr(st, "bottom", None) or st.container()
+    with bottom:
+        _, mid, _ = st.columns([1, 1, 1])
+        with mid:
+            if st.button("Start new application", type="primary", width="stretch", key="chat_new_app"):
+                if new_application:
+                    new_application()
+                else:
+                    go_to("form")
 
 # ============================================================
 # HELPERS
