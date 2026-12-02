@@ -63,7 +63,7 @@ def _ghost_landing_html() -> str:
     from ui.role_select import hero_html
     return (f'<div class="ln-ghost-inner">{hero_html()}'
             '<div class="ln-ghost-nav">'
-            '<div><span>APPLICANT VIEW</span>'
+            '<div><span>Applicant view</span>'
             '<small>Check your loan odds, inspect key factors, and discover ways to improve approval rate.</small></div></div></div>')
 
 
@@ -180,7 +180,7 @@ def _motion_css(sign: int) -> str:
 
 /* -- an ivory page: the header, and for an intro its three columns -- */
 .ln-ghost-page {{ --ln-ghost-bg: var(--ln-bg); background: var(--ln-bg);
-  --ln-sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Instrument Serif', Georgia, serif; font-family: var(--ln-sans); }}
+  --ln-sans: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; --ln-serif: var(--ln-sans); font-family: var(--ln-sans); }}
 .ln-ghost-page p, .ln-ghost-page h1, .ln-ghost-page li, .ln-ghost-page span {{ font-family: var(--ln-sans); }}
 .ln-ghost-page .ln-display em {{ font-family: var(--ln-serif); }}
 .ln-ghost-ed {{ max-width: 1360px; margin: 0 auto; padding: 44px 3rem 0; }}

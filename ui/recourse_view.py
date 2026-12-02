@@ -29,7 +29,7 @@ def render(go_to):
         with head:
             _title("You're Eligible.",
                    "Your application clears the approval line and the affordability limit. No changes are needed.")
-        st.success("Nothing to act on here — your profile already clears the model's approval line.")
+        st.success("Nothing to act on here: your profile already clears the model's approval line.")
         c_a, c_b = st.columns(2)
         with c_a:
             if st.button("Talk to the AI advisor", type="primary", width="stretch", key="rc_chat_ok"):
@@ -64,7 +64,7 @@ def render(go_to):
                 title = cf.get("label") or cf.get("badge") or f"Option {i + 1}"
                 st.markdown(f"**{title}**")
                 if i == 0:
-                    st.caption("Recommended — smallest change required")
+                    st.caption("Recommended: the smallest change")
             with c_feas:
                 feas = cf.get("feasibility", 50)
                 if feas >= 70:   st.success(f"Feasibility: {feas}%")
@@ -91,7 +91,7 @@ def render(go_to):
     st.divider()
     st.markdown(
         '<div class="disclaimer">'
-        'These options are AI-generated hypothetical scenarios — not financial advice. '
+        'These options are AI-generated hypothetical scenarios, not financial advice. '
         'Making these changes does not guarantee approval from any real lender. '
         'Consult a licensed financial advisor for personalised guidance. '
         'Research prototype using the Home Credit benchmark dataset.'
@@ -101,7 +101,7 @@ def render(go_to):
 
     with st.expander("How were these options calculated?"):
         st.markdown("""
-Generated using **DiCE (Diverse Counterfactual Explanations)** — Mothilal et al. (2020).
+Generated using **DiCE (Diverse Counterfactual Explanations)** (Mothilal et al., 2020).
 
 DiCE finds the smallest set of changes to your profile that would flip the model's decision to "approved".
 Three diverse options are generated so at least one is likely feasible for your situation.

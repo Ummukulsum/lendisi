@@ -44,32 +44,13 @@ def _expected_passcode():
     return code or os.environ.get("ANALYST_PASSCODE")
 
 
-LOADING_SECONDS = 1.4
-
-
-def _loading_screen():
-    """A short loading screen between "Open the dashboard" and the passcode: the Lendisi
-    balance tipping above a filling bar. Shown once, then the passcode form takes its place."""
-    import time
-    from ui.theme import scales_svg
-    holder = st.empty()
-    holder.markdown(
-        '<div class="ln-loading" role="status" aria-live="polite">'
-        f'<div class="ln-loading-scales">{scales_svg(150, label="Loading")}</div>'
-        f'<div class="ln-loading-bar"><span style="animation-duration:{LOADING_SECONDS}s"></span></div>'
-        '<div class="ln-loading-word">Loading</div>'
-        '<div class="ln-loading-sub">Opening the analyst dashboard</div></div>',
-        unsafe_allow_html=True)
-    time.sleep(LOADING_SECONDS)
-    holder.empty()
-
-
 def _passcode_gate() -> bool:
     """True once this session has entered the analyst passcode."""
     if st.session_state.get("analyst_ok"):
         return True
     if st.session_state.pop("analyst_loading", False):
-        _loading_screen()
+        from ui.theme import loading_screen
+        loading_screen("Opening the analyst dashboard")
     from ui.theme import page_head
     with page_head():
         st.markdown('<div class="ln-hero"><div><h1 class="ln-headline">Analyst Access</h1>'
@@ -100,35 +81,57 @@ def _passcode_gate() -> bool:
 PERF_SECTIONS = ["Approval model", "Repayment model", "Data & training",
                  "Car financing", "Credit cards", "Business (MSME)"]
 
-_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
-         'stroke-linejoin="round" aria-hidden="true">{}</svg>')
-DASH_CARDS = [
-    (_ICON.format('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>'),
-     "Retail Credit",
-     "Personal financing, credit cards, and car financing share a tuned Home Credit XGBoost model "
-     "augmented with product-specific rules and constraint layers."),
-    (_ICON.format('<path d="M4 21V8l6-4v17M10 21V10l10 3v8M3 21h18M13 15h1M17 15h1M13 18h1M17 18h1M6.5 11h1M6.5 15h1"/>'),
-     "Commercial Credit",
-     "Business financing is evaluated via a dedicated MSME bankruptcy risk model."),
-    (_ICON.format('<path d="M12 4v16M8 20h8M5 7h14"/><circle cx="12" cy="4" r="1"/>'
-                  '<path d="M5 7l-3 6h6zM19 7l-3 6h6z"/>'),
-     "Core Auditing",
-     "Local and global model explainability powered by TreeSHAP, alongside demographic parity and "
-     "equalized odds audits via Fairlearn."),
-]
 _PILL_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
               'aria-hidden="true"><path d="M3 20h18M6 20v-6M11 20V8M16 20v-9M21 20V5"/></svg>')
 
 
+def _model_aucs() -> dict:
+    """Each model's test-set ROC-AUC, from what is stored with it (no re-scoring here)."""
+    out = {}
+    try:
+        from model.predict import load_approval_model
+        out["approval"] = load_approval_model()["metrics"]["roc_auc"]
+    except Exception:
+        pass
+    try:
+        from model.predict_car import _repayment_metrics
+        out["repayment"] = _repayment_metrics().get("roc_auc")
+    except Exception:
+        pass
+    try:
+        from model.predict_msme import load_bundle
+        out["msme"] = load_bundle()[1]["metrics"]["roc_auc"]
+    except Exception:
+        pass
+    return out
+
+
+# The three models, what each decides, and where it is used (the header table)
+DASH_MODELS = [
+    ("approval", "Approval model", "Would a lender accept the application?", "Personal financing, credit cards"),
+    ("repayment", "Repayment model", "Will the borrower keep up repayments?",
+     "Personal financing, credit cards, car financing"),
+    ("msme", "Business (MSME) model", "Will the company fail within three years?", "Business financing"),
+]
+
+
 def _dash_header_html() -> str:
-    cards = "".join(f'<div class="ln-dcard">{icon}<div><b>{title}</b><span>{text}</span></div></div>'
-                    for icon, title, text in DASH_CARDS)
+    auc = _model_aucs()
+    rows = "".join(
+        f'<div class="ln-mrow"><b>{name}</b><span>{question}</span><span class="ln-muse">{used}</span>'
+        f'<span class="ln-mauc">{"" if auc.get(key) is None else f"{auc[key]:.2f}"}</span></div>'
+        for key, name, question, used in DASH_MODELS)
     return ('<div class="ln-dash-head">'
             f'<span class="ln-dash-pill">{_PILL_ICON}Analyst view</span>'
             '<h1 class="ln-headline">Model Overview &amp; Fairness Dashboard</h1>'
-            '<p class="ln-sub">A multi-model credit risk architecture evaluating retail and commercial portfolios '
-            'through automated decisioning pipelines and rigorous fairness audits.</p>'
-            f'<div class="ln-dcards">{cards}</div></div>')
+            '<p class="ln-sub">Three models sit behind every check Lendisi runs. Here you can see how well each '
+            'one performs, whether it treats groups of applicants fairly, and every result applicants have received.</p>'
+            '<div class="ln-mtable" role="table" aria-label="The three models">'
+            '<div class="ln-mrow ln-mhead" role="row"><span>Model</span><span>What it predicts</span>'
+            '<span>Used for</span><span class="ln-mauc">Test AUC</span></div>'
+            f'{rows}</div>'
+            '<p class="ln-mfoot">Explanations use TreeSHAP. Fairness is measured with Fairlearn '
+            '(disparate impact and equalised odds).</p></div>')
 
 
 DASH_CSS = """
@@ -138,14 +141,22 @@ DASH_CSS = """
 .ln-dash-pill svg { width: 20px; height: 20px; }
 .ln-dash-head .ln-headline [data-testid="stHeaderActionElements"] { display: none; }
 .ln-dash-head .ln-sub { max-width: 760px; }
-.ln-dcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 26px 0 0; }
-.ln-dcard { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; align-items: start;
-  padding: 18px 20px; border-radius: var(--ln-r-card); background: var(--ln-surface); border: 1px solid var(--ln-rule); }
-.ln-dcard svg { width: 38px; height: 38px; padding: 8px; box-sizing: border-box; border-radius: 10px;
-  background: var(--ln-pale); color: var(--ln-accent); }
-.ln-dcard b { display: block; font-size: 15.5px; font-weight: 700; color: var(--ln-ink); margin: 1px 0 6px; letter-spacing: -0.01em; }
-.ln-dcard span { display: block; font-size: 14px; line-height: 1.55; color: var(--ln-muted); }
-@media (max-width: 900px) { .ln-dcards { grid-template-columns: 1fr; } }
+/* the three models: a ruled table, not cards */
+.ln-mtable { margin: 28px 0 0; border-top: 1.5px solid var(--ln-ink); max-width: 1040px; }
+.ln-mrow { display: grid; grid-template-columns: 1.1fr 1.6fr 1.5fr 0.6fr; gap: 20px; align-items: baseline;
+  padding: 14px 0; border-bottom: 1px solid var(--ln-rule); font-size: 15px; color: var(--ln-ink); }
+.ln-mrow b { font-weight: 700; }
+.ln-mrow .ln-muse { color: var(--ln-muted); }
+.ln-mrow .ln-mauc { text-align: right; font-weight: 700; font-size: 17px; }
+.ln-mhead { padding: 8px 0; font-size: 13px; font-weight: 600; color: var(--ln-muted); }
+.ln-mhead .ln-mauc { font-size: 13px; font-weight: 600; }
+.ln-mfoot { margin: 10px 0 0 !important; font-size: 13.5px !important; color: var(--ln-muted) !important; }
+@media (max-width: 900px) {
+  .ln-mrow { grid-template-columns: 1fr auto; gap: 4px 16px; }
+  .ln-mrow > span:nth-child(2), .ln-mrow > span:nth-child(3) { grid-column: 1; }
+  .ln-mrow .ln-mauc { grid-column: 2; grid-row: 1; }
+  .ln-mhead > span:nth-child(2), .ln-mhead > span:nth-child(3) { display: none; }
+}
 /* the Model performance sections: a row of pills */
 .st-key-perf_section { margin: 6px 0 22px; }
 .st-key-perf_section button { background: var(--ln-surface) !important; border-color: var(--ln-rule) !important;
@@ -184,7 +195,7 @@ def render(go_to):
         if section == "Approval model":
             _approval_model_section()
         elif section == "Repayment model":
-            st.markdown("##### Repayment model · Test set")
+            st.markdown("##### Repayment model on the test set")
             st.caption("Will an approved applicant repay? Trained on approved loans only "
                        "(application_train.csv). Second check on the applicant screen.")
             metrics = _load_model_metrics()
@@ -235,8 +246,8 @@ def render(go_to):
 - **eval_metric:** AUC
                 """)
 
-            st.caption("Every decision the applicant screen makes is logged anonymously — "
-                       "see the Live Monitoring tab.")
+            st.caption("Every decision the applicant screen makes is logged anonymously. "
+                       "See the Live Monitoring tab.")
         elif section == "Car financing":
             products.car_model_section()
         elif section == "Credit cards":
@@ -248,7 +259,7 @@ def render(go_to):
     # TAB 2: FAIRNESS METRICS
     # ============================================================
     with tabs[1]:
-        st.markdown("##### Fairness Evaluation · Fairlearn · Test Set")
+        st.markdown("##### Fairness on the test set (Fairlearn)")
         st.caption(
             "Audited on the held-out test set across demographic subgroups, with session-level "
             "prediction logging approximating live monitoring."
@@ -281,7 +292,7 @@ def render(go_to):
             st.markdown("""
 **Disparate Impact Ratio (DIR)**
 Ratio of approval rates between demographic groups.
-Threshold ≥ 0.80 — the "80% rule" from the US Equal Credit Opportunity Act.
+Threshold ≥ 0.80, the "80% rule" from the US Equal Credit Opportunity Act.
 DIR < 0.80 means one group is approved at a significantly lower rate.
 
 **Equalised Odds difference**
@@ -303,7 +314,7 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
     # TAB 3: GLOBAL SHAP
     # ============================================================
     with tabs[2]:
-        st.markdown("##### Global Feature Importance · Mean |SHAP value| Across Test Set")
+        st.markdown("##### Which features matter most (mean |SHAP| on the test set)")
         st.caption("Monitor which features influence the model's decisions most overall.")
 
         importance = _load_global_shap()
@@ -331,7 +342,7 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
                 yaxis=dict(color=CHART["ink"], autorange="reversed"),
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
-                font=dict(family="Manrope, sans-serif", color=CHART["ink"]),
+                font=dict(family="Schibsted Grotesk, sans-serif", color=CHART["ink"]),
                 height=420,
                 margin=dict(l=10, r=80, t=20, b=40),
             )
@@ -339,7 +350,7 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
             st.info(
                 "Global SHAP = mean absolute SHAP value across all test-set predictions. "
                 "Generated using TreeSHAP (Lundberg & Lee, 2017). "
-                "EXT_SOURCE scores are external credit bureau signals — the strongest "
+                "EXT_SOURCE scores are external credit bureau signals, the strongest "
                 "predictors in the Home Credit dataset (Misheva et al., 2021; Bücker et al., 2022)."
             )
 
@@ -361,7 +372,7 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
         if not os.path.exists(x_path) or not os.path.exists(y_path):
             # ── Fallback: pre-loaded demo cases ──────────────────
             st.info(
-                "X_test.csv not found in model/ — showing demo cases. "
+                "X_test.csv not found in model/, so demo cases are shown. "
                 "Download X_test.csv and y_test.csv from Colab and place "
                 "them in the model/ folder to explore real test cases."
             )
@@ -498,8 +509,8 @@ def _render_live_cases(x_path: str, y_path: str):
                     st.success("✓ Model prediction matches actual outcome")
                 else:
                     st.warning(
-                        "Model prediction does NOT match actual outcome — "
-                        "this is a misclassification worth investigating"
+                        "The model's prediction does not match the actual outcome. "
+                        "This misclassification is worth investigating."
                     )
 
                 # SHAP explanation
@@ -538,7 +549,7 @@ def _render_live_cases(x_path: str, y_path: str):
                 ))
                 fig2.update_layout(
                     title=dict(
-                        text=f"Local SHAP — Test record {selected_row} ({model_str})",
+                        text=f"Local SHAP for test record {selected_row} ({model_str})",
                         font=dict(color="#17382B", size=13)
                     ),
                     xaxis=dict(
@@ -551,7 +562,7 @@ def _render_live_cases(x_path: str, y_path: str):
                     yaxis=dict(color=CHART["ink"], autorange="reversed"),
                     plot_bgcolor="rgba(0,0,0,0)",
                     paper_bgcolor="rgba(0,0,0,0)",
-                    font=dict(family="Manrope, sans-serif", color=CHART["ink"]),
+                    font=dict(family="Schibsted Grotesk, sans-serif", color=CHART["ink"]),
                     height=max(300, len(pairs) * 42),
                     margin=dict(l=10, r=90, t=40, b=40),
                 )
@@ -568,9 +579,9 @@ def _render_live_cases(x_path: str, y_path: str):
 def _render_demo_cases():
     """Pre-loaded example cases shown when test set files are missing."""
     case_options = {
-        "High-risk rejection (22% prob · Female · Self-employed · RM 1,800/mo)": "high_risk",
-        "Borderline case (52% prob · Male · Working · RM 4,200/mo)":             "borderline",
-        "Clear approval (88% prob · Male · State servant · RM 7,500/mo)":        "approval",
+        "High-risk rejection (22% prob, female, self-employed, RM 1,800/mo)": "high_risk",
+        "Borderline case (52% prob, male, working, RM 4,200/mo)":             "borderline",
+        "Clear approval (88% prob, male, state servant, RM 7,500/mo)":        "approval",
     }
     selected_label = st.selectbox("Select a demo case:", list(case_options.keys()))
     case_key       = case_options[selected_label]
@@ -580,9 +591,9 @@ def _render_demo_cases():
     pct      = case["prob"]
 
     if approved:
-        st.success(f"**Approved · {pct}%** — {selected_label}")
+        st.success(f"**Approved at {pct}%**: {selected_label}")
     else:
-        st.error(f"**Rejected · {pct}%** — {selected_label}")
+        st.error(f"**Rejected at {pct}%**: {selected_label}")
 
     shap_vals  = case["shap"]
     features_d = [f for f, _ in shap_vals]
@@ -608,7 +619,7 @@ def _render_demo_cases():
         yaxis=dict(color=CHART["ink"], autorange="reversed"),
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Manrope, sans-serif", color=CHART["ink"]),
+        font=dict(family="Schibsted Grotesk, sans-serif", color=CHART["ink"]),
         height=340,
         margin=dict(l=10, r=90, t=40, b=40),
     )
@@ -656,7 +667,7 @@ DEMO_CASES = {
 # TAB 5: LIVE MONITORING — reads the audit log
 # ============================================================
 def _live_monitoring():
-    st.markdown("##### Live Monitoring · Every Applicant's Results")
+    st.markdown("##### Every applicant's result, as it is logged")
     st.caption("Anonymous record of each applicant's assessment made on Lendisi.")
     try:
         from storage import audit_log
@@ -728,7 +739,7 @@ def _live_monitoring():
                       ("PASS" if dir_val >= DIR_THRESHOLD else "FAIL"),
         })
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-    st.caption(f"DIR threshold ≥ {DIR_THRESHOLD}. Small samples are noisy — "
+    st.caption(f"DIR threshold ≥ {DIR_THRESHOLD}. Small samples are noisy, so "
                f"alerts are raised only after 10 logged decisions. Alerts are judged separately "
                f"for car checks and for personal financing with cards"
                + (". Pick a product above: mixing products here can hide or create gaps."
@@ -832,10 +843,10 @@ def _advisor_source_monitoring(audit_log):
 # ============================================================
 def _msme_model_section():
     """Test-set results of the business (MSME) financial-health model."""
-    st.markdown("##### Business (MSME) model · Test set")
+    st.markdown("##### Business (MSME) model on the test set")
     st.caption("Risk of business failure within 3 years from 12 ratios of the annual accounts. "
                "Trained on the Polish Companies Bankruptcy dataset (UCI, 10,416 companies, 2000–2013). "
-               "Script: model/train_msme_model.py · report: model/msme_report.txt")
+               "Script: model/train_msme_model.py. Report: model/msme_report.txt")
     try:
         from model.predict_msme import available, load_bundle
         if not available():
@@ -852,10 +863,10 @@ def _msme_model_section():
     c3.metric("Approval rate", f"{m['approval_rate']:.1%}")
     c4.metric("Risk limit", f"{info['threshold'] * 100:.1f}%", help="Chosen on a validation split (max F1)")
     c5, c6, c7, c8 = st.columns(4)
-    c5.metric("DIR · small vs large", f"{m['DIR_small_large']:.3f}",
+    c5.metric("DIR, small vs large", f"{m['DIR_small_large']:.3f}",
               delta="Pass" if m["DIR_small_large"] >= 0.8 else "Fail",
               delta_color="normal" if m["DIR_small_large"] >= 0.8 else "inverse")
-    c6.metric("EOD · small vs large", f"{m['EOD_small_large']:.3f}",
+    c6.metric("EOD, small vs large", f"{m['EOD_small_large']:.3f}",
               delta="Pass" if m["EOD_small_large"] <= 0.1 else "Fail",
               delta_color="normal" if m["EOD_small_large"] <= 0.1 else "inverse")
     c7.metric("Unconstrained AUC (CV)", f"{m['cv_auc_unconstrained']:.3f}",
@@ -872,7 +883,7 @@ def _msme_model_section():
 
 def _approval_model_section():
     """Test-set results of the approval model (train_approval_model.py)."""
-    st.markdown("##### Approval model · Test set")
+    st.markdown("##### Approval model on the test set")
     st.caption("Would a lender accept the application? Trained on past Approved / Refused "
                "applications (previous_application.csv). Its chance of approval is the main "
                "score on the applicant screen.")
@@ -893,10 +904,10 @@ def _approval_model_section():
                    "approves the same share Home Credit did.")
     c5, c6, c7, c8 = st.columns(4)
     for col, key, label, limit, good in (
-        (c5, "DIR_gender", "DIR · gender", 0.80, lambda v: v >= 0.80),
-        (c6, "EOD_gender", "EOD · gender", 0.10, lambda v: v <= 0.10),
-        (c7, "DIR_income_type", "DIR · income type", 0.80, lambda v: v >= 0.80),
-        (c8, "EOD_income_type", "EOD · income type", 0.10, lambda v: v <= 0.10),
+        (c5, "DIR_gender", "DIR by gender", 0.80, lambda v: v >= 0.80),
+        (c6, "EOD_gender", "EOD by gender", 0.10, lambda v: v <= 0.10),
+        (c7, "DIR_income_type", "DIR by income type", 0.80, lambda v: v >= 0.80),
+        (c8, "EOD_income_type", "EOD by income type", 0.10, lambda v: v <= 0.10),
     ):
         v = m.get(key)
         if v is not None:

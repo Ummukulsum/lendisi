@@ -21,6 +21,9 @@ from loan_offers.loan_offers import render_loan_type_picker, render_offer_compar
 
 def render(go_to):
     """Renders the applicant profile input form."""
+    if st.session_state.pop("applicant_loading", False):    # set by "Start my application"
+        from ui.theme import loading_screen
+        loading_screen("Opening your application form")
 
     # ── Step indicator ────────────────────────────────────────
     from ui.steps import step_nav
@@ -147,7 +150,7 @@ def render(go_to):
         gender = st.selectbox(
             "Gender", options=["M", "F"], index=_prev_index("gender", ["M", "F"]), placeholder=pick,
             format_func=lambda x: "Male" if x == "M" else "Female",
-            help=("Collected for AI fairness monitoring only — not used as a credit decision factor. "
+            help=("Collected for AI fairness monitoring only. It is not used as a credit decision factor. "
                   "Supports the Fairness principle of the AICB AI Governance Framework."),
         )
 
@@ -370,7 +373,7 @@ def render(go_to):
 
             except FileNotFoundError:
                 st.warning(
-                    "Model files not found — running in demo mode. "
+                    "Model files not found, so Lendisi is running in demo mode. "
                     "Download the .pkl files from Colab and place them in `model/`."
                 )
                 _load_demo_values()
@@ -409,7 +412,7 @@ def _load_demo_values():
     )
     st.session_state.counterfactuals = [
         {
-            "label": "Option 1 — Reduce monthly debt payments",
+            "label": "Option 1: Reduce monthly debt payments",
             "changes": [
                 {"label": "Monthly debt payments (RM)", "from_val": 600, "to_val": 420}
             ],
@@ -421,7 +424,7 @@ def _load_demo_values():
             ),
         },
         {
-            "label": "Option 2 — Increase monthly income",
+            "label": "Option 2: Increase monthly income",
             "changes": [
                 {"label": "Monthly income (RM)", "from_val": 3500, "to_val": 4800}
             ],
@@ -432,7 +435,7 @@ def _load_demo_values():
             ),
         },
         {
-            "label": "Option 3 — Request a smaller loan",
+            "label": "Option 3: Request a smaller loan",
             "changes": [
                 {"label": "Loan amount requested (RM)", "from_val": 20000, "to_val": 14000}
             ],

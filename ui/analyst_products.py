@@ -82,7 +82,7 @@ def car_model_section():
     st.markdown("##### Car financing (hire purchase) check")
     st.caption("Rules first, then the repayment model. Legal limits make an application impossible "
                "as entered; bank-practice rules make it Unlikely; the model can only move a passing "
-               "application to Borderline. Script: model/predict_car.py · rules: model/car_policy.py")
+               "application to Borderline. Script: model/predict_car.py. Rules: model/car_policy.py")
     try:
         from model.car_policy import CAR_POLICY
         from model.predict_car import reference
@@ -108,9 +108,9 @@ def car_model_section():
               help="If the model alone could say Unlikely, this share of the people it turned "
                    "away would have repaid. That is why it can only say Borderline.")
     c5, c6, c7, c8 = st.columns(4)
-    c5.metric("Default rate · below band", f"{y[p < h['band_lo']].mean():.1%}")
-    c6.metric("Default rate · Borderline band", f"{y[border].mean():.1%}" if border.any() else "—")
-    c7.metric("Default rate · at/above line", f"{y[high].mean():.1%}" if high.any() else "—")
+    c5.metric("Default rate below the band", f"{y[p < h['band_lo']].mean():.1%}")
+    c6.metric("Default rate in the Borderline band", f"{y[border].mean():.1%}" if border.any() else "—")
+    c7.metric("Default rate at or above the line", f"{y[high].mean():.1%}" if high.any() else "—")
     c8.metric("Held-out rows", f"{len(p):,}")
     st.caption("The held-out rows are Home Credit cash loans and cards, not car loans, scored with "
                "instalment ÷ loan fixed at its median as the car check does. Read the default rates "
@@ -189,7 +189,7 @@ def card_section():
 
 # ── Fairness tab ───────────────────────────────────────────────
 def car_fairness_section():
-    st.markdown("##### Car check · fairness by age")
+    st.markdown("##### Car check: fairness by age")
     st.caption("Age is a model input and also a rule (age at end of loan), so the two layers are "
                "measured separately. Gender is not a model input; its fairness is measured above.")
     try:
@@ -200,7 +200,7 @@ def car_fairness_section():
         return
     from fairness.fairness_evaluator import DIR_THRESHOLD, EQUALIZED_ODDS_THRESHOLD
 
-    st.markdown("###### Model layer · held-out data")
+    st.markdown("###### Model layer, on held-out data")
     p, y, age = h["p"], h["y"], h["age"]
     clear = p < h["band_lo"]                     # no model flag at all
     below = p < h["thr"]                         # not at the line
@@ -221,20 +221,20 @@ def car_fairness_section():
     eod = max(t["repayers with no flag"].max() - t["repayers with no flag"].min(),
               t["defaulters with no flag"].max() - t["defaulters with no flag"].min())
     c0, c1, c2, c3 = st.columns(4)
-    c0.metric("DIR · below the line", f"{dir_line:.3f}",
+    c0.metric("DIR, below the line", f"{dir_line:.3f}",
               delta="Pass" if dir_line >= DIR_THRESHOLD else "Fail",
               delta_color="normal" if dir_line >= DIR_THRESHOLD else "inverse",
               help="Lowest ÷ highest share of an age band below the model's line (no 'high risk' flag).")
-    c1.metric("DIR · no model flag", f"{dir_val:.3f}",
+    c1.metric("DIR, no model flag", f"{dir_val:.3f}",
               delta="Pass" if dir_val >= DIR_THRESHOLD else "Fail",
               delta_color="normal" if dir_val >= DIR_THRESHOLD else "inverse",
               help="Lowest ÷ highest share of an age band with no Borderline flag from the model at all.")
-    c2.metric("EOD · age band", f"{eod:.3f}",
+    c2.metric("EOD by age band", f"{eod:.3f}",
               delta="Pass" if eod <= EQUALIZED_ODDS_THRESHOLD else "Fail",
               delta_color="normal" if eod <= EQUALIZED_ODDS_THRESHOLD else "inverse",
               help="Largest gap between age bands in the share of repayers (or of defaulters) "
                    "who get no model flag.")
-    c3.metric("Default rate · highest / lowest", f"{t['default rate'].max():.1%} / {t['default rate'].min():.1%}")
+    c3.metric("Default rate, highest and lowest", f"{t['default rate'].max():.1%} / {t['default rate'].min():.1%}")
     fmt = {c: "{:.1%}" for c in t.columns if c not in ("age band", "rows")}
     st.dataframe(t.style.format(fmt), width="stretch", hide_index=True)
     st.caption("Younger applicants are flagged more often, and they also default more often in the data "
@@ -243,7 +243,7 @@ def car_fairness_section():
                "Mitigation in the design: a model flag only ever gives Borderline, never Unlikely, and the "
                "result shows the reasons, so the applicant can still apply and the bank decides.")
 
-    st.markdown("###### Rule layer · age at end of loan")
+    st.markdown("###### Rule layer: age at the end of the loan")
     lim, tmax = CAR_POLICY["max_age_at_end"]["value"], CAR_POLICY["max_tenure_new_years"]["value"]
     ages = [21, 30, 45, 55, 60, 61, 62, 63, 65, 68]
     rule = pd.DataFrame([{"age": a, "longest tenure allowed (new car)": max(0, min(tmax, lim - a)),

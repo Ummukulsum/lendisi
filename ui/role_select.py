@@ -28,12 +28,12 @@ COLS = [46, 22, 32]        # intro: left text | building | journey (also used by
 # ── Landing styles (original design) ──────────────────────────
 LANDING_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
-/* the landing keeps its original type: Inter, with Playfair Display for the promise */
-.ln-ghost-landing { --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Playfair Display', Georgia, serif; }
+@import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap');
+/* the landing uses the app's one typeface, Schibsted Grotesk */
+.ln-ghost-landing { --ln-sans: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; --ln-serif: var(--ln-sans); }
 :root { --ln-forest: #14532D; --ln-sage: #86A897; --ln-mist: #E6EDE8; --ln-mist-ink: #14532D;
         --ln-sage-ink: #0F2A1B; --ln-pill: #14532D; --ln-pill-hover: #0F3F22;
-        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #E8F5E9 0%, #CDE9CF 50%, #A5D6A7 100%);
+        --ln-land-bg: #E8F5E9;   /* flat, the app's own day background */
         --ln-land-deep: #CDE9CF; --ln-land-accent: #2E7D32; --ln-land-ink: #0F3D14; --ln-land-soft: #3D5A43;
         --ln-land-chrome: #1B5E20; --ln-land-line: rgba(27, 94, 32, 0.32); --ln-land-line-hi: rgba(27, 94, 32, 0.62);
         --ln-land-fill: rgba(250, 248, 242, 0.62); --ln-land-glow: rgba(46, 125, 50, 0.16); --ln-land-focus: #1B5E20;
@@ -51,9 +51,8 @@ LANDING_CSS = """
 @media (max-width: 640px) { .ln-landhero .ln-kicker.ln-tagline { font-size: 9.5px; letter-spacing: 0.08em; } }
 .ln-landhero .ln-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ln-land-soft); }
-.ln-landhero h1 { font-family: var(--ln-serif) !important; font-size: clamp(32px, 4.3vw, 54px); line-height: 1.08;
-  font-weight: 700; letter-spacing: -0.015em; margin: 0; padding: 0; color: var(--ln-land-ink); }
-.ln-landhero h1 em { font-style: normal; color: var(--ln-land-accent); }
+.ln-landhero h1 { font-family: var(--ln-sans) !important; font-size: clamp(32px, 4.3vw, 54px); line-height: 1.06;
+  font-weight: 800; letter-spacing: -0.02em; margin: 0; padding: 0; color: var(--ln-land-ink); text-wrap: balance; }
 .ln-landhero p { font-size: 16px; line-height: 1.65; color: var(--ln-land-soft); margin: 4px auto 0; max-width: 58ch; }
 .ln-ghost .ln-stagger > * { animation: none !important; }
 
@@ -71,18 +70,15 @@ LANDING_CSS = """
   transition: background .45s ease, border-color .45s ease; }
 .st-key-btn_analyst button p, .st-key-btn_applicant button p {
   color: var(--ln-land-ink) !important; font-size: clamp(19px, 1.9vw, 23px) !important; font-weight: 800;
-  letter-spacing: 0.06em; transition: transform .45s var(--ln-land-ease); }
+  letter-spacing: -0.01em; transition: transform .45s var(--ln-land-ease); }
 .ln-opt-note { position: absolute; left: 0; right: 0; bottom: 20px; margin: 0 auto !important; max-width: 46ch;
   text-align: center; font-size: 14px !important; line-height: 1.45 !important; color: var(--ln-land-soft); pointer-events: none;
   opacity: 0.8; transition: opacity .45s ease; }
 .st-key-ln_opt_analyst [data-testid="stMarkdownContainer"], .st-key-ln_opt_applicant [data-testid="stMarkdownContainer"] { margin: 0; }
 /* hover / keyboard focus: the chosen side lights up, the other side steps back */
-.stApp .st-key-btn_analyst button:is(:hover, :focus-visible) {
-  background: radial-gradient(90% 120% at 0% 50%, var(--ln-land-glow), var(--ln-land-fill) 70%) !important;
-  border-color: var(--ln-land-line-hi) !important; }
+.stApp .st-key-btn_analyst button:is(:hover, :focus-visible),
 .stApp .st-key-btn_applicant button:is(:hover, :focus-visible) {
-  background: radial-gradient(90% 120% at 100% 50%, var(--ln-land-glow), var(--ln-land-fill) 70%) !important;
-  border-color: var(--ln-land-line-hi) !important; }
+  background: var(--ln-land-panel) !important; border-color: var(--ln-land-line-hi) !important; }
 .st-key-ln_nav button:is(:hover, :focus-visible) p { transform: scale(1.05); }
 .st-key-ln_opt_analyst:has(button:is(:hover, :focus-visible)) .ln-opt-note,
 .st-key-ln_opt_applicant:has(button:is(:hover, :focus-visible)) .ln-opt-note { opacity: 1; }
@@ -112,7 +108,7 @@ NIGHT_LANDING = """
 <style>
 :root { --ln-forest: #103F24; --ln-sage: #1B3527; --ln-mist: #102419; --ln-mist-ink: #4ADE80;
         --ln-sage-ink: #E8F5EC; --ln-pill: #166534; --ln-pill-hover: #15803D;
-        --ln-land-bg: radial-gradient(120% 85% at 50% -10%, #0F3A22 0%, #0A2716 50%, #04170B 100%);
+        --ln-land-bg: #0A2716;   /* flat deep forest */
         --ln-land-deep: #0A2716; --ln-land-accent: #4ADE80; --ln-land-ink: #FFFFFF; --ln-land-soft: #A9C4B3;
         --ln-land-chrome: #E3EEE7; --ln-land-line: rgba(255, 255, 255, 0.30); --ln-land-line-hi: rgba(255, 255, 255, 0.55);
         --ln-land-fill: rgba(255, 255, 255, 0.04); --ln-land-glow: rgba(34, 197, 94, 0.20); --ln-land-focus: #FFFFFF;
@@ -123,10 +119,10 @@ NIGHT_LANDING = """
 # The landing fills the whole window with its gradient (pale green by day, deep forest by night).
 LANDING_PAGE_BG = """
 <style>
-:root { --ln-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; --ln-serif: 'Playfair Display', Georgia, serif; }
+:root { --ln-sans: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; --ln-serif: var(--ln-sans); }
 /* as before: text in spans (the kicker) keeps Streamlit's own face here */
 .stApp { font-variant-numeric: normal; }
-.st-key-ln_land [data-testid="stMarkdownContainer"], .st-key-ln_about [data-testid="stMarkdownContainer"] { font-family: "Source Sans", sans-serif; }
+.st-key-ln_land [data-testid="stMarkdownContainer"], .st-key-ln_about [data-testid="stMarkdownContainer"] { font-family: var(--ln-sans); }
 .block-container { max-width: 1200px; padding-top: 3.5rem !important; padding-left: 5rem !important; padding-right: 5rem !important; }
 @media (max-width: 640px) { .block-container { padding-left: 1rem !important; padding-right: 1rem !important; } }
 /* the landing's header is just the day/night switch, in white, with no rule under it */
@@ -175,11 +171,10 @@ INTRO_CSS = """
   background: var(--ln-pale); color: var(--ln-ink); font-size: 15px; font-weight: 600; margin: 0 0 30px; }
 .ln-pill svg { width: 22px; height: 22px; }
 .ln-display { font-family: var(--ln-sans) !important; font-size: clamp(38px, 3.9vw, 58px) !important; line-height: 1.04 !important;
-  font-weight: 600 !important; letter-spacing: -0.042em !important; color: var(--ln-ink) !important; margin: 0 !important;
+  font-weight: 700 !important; letter-spacing: -0.02em !important; color: var(--ln-ink) !important; margin: 0 !important;
   padding: 0 !important; text-wrap: balance; }
 .ln-display .l1 { display: block; text-wrap: balance; }
-.ln-display em { display: block; font-family: var(--ln-serif); font-style: italic; font-weight: 400; letter-spacing: -0.012em;
-  font-size: 1.08em; line-height: 1.02; color: var(--ln-serif-ink); }
+.ln-display em { display: block; font-style: normal; }
 .ln-display [data-testid="stHeaderActionElements"] { display: none; }
 .ln-lede { font-size: 18px !important; line-height: 1.6 !important; color: var(--ln-muted) !important; margin: 26px 0 0 !important;
   max-width: 46ch; }
@@ -192,8 +187,8 @@ INTRO_CSS = """
 .ln-benefits li:first-child { padding-left: 0; }
 .ln-benefits svg { width: 34px; height: 34px; color: var(--ln-accent); }
 
-/* ---- actions: one primary pill, centred under the benefits (which are 3 x 150px wide) ---- */
-.st-key-ln_cta { max-width: 450px; justify-content: center; align-items: center; }
+/* ---- actions: one primary pill, left-aligned under the text ---- */
+.st-key-ln_cta { max-width: 450px; justify-content: flex-start; align-items: center; margin-top: 34px; }
 .st-key-ln_cta .stButton > button[kind="primary"] { min-height: 64px; padding-left: 44px !important; padding-right: 44px !important; }
 .st-key-ln_cta .stButton > button[kind="primary"] p { font-size: 17.5px; }
 .st-key-ln_cta .stButton > button[kind="primary"]::after { display: none !important; }
@@ -210,8 +205,8 @@ INTRO_CSS = """
 .ln-cta-note { font-size: 14px !important; color: var(--ln-muted) !important; margin: 18px 0 0 !important; max-width: 52ch; }
 
 /* ---- right: the journey ---- */
-.ln-jlabel { display: flex; align-items: center; gap: 18px; margin: 34px 0 34px; font-size: 13px; font-weight: 700;
-  letter-spacing: 0.26em; text-transform: uppercase; color: var(--ln-ink); }
+.ln-jlabel { display: flex; align-items: center; gap: 18px; margin: 34px 0 34px; font-size: 17px; font-weight: 700;
+  letter-spacing: -0.01em; color: var(--ln-ink); }
 .ln-jlabel::after { content: ""; flex: 1; height: 1px; background: var(--ln-rule); }
 .ln-jsteps { list-style: none; margin: 0 !important; padding: 0 !important; position: relative; display: flex !important; flex-direction: column; gap: 22px; }
 /* the connecting line runs from the first marker's centre to the last one's */
@@ -297,7 +292,6 @@ ROLES = {
         headline="Understand your loan.", accent="Plan your next step.",
         lede="Get a clear explanation of your result for personal, credit card, car or business financing, "
              "and explore ways to improve your eligibility.",
-        benefits=[("shield", "Transparent results"), ("bulb", "Actionable insights"), ("routes", "Explore options")],
         journey_label="Your loan journey",
         steps=[("profile", "Enter your financial information",
                 "Tell us about yourself, your income, debts, and the loan you want. "
@@ -312,7 +306,6 @@ ROLES = {
         headline="Inspect how models decide.", accent="Audit their fairness.",
         lede="Review test accuracy, core feature weights, and strict fairness compliance across personal, "
              "car, and business loan portfolios.",
-        benefits=[("gauge", "Model accuracy"), ("scale", "Fairness checks"), ("pulse", "Live monitoring")],
         journey_label="Your review path",
         steps=[("lock", "Enter the passcode",
                 "For an authorized access environment for credit analysts, researchers, and policymakers."),
@@ -341,7 +334,7 @@ def hero_html() -> str:
     return ('<div class="ln-landhero ln-stagger">'
             f'<div class="ln-hero-logo"><div class="ln-brandlock">{logo_html("white" if night else "forest", 64)}'
             '<span class="ln-kicker ln-tagline">Smart loan decision support</span></div></div>'
-            '<h1>See why your loan declined,<br>and <em>what would change it.</em></h1>'
+            '<h1>See why your loan was declined, and what would change it.</h1>'
             '<p>No more guessing why a loan was declined. Lendisi walks you through every factor behind '
             'a decision and maps out the simplest path to getting approved.</p>'
             '</div>')
@@ -359,7 +352,7 @@ def render(go_to):
         # "Analyst portal" link in the header (app.py, analyst_portal_button()).
         with st.container(key="ln_nav"):
             with st.container(key="ln_opt_applicant"):
-                if st.button("APPLICANT VIEW", key="btn_applicant", width="stretch"):
+                if st.button("Applicant view", key="btn_applicant", width="stretch"):
                     _choose("applicant", go_to)
                 st.markdown('<p class="ln-opt-note">Check your loan odds, inspect key factors, and discover ways to improve approval rate.</p>',
                             unsafe_allow_html=True)
@@ -411,7 +404,9 @@ def intro_hero_html(c: dict) -> str:
     return (f'<div class="ln-stagger">{pill}'
             f'<h1 class="ln-display"><span class="l1">{html.escape(c["headline"])}</span><em>{html.escape(c["accent"])}</em></h1>'
             f'<p class="ln-lede">{html.escape(c["lede"])}</p>'
-            f'<div class="ln-benefit-block"><div class="ln-short-rule"></div>{benefits}</div></div>')
+            # the icon "benefits" row was removed (it repeated the journey steps); kept optional
+            + (f'<div class="ln-benefit-block"><div class="ln-short-rule"></div>{benefits}</div>' if benefits else '')
+            + '</div>')
 
 
 def journey_html(c: dict) -> str:
@@ -461,6 +456,8 @@ def render_intro(go_to):
             st.session_state.role = role
             if role == "analyst" and not st.session_state.get("analyst_ok"):
                 st.session_state.analyst_loading = True    # one short loading screen before the passcode
+            elif role == "applicant":
+                st.session_state.applicant_loading = True  # one short loading screen before the loan form
             go_to(r["screen"])
 
     def back():

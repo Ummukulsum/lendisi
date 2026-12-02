@@ -19,9 +19,9 @@
 #            --ln-btn / --ln-btn-ink / --ln-btn-hover   primary buttons
 #            --ln-serif-ink the editorial accent line in big headlines
 #            --ln-good / --ln-bad / --ln-warn   outcomes
-#   type     --ln-sans  Manrope (everything, figures use tabular numbers)
-#            --ln-serif Instrument Serif (one accent line in a hero, nowhere else)
-#            Two families only: --ln-mono is an alias of --ln-sans.
+#   type     --ln-sans  Schibsted Grotesk (everything, landing included). Figures are its
+#            normal proportional figures: its tabular figures leave gaps around a decimal point.
+#            One family only: --ln-serif and --ln-mono are aliases of --ln-sans.
 #   shape    --ln-r-ctl 8px inputs · --ln-r-btn pill buttons
 #            --ln-r-card 14px panels · --ln-r-panel 18px large panels
 #   depth    flat: --ln-shadow is "none" (kept so older rules stay valid)
@@ -112,6 +112,26 @@ def scales_svg(size: int = 22, still: bool = False, label: str = "") -> str:
             + '</g></svg>')
 
 
+LOADING_SECONDS = 1.4
+
+
+def loading_screen(sub: str):
+    """A short full-page loading screen: the Lendisi balance tipping above a filling bar.
+    Shown once while a screen opens (applicant form, analyst passcode), then removed."""
+    import time
+    import streamlit as st
+    holder = st.empty()
+    holder.markdown(
+        '<div class="ln-loading" role="status" aria-live="polite">'
+        f'<div class="ln-loading-scales">{scales_svg(150, label="Loading")}</div>'
+        f'<div class="ln-loading-bar"><span style="animation-duration:{LOADING_SECONDS}s"></span></div>'
+        '<div class="ln-loading-word">Loading</div>'
+        f'<div class="ln-loading-sub">{sub}</div></div>',
+        unsafe_allow_html=True)
+    time.sleep(LOADING_SECONDS)
+    holder.empty()
+
+
 def logo_html(variant: str = "auto", height: int = 36) -> str:
     """The Lendisi logo as an inline <img> (falls back to the word mark).
     variant "auto" picks the forest logo by day and the ivory one by night."""
@@ -135,7 +155,7 @@ ARROW_L = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap');
 
 :root {
   --ln-bg: #E8F5E9; --ln-surface: #FAF8F2; --ln-pale: #D3ECD5; --ln-sage: #A5D6A7; --ln-sage-deep: #66BB6A;
@@ -144,8 +164,8 @@ CSS = """
   --ln-btn: #1B5E20; --ln-btn-ink: #FFFFFF; --ln-btn-hover: #134517;
   --ln-good: #2E7D32; --ln-bad: #B23B2E; --ln-warn: #9A5B0C; --ln-zone: #C8E6C9; --ln-brand: #1B5E20;
   --ln-beige: #F3F0E7;
-  --ln-sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
-  --ln-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --ln-sans: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --ln-serif: var(--ln-sans);
   --ln-mono: var(--ln-sans);
   --ln-r-ctl: 8px; --ln-r-btn: 999px; --ln-r-card: 14px; --ln-r-panel: 18px;
   --ln-shadow: none; --ln-shadow-lift: none;
@@ -160,8 +180,10 @@ CSS = """
 
 /* ---- Base ---- */
 .stApp, .stMarkdown, [data-testid="stMarkdownContainer"], p, li, label, input, textarea, button,
-h1, h2, h3, h4, h5, h6 { font-family: var(--ln-sans); }
-.stApp { font-variant-numeric: tabular-nums; color: var(--ln-ink); }
+/* Streamlit gives headings its own face (Source Sans) with higher specificity: use the app's one typeface */
+h1, h2, h3, h4, h5, h6, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+.stApp [data-testid="stHeadingWithActionElements"], .ln-headline { font-family: var(--ln-sans) !important; }
+.stApp { font-variant-numeric: lining-nums proportional-nums; color: var(--ln-ink); }
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stBottom"],
 [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] { background: var(--ln-bg) !important; }
 [data-testid="stHeader"] { background: transparent !important; }
@@ -172,8 +194,8 @@ h1, h2, h3, h4 { letter-spacing: -0.025em; color: var(--ln-ink); }
 /* section titles (##### in the dashboards) and small labels (######), same scale on every page */
 .stApp h5 { font-size: 20px !important; font-weight: 700 !important; letter-spacing: -0.015em; color: var(--ln-ink);
   margin: 10px 0 6px !important; padding: 0 !important; }
-.stApp h6 { font-size: 12px !important; font-weight: 700 !important; letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--ln-muted); margin: 20px 0 8px !important; padding: 0 !important; }
+.stApp h6 { font-size: 15px !important; font-weight: 700 !important; letter-spacing: -0.005em;
+  color: var(--ln-ink); margin: 22px 0 8px !important; padding: 0 !important; }
 hr { border-color: var(--ln-rule) !important; }
 /* blocks that only carry a <style> take no space (each would otherwise add a gap) */
 [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style):not(:has([data-testid="stMarkdownContainer"] > :not(style))) {
@@ -224,16 +246,11 @@ hr { border-color: var(--ln-rule) !important; }
 .stButton > button[kind="primary"] p, .stFormSubmitButton > button[kind="primary"] p { color: var(--ln-btn-ink) !important; }
 .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
   background: var(--ln-btn-hover); border-color: var(--ln-btn-hover); color: var(--ln-btn-ink); }
-/* the primary action carries a small arrow that steps forward on hover */
-.stButton > button[kind="primary"]::after, .stFormSubmitButton > button[kind="primary"]::after {
-  content: ""; flex: none; width: 18px; height: 12px; background: currentColor;
-  -webkit-mask: var(--ln-arrow-r) center / contain no-repeat; mask: var(--ln-arrow-r) center / contain no-repeat;
-  transition: transform var(--ln-t) var(--ln-ease); }
-.stButton > button[kind="primary"]:hover::after, .stFormSubmitButton > button[kind="primary"]:hover::after { transform: translateX(4px); }
+/* buttons say what they do; no decorative arrow */
 
 /* ---- Step bar and check chips ---- */
-.step-pill { display: inline-block; padding: 2px 0; margin: 0 14px 16px 0; font-size: 12px;
-  font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 2px solid transparent; }
+.step-pill { display: inline-block; padding: 2px 0; margin: 0 14px 16px 0; font-size: 13.5px;
+  font-weight: 600; border-bottom: 2px solid transparent; }
 .step-active  { color: var(--ln-ink); border-bottom-color: var(--ln-bright); }
 .step-done    { color: var(--ln-muted); }
 .step-pending { color: var(--ln-sage-deep); }
@@ -242,8 +259,7 @@ hr { border-color: var(--ln-rule) !important; }
 .st-key-ln_steps button { text-decoration: none !important; min-height: 0 !important; padding: 2px 0 !important; border-radius: 0 !important;
   border: 0 !important; border-bottom: 1.5px solid transparent !important; background: transparent !important; }
 .st-key-ln_steps button::after { display: none !important; }
-.st-key-ln_steps button p { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--ln-muted); }
+.st-key-ln_steps button p { font-size: 14px; font-weight: 600; color: var(--ln-muted); }
 .st-key-ln_steps button:hover:not(:disabled) p { color: var(--ln-accent); }
 .st-key-ln_steps button:disabled p { color: var(--ln-sage-deep); }
 .st-key-ln_steps [class*="_active"] button { border-bottom-color: var(--ln-ink) !important; cursor: default; }
@@ -309,15 +325,15 @@ hr { border-color: var(--ln-rule) !important; }
 .st-key-ln_band:not(:has(.ln-headline)) { padding: 0; }
 
 /* ---- Result: hero ---- */
-.ln-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ln-muted); margin: 0 0 8px; }
+.ln-eyebrow { font-size: 14px; font-weight: 600; color: var(--ln-muted); margin: 0 0 8px; }
 .ln-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
 .ln-hero > div:first-child { flex: 1 1 520px; min-width: 0; }
-.ln-headline { font-size: clamp(32px, 3.5vw, 46px) !important; line-height: 1.06 !important; font-weight: 600 !important; letter-spacing: -0.035em !important;
+.ln-headline { font-size: clamp(32px, 3.5vw, 46px) !important; line-height: 1.06 !important; font-weight: 700 !important; letter-spacing: -0.02em !important;
   margin: 0; padding: 0 !important; text-wrap: balance; color: var(--ln-ink); }
 .ln-headline [data-testid="stHeaderActionElements"] { display: none; }
 .ln-sub { margin: 14px 0 0; color: var(--ln-muted); font-size: 16px; line-height: 1.6; max-width: 680px; }
 .ln-sub strong { color: var(--ln-ink); }
-.ln-score { font-family: var(--ln-sans); font-size: 88px; font-weight: 500; letter-spacing: -0.06em; line-height: 0.85; }
+.ln-score { font-family: var(--ln-sans); font-size: 88px; font-weight: 600; letter-spacing: -0.03em; line-height: 0.85; }
 .ln-score small { font-size: 18px; color: var(--ln-muted); letter-spacing: 0; font-weight: 400; margin-left: 4px; }
 
 /* ---- Result: approval scale ---- */
@@ -330,9 +346,9 @@ hr { border-color: var(--ln-rule) !important; }
 .ln-check { display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; border: 1px solid var(--ln-rule); border-radius: var(--ln-r-btn); font-size: 13px; }
 .ln-check span { color: var(--ln-muted); }
 .ln-check small { color: var(--ln-muted); font-size: 11px; }
-.ln-verdict { font-family: var(--ln-sans); font-size: 56px; font-weight: 600; letter-spacing: -0.045em; line-height: 0.9; text-align: right; }
+.ln-verdict { font-family: var(--ln-sans); font-size: 56px; font-weight: 700; letter-spacing: -0.025em; line-height: 0.9; text-align: right; }
 .ln-verdict small { display: block; font-size: 15px; color: var(--ln-muted); letter-spacing: 0; font-weight: 400; margin-top: 8px; }
-.ln-zone span { position: absolute; right: 10px; top: 11px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ln-good); }
+.ln-zone span { position: absolute; right: 10px; top: 10px; font-size: 12.5px; font-weight: 700; color: var(--ln-good); }
 .ln-axis { position: absolute; left: 0; right: 0; top: 80px; height: 1.5px; background: var(--ln-ink); }
 .ln-ticks { position: absolute; left: 0; right: 0; top: 74px; height: 6px;
   background-image: repeating-linear-gradient(90deg, var(--ln-ink) 0 1px, transparent 1px 10%); }
@@ -365,7 +381,7 @@ hr { border-color: var(--ln-rule) !important; }
 [class*="st-key-preset_"] button::after { display: none !important; }
 
 /* ---- Result: section labels and slider notes ---- */
-.ln-h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin: 6px 0 14px; color: var(--ln-ink); }
+.ln-h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin: 6px 0 14px; color: var(--ln-ink); }
 .ln-note { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ln-muted); margin: -10px 0 14px; }
 .ln-note b { font-weight: 600; color: var(--ln-accent); }
 .ln-repay { border-top: 1px solid var(--ln-rule); padding-top: 14px; margin-top: 6px; }
@@ -451,7 +467,7 @@ hr { border-color: var(--ln-rule) !important; }
 [class*="st-key-rc_"] button::after, [class*="st-key-chat_"] button::after,
 .st-key-res_recourse button::after { display: none !important; }
 .ln-sub.ln-sub-note { font-size: 13.5px; margin-top: 6px; }
-.stNumberInput input, .stTextInput input { font-size: 16px !important; font-variant-numeric: tabular-nums; }
+.stNumberInput input, .stTextInput input { font-size: 16px !important; font-variant-numeric: lining-nums proportional-nums; }
 [data-baseweb="input"], [data-baseweb="select"] > div, .stNumberInput [data-baseweb="input"] {
   border-radius: var(--ln-r-ctl) !important; background: var(--ln-surface) !important; border: 1px solid var(--ln-rule) !important;
   transition: border-color var(--ln-t) ease, box-shadow var(--ln-t) ease; }
@@ -693,7 +709,7 @@ CHART = {"brand": "#1B5E20", "good": "#2E7D32", "bad": "#B23B2E", "warn": "#9A5B
          "neutral": "#A5D6A7", "ink": "#2F4A35", "sage": "#66BB6A"}
 _CHART_NIGHT = {"brand": "#A9D0B1", "good": "#8CC79B", "bad": "#EE8C7C", "warn": "#E2B25C",
                 "neutral": "#4E6656", "ink": "#D6D9CF", "sage": "#6F9478"}
-_FONT = "Manrope, Helvetica Neue, Arial, sans-serif"
+_FONT = "Schibsted Grotesk, Helvetica Neue, Arial, sans-serif"
 
 
 def chart_colour(name: str = "brand") -> str:

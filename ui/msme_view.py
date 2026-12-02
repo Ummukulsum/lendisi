@@ -107,8 +107,7 @@ def render_form(go_to, cfg):
             'installments.</li></ul></div>',
             unsafe_allow_html=True)
     st.markdown("""<style>
-.ln-acc-h { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--ln-muted); margin: 6px 0 4px; }
+.ln-acc-h { font-size: 15px; font-weight: 700; color: var(--ln-ink); margin: 6px 0 4px; }
 .ln-acc-note { margin-top: 10px; padding: 16px 18px; border-radius: var(--ln-r-card); background: var(--ln-surface);
   border: 1px solid var(--ln-rule); font-size: 14px; line-height: 1.5; color: var(--ln-muted); }
 .ln-acc-note b { display: block; color: var(--ln-ink); font-size: 14.5px; margin-bottom: 6px; }
@@ -248,7 +247,7 @@ def _hero(res):
 
 def _checks(res, form):
     def label(ok, title, value, rule):
-        return f"{':green[✓]' if ok else ':red[✗]'} {title} **{value}** · {rule}"
+        return f"{':green[✓]' if ok else ':red[✗]'} {title} **{value}**, {rule}"
     with st.container(key="ln_checks", horizontal=True, gap="small"):
         with st.popover(label(res["health_ok"], "Failure risk", f"{res['risk_pct']:.1f}%",
                               f"limit {res['limit_pct']:.1f}%"), key="msme_chk_health"):

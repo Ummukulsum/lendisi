@@ -359,8 +359,8 @@ def _hero(res):
 def _rule_rows(rules):
     rows = "".join(
         f'<div class="ln-rule-row"><span style="color:{GOOD if r["ok"] else BAD}">{"✓" if r["ok"] else "✗"}</span>'
-        f'<span>{html.escape(r["title"])}<small>{html.escape(r["type"])} · {html.escape(r["source"])}</small></span>'
-        f'<span class="num">{html.escape(r["value"])} · {html.escape(r["limit"])}</span></div>'
+        f'<span>{html.escape(r["title"])}<small>{html.escape(r["type"])}, {html.escape(r["source"])}</small></span>'
+        f'<span class="num">{html.escape(r["value"])}, {html.escape(r["limit"])}</span></div>'
         for r in rules)
     st.markdown(rows, unsafe_allow_html=True)
 
@@ -377,7 +377,7 @@ def _checks(res, form):
             _rule_rows(rules)
         dsr, ok_cap, hi = res["fig"]["dsr_pct"], policy("dsr_ok_pct"), policy("dsr_max_pct")
         dmark = ":green[✓]" if dsr <= ok_cap else ":orange[!]" if dsr <= hi else ":red[✗]"
-        with st.popover(f"{dmark} DSR **{dsr:.0f}%** · usual limit {ok_cap}%", key="car_chk_dsr"):
+        with st.popover(f"{dmark} DSR **{dsr:.0f}%**, usual limit {ok_cap}%", key="car_chk_dsr"):
             from model.predict import dsr_cite
             st.markdown(
                 "**What it is.** All monthly debt repayments divided by net monthly income (income after tax, EPF "
@@ -395,7 +395,7 @@ def _checks(res, form):
             p, thr, lo = res["risk_pct"], res["threshold_pct"], res["band_lo_pct"]
             rmark = ":green[✓]" if p < lo else ":orange[!]"
             m = res["metrics"]
-            with st.popover(f"{rmark} Repayment risk **{p:.1f}%** · line {thr:.0f}%", key="car_chk_risk"):
+            with st.popover(f"{rmark} Repayment risk **{p:.1f}%**, line {thr:.0f}%", key="car_chk_risk"):
                 st.markdown(
                     "**What it is.** The repayment model's estimate of the chance you miss repayments, from your "
                     "income, debts, credit record, job and household. It judges you as a borrower, not the car.\n\n"
@@ -408,7 +408,7 @@ def _checks(res, form):
                     f"about {m.get('recall', 0):.0%} of people who later defaulted, so it misses many risky cases; "
                     "treat it as one signal, not a verdict.")
         if form.get("enquiries", 0) >= policy("enquiries_flag"):
-            with st.popover(f":orange[!] Credit enquiries **{form['enquiries']}** · flag at {policy('enquiries_flag')}",
+            with st.popover(f":orange[!] Credit enquiries **{form['enquiries']}**, flag at {policy('enquiries_flag')}",
                             key="car_chk_enq"):
                 st.markdown(
                     f"**Why it matters.** Many recent applications can signal credit hunger, so {policy('enquiries_flag')} "

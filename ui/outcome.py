@@ -26,10 +26,9 @@ CSS = """
 .ln-legend > div.on { opacity: 1; background: var(--ln-surface); border-color: currentColor; }
 .ln-legend b { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
 .ln-legend span { display: block; font-size: 12px; line-height: 1.4; color: var(--ln-muted); margin-top: 4px; }
-.ln-legend-h { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--ln-muted); margin: 18px 0 0; }
+.ln-legend-h { font-size: 14px; font-weight: 600; color: var(--ln-muted); margin: 18px 0 0; }
 @media (max-width: 900px) { .ln-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ln-outcome-big { font-family: var(--ln-sans); font-size: 52px; font-weight: 700; letter-spacing: -0.04em;
+.ln-outcome-big { font-family: var(--ln-sans); font-size: 52px; font-weight: 800; letter-spacing: -0.025em;
   line-height: 0.95; text-align: right; }
 .ln-outcome-big.good { color: var(--ln-good); } .ln-outcome-big.warn { color: var(--ln-warn); }
 .ln-outcome-big.bad { color: var(--ln-bad); } .ln-outcome-big.muted { color: var(--ln-muted); }

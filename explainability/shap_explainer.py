@@ -418,7 +418,7 @@ def plot_shap_bars(shap_values: list, title: str = "Feature contributions") -> g
         text=[f"{v:+.3f}" for v in values],
         textposition="inside",
         insidetextanchor="end",
-        textfont=dict(color="#0B1626", size=11, family="DM Mono, monospace"),
+        textfont=dict(color="#0B1626", size=11, family="Schibsted Grotesk, sans-serif"),
     ))
 
     # Pad the x-axis range a little so bars don't sit flush against the
@@ -439,7 +439,7 @@ def plot_shap_bars(shap_values: list, title: str = "Feature contributions") -> g
         yaxis=dict(color="#A8B8CC", autorange="reversed"),
         plot_bgcolor="#1A2D45",
         paper_bgcolor="#1A2D45",
-        font=dict(family="Inter, sans-serif", color="#A8B8CC"),
+        font=dict(family="Schibsted Grotesk, sans-serif", color="#A8B8CC"),
         height=max(300, len(shap_values) * 40),
         margin=dict(l=10, r=20, t=40, b=40),
     )
