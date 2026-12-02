@@ -301,7 +301,7 @@ def render_result(go_to):
         if st.button("Edit my car application", type="primary", width="stretch", key="car_edit"):
             go_to("form")
     with c2:
-        if st.button("Ask the advisor →", width="stretch", key="car_chat"):
+        if st.button("Ask the advisor", width="stretch", key="car_chat"):
             go_to("chat")
     _limitations(res)
 

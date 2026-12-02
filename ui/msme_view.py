@@ -211,7 +211,7 @@ def render_result(go_to):
                "Ask the advisor about financing terms, or compare SME products directly with banks.")
     c1, c2 = st.columns(2)
     with c1:
-        if st.button("Ask the advisor →", type="primary", width="stretch", key="msme_chat"):
+        if st.button("Ask the advisor", type="primary", width="stretch", key="msme_chat"):
             go_to("chat")
     with c2:
         if st.button("Edit my business figures", width="stretch", key="msme_edit"):
