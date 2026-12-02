@@ -125,8 +125,11 @@ def render_form(go_to, cfg):
     dmin = policy("deposit_min_pct")
     ok, need, eir_ok = True, None, True
     with c1:
-        d["car_price"] = st.number_input("Car price (RM)", min_value=10_000, max_value=1_000_000, step=1_000,
+        # Wide widget range, checked below (Streamlit silently ignores out-of-range typing)
+        d["car_price"] = st.number_input("Car price (RM)", min_value=0, max_value=100_000_000, step=1_000,
                                          value=_num(_prev("car_price")), placeholder="e.g. 95,000")
+        from ui.theme import amount_in_range
+        price_ok = amount_in_range(d["car_price"], 10_000, 1_000_000, "A car price")
         d["is_new"] = st.radio("New or used?", [True, False], index=0 if _prev("is_new") else 1,
                                format_func=lambda v: "New" if v else "Used", horizontal=True)
         d["car_age"] = 0
@@ -178,10 +181,12 @@ def render_form(go_to, cfg):
 
     # Live figures: shown once the car and loan fields are filled
     have_loan = all(d[k] is not None for k in ("car_price", "deposit", "term_years", "eir_pct"))
-    if have_loan and not eir_ok:
+    if have_loan and not (eir_ok and price_ok):
+        fix = ("Lower the interest rate to the legal maximum or below" if price_ok else
+               "Enter a car price from RM 10,000 to RM 1,000,000")
         st.markdown('<div class="ln-repay ln-form-repay"><div>Estimated monthly instalment</div>'
-                    '<strong>RM —</strong><p class="ln-caption">Lower the interest rate to the legal maximum or '
-                    'below to see your instalment and DSR.</p></div>', unsafe_allow_html=True)
+                    f'<strong>RM —</strong><p class="ln-caption">{fix} to see your instalment and DSR.</p></div>',
+                    unsafe_allow_html=True)
     elif have_loan:
         fig = loan_figures({**d, "commitments": d["commitments"] or 0, "net_income": max(d["net_income"] or 0, 1)})
         have_dsr = d["net_income"] and d["commitments"] is not None
@@ -220,6 +225,9 @@ def render_form(go_to, cfg):
     missing = [n for k, n in names.items() if d.get(k) is None]
     if missing:
         st.error("Please fill in: " + ", ".join(missing) + ".")
+        return
+    if not price_ok:
+        st.error("The car price must be from RM 10,000 to RM 1,000,000. Please change it to continue.")
         return
     if not ok:
         st.error(f"The deposit must be at least {dmin}% of the car price (RM {need:,}) by law. "
@@ -469,6 +477,9 @@ def _waterfall(res, top=6):
                 f'Miscellaneous groups the details Lendisi doesn\'t ask for (such as region, housing and '
                 f'occupation), which are set to typical values. Repayment speed is fixed at a typical value for '
                 f'car loans, and credit enquiries are a rule, not a model input.</p>', unsafe_allow_html=True)
+    from ui.shap_plain import summary_html
+    st.markdown(summary_html("car", base, res["risk_pct"], [(r["label"], -r["points"], None) for r in res["shap"]]),
+                unsafe_allow_html=True)
 
 
 def _range_notice(res):
@@ -573,7 +584,7 @@ def afford_table(f, price_now, years_now, on_result=False):
     rows = affordability_table(f)
     if not rows:
         return
-    st.markdown('<div class="ln-h2 ln-form-h">YOUR CAR AFFORDABILITY ASSESSMENT</div>', unsafe_allow_html=True)
+    st.markdown('<div class="ln-h2 ln-form-h">What car price fits your budget?</div>', unsafe_allow_html=True)
     comf = policy("comfortable_instalment_pct")
     ok, hi = policy("dsr_ok_pct"), policy("dsr_max_pct")
     head = (f'<tr><th>Tenure</th><th class="num">Comfortable<br><small>instalment ≤ {comf}% of income</small></th>'

@@ -59,9 +59,11 @@ def render_form(go_to, cfg):
     lo, hi = cfg["amount_range"]
     with c1:
         prev_loan = _prev("loan_amount")
-        loan = st.number_input("Loan amount requested (RM)", min_value=lo, max_value=hi, step=5_000,
-                               value=None if prev_loan is None else min(max(prev_loan, lo), hi),
-                               placeholder=f"RM {lo:,} to {hi:,}")
+        # Wide widget range, checked below (Streamlit silently ignores out-of-range typing)
+        loan = st.number_input("Loan amount requested (RM)", min_value=0, max_value=hi * 100, step=5_000,
+                               value=prev_loan, placeholder=f"RM {lo:,} to {hi:,}")
+        from ui.theme import amount_in_range
+        amount_ok = amount_in_range(loan, lo, hi, "Business financing")
         years = st.selectbox("Loan term", TERMS, index=TERMS.index(_prev("term_years")) if _prev("term_years") in TERMS
                              else None, placeholder="Select…", format_func=lambda y: f"{y} year{'s' if y > 1 else ''}")
         existing = st.number_input("Existing business loan repayments (RM per month)", min_value=0,
@@ -69,7 +71,7 @@ def render_form(go_to, cfg):
                                    placeholder="Enter 0 if none",
                                    help="All current monthly repayments on business loans, hire purchase and financing.")
     with c2:
-        if loan and years:
+        if loan and years and amount_ok:
             instal = monthly_instalment(loan, years)
             st.markdown(
                 f'<div class="ln-repay ln-form-repay"><div>Estimated monthly repayment</div>'
@@ -143,6 +145,9 @@ def render_form(go_to, cfg):
     if missing:
         st.error("Please fill in: " + ", ".join(missing) + ".")
         return
+    if not amount_ok:
+        st.error(f"The loan amount must be from RM {lo:,} to RM {hi:,}. Please change it to continue.")
+        return
     from model.predict_msme import assess, validate
     form = entered
     errors = validate(form)
@@ -152,6 +157,8 @@ def render_form(go_to, cfg):
         return
     with st.spinner("Assessing the business…"):
         res = assess(form)
+    from fairness.fairness_evaluator import log_msme_fairness
+    log_msme_fairness(form, res)                       # anonymous audit-log row for the analyst dashboard
     _store(form, res)
     go_to("msme_result")
 
@@ -318,6 +325,10 @@ def _waterfall(res, top=6):
     st.markdown("".join(rows) + f'<p class="ln-caption">Every company starts from the average risk, '
                 f'{base:.1f}%. Red factors raise it, green lower it. The dashed line is the limit, '
                 f'{res["limit_pct"]:.1f}%.</p>', unsafe_allow_html=True)
+    from ui.shap_plain import summary_html
+    st.markdown(summary_html("msme", base, res["risk_pct"],
+                             [(r["label"], -r["points"], r.get("value")) for r in res["shap"]]),
+                unsafe_allow_html=True)
 
 
 def _paths(res):

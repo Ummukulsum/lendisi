@@ -156,13 +156,18 @@ def render(go_to):
                 unsafe_allow_html=True)
     col1, col2 = st.columns(2)
     with col1:
+        # Wide widget range, checked below: Streamlit would otherwise silently ignore an amount
+        # outside the range while still showing it in the box
         loan_amount = st.number_input(
             "Credit limit requested (RM)" if card else "Loan amount requested (RM)",
-            min_value=min_amount, max_value=max_amount, step=500 if card else 1_000,
-            value=_prev("loan_amount", min_amount, max_amount),
+            min_value=0, max_value=max_amount * 100, step=500 if card else 1_000,
+            value=_prev("loan_amount"),
             placeholder=f"RM {min_amount:,} to {max_amount:,}",
             help=("The credit limit you want on the card" if card else "The total amount you wish to borrow")
         )
+        from ui.theme import amount_in_range
+        amount_ok = amount_in_range(loan_amount, min_amount, max_amount,
+                                    "A credit limit" if card else "Personal financing")
         if card:
             loan_term_years = 0          # a card has no repayment term (see model/card_policy.py)
         else:
@@ -173,7 +178,13 @@ def render(go_to):
             )
     estimated_monthly = None
     with col2:
-        if card and loan_amount:
+        if not amount_ok:
+            st.markdown(
+                f'<div class="ln-repay ln-form-repay{" ln-card-repay" if card else ""}"><div>'
+                f'{"Monthly commitment counted" if card else "Estimated monthly repayment"}</div>'
+                f'<strong>RM —</strong><p class="ln-caption">Enter an amount from RM {min_amount:,} to '
+                f'RM {max_amount:,} to see it.</p></div>', unsafe_allow_html=True)
+        elif card and loan_amount:
             # One figure everywhere: 5% of the limit (DSR, both models, recourse)
             estimated_monthly = int(round(card_commitment(loan_amount)))
             pct = card_policy("commitment_pct")
@@ -235,6 +246,10 @@ def render(go_to):
             return
         if income == 0:
             st.error("Please enter your monthly income to continue.")
+            return
+        if not amount_ok:
+            st.error(f"The {'credit limit' if card else 'loan amount'} must be from RM {min_amount:,} to "
+                     f"RM {max_amount:,}. Please change it to continue.")
             return
 
         # The model was not trained on this loan type, so show bank

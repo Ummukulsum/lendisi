@@ -129,6 +129,17 @@ def go_home():
     go_to("role_select")
 
 
+def new_application():
+    """Clear the application (and the forms' remembered answers) and open an empty loan form.
+    The applicant stays in the applicant view."""
+    reset_application()
+    for k in list(st.session_state.keys()):
+        # keyed form widgets keep their values otherwise (business accounts, loan type)
+        if (k.startswith("msme_") and k not in APPLICATION_DEFAULTS) or k == "loan_type_pick":
+            del st.session_state[k]
+    go_to("form")
+
+
 def start_over():
     # Slide home the way the user came in, reversed
     if st.session_state.screen != "role_select":
@@ -241,7 +252,7 @@ try:
     elif s == "car_result":
         from ui.car_view import render_result; render_result(go_to)
     elif s == "chat":
-        from ui.chat_view import render; render(go_to)
+        from ui.chat_view import render; render(go_to, new_application)
     elif s == "analyst":
         from ui.analyst_view import render; render(go_to)
     else:

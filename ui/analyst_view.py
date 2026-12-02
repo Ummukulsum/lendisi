@@ -50,7 +50,7 @@ def _passcode_gate() -> bool:
         return True
     from ui.theme import page_head
     with page_head():
-        st.markdown('<div class="ln-hero"><div><h1 class="ln-headline">Analyst access.</h1>'
+        st.markdown('<div class="ln-hero"><div><h1 class="ln-headline">Analyst Access</h1>'
                     '<p class="ln-sub">The dashboard is for staff only. Enter the analyst passcode to continue.</p>'
                     '</div></div>', unsafe_allow_html=True)
     expected = _expected_passcode()
@@ -659,16 +659,25 @@ def _live_monitoring():
     if pick != "All products":
         df = df[df["product"] == pick].copy()
 
-    approved = (df["decision"] == "Approved")
+    # Count by the outcome the applicant was shown, not the stored Approved/Declined:
+    # a car "Needs improvement" is stored as Declined (UAT defect D-07)
+    df["outcome"] = _outcome_labels(df)
     rule_n = df["rule_failed"].notna().sum() if "rule_failed" in df else 0
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Decisions logged", f"{len(df):,}")
-    c2.metric("Approval rate", f"{approved.mean():.1%}",
-              help="For car checks, the share told Likely eligible.")
-    c3.metric("Declined by model", f"{df['decline_reason'].isin(['model', 'both']).sum():,}",
-              help="Car: flagged Borderline by the model.")
-    c4.metric("Declined on DSR", f"{df['decline_reason'].isin(['dsr', 'both']).sum():,}")
-    c5.metric("Decided by a rule", f"{rule_n:,}",
+    n = len(df)
+    cols = st.columns(5)
+    cols[0].metric("Decisions logged", f"{n:,}")
+    for col, label in zip(cols[1:], ("Eligible", "Needs improvement", "Not eligible", "Cannot be assessed")):
+        k = int((df["outcome"] == label).sum())
+        col.metric(label, f"{k:,} ({k / n:.0%})")
+    c5, c6, c7, _, _ = st.columns(5)
+    c5.metric("Failed a model check", f"{df['decline_reason'].isin(['model', 'both']).sum():,}",
+              help="Chance of approval below the line, repayment score below the line, (car) "
+                   "repayment risk in the Borderline or Unlikely band, or (business) failure risk above "
+                   "the limit. Includes Needs improvement results.")
+    c6.metric("Failed the DSR check", f"{df['decline_reason'].isin(['dsr', 'both']).sum():,}",
+              help="Repayments above the DSR limit (car: above the typical level; business: repayment "
+                   "cover below 1.25x).")
+    c7.metric("Decided by a rule", f"{rule_n:,}",
               help="BNM card rules, car legal limits and bank-practice rules (and the car "
                    "enquiries flag). The models did not decide these.")
 
@@ -681,10 +690,14 @@ def _live_monitoring():
 
     st.markdown("###### Running Disparate Impact Ratio (approval rates)")
     df["income_group"] = df["income_type"].apply(lambda x: "Working" if x == "Working" else "Other")
+    # A business has no gender, age or employment type: leave business checks out of the DIR
+    fair = df[df["loan_type"] != "msme"]
+    if fair.empty:
+        st.caption("Business checks have no gender, age or employment type, so they have no DIR.")
     rows = []
     for column, label in (("gender", "Gender"), ("income_group", "Income type (Working vs Other)"),
                           ("age_band", "Age band")):
-        dir_val, rates = audit_log.disparate_impact(df, column)
+        dir_val, rates = audit_log.disparate_impact(fair, column)
         rows.append({
             "attribute": label,
             "approval rate by group": ", ".join(f"{g}: {r:.0%}" for g, r in rates.items()),
@@ -711,9 +724,27 @@ def _live_monitoring():
 
     st.markdown("###### Decision log")
     log = df.drop(columns=["income_group"])
+    # outcome = what the applicant was told; decision = stored Approved/Declined used for DIR
+    log = log[["prediction_id", "created_at", "product", "outcome"]
+              + [c for c in log.columns if c not in ("prediction_id", "created_at", "product", "outcome")]]
     st.dataframe(log.iloc[::-1], width="stretch", hide_index=True)
     st.download_button("Download log as CSV", log.to_csv(index=False),
                        file_name="lendisi_prediction_log.csv", mime="text/csv")
+
+
+def _outcome_labels(df: pd.DataFrame) -> pd.Series:
+    """The outcome each logged applicant was shown (model/outcomes.py words)."""
+    from model import outcomes
+    def one(r):
+        if r.get("loan_type") == "car":
+            band = r.get("outcome_band")
+            return outcomes.LABEL[outcomes.car(band)] if band in outcomes.CAR else "Unknown"
+        if r.get("decision") == "Approved":
+            return outcomes.LABEL[outcomes.ELIGIBLE]
+        # below the approval line -> Needs improvement; any other failed check -> Not eligible
+        below = r.get("approval_ok") == 0
+        return outcomes.LABEL[outcomes.IMPROVE if below else outcomes.NOT_ELIGIBLE]
+    return df.apply(one, axis=1)
 
 
 def _guardrail_monitoring(audit_log):

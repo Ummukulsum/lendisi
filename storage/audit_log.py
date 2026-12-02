@@ -72,7 +72,7 @@ prediction_log = Table(
     Column("approval_chance", Float),                 # P(lender approves)
     Column("approval_ok", Integer),
     # Product and rule layer (added 21 Nov 2026; NULL on older rows)
-    Column("loan_type", String(20)),                  # 'personal' / 'credit_line' / 'car' / ...
+    Column("loan_type", String(20)),                  # 'personal' / 'credit_line' / 'car' / 'msme'
     Column("outcome_band", String(14)),               # car only: likely / borderline / unlikely / not_possible
     Column("rule_failed", String(80)),                # rule ids that decided it, e.g. 'card_limit', 'age_end'
     Column("range_flags", Integer),                   # car only: model inputs outside / at the edge of training data
@@ -276,6 +276,46 @@ def log_car_decision(form: dict, res: dict) -> int:
         "outcome_band":   res["outcome"],
         "rule_failed":    ",".join(reasons + [f for f in flags if f == "enquiries"]) or None,
         "range_flags":    len(res.get("range_flags", [])),
+    }
+    return _insert(row)
+
+
+def log_msme_decision(form: dict, res: dict) -> int:
+    """Insert one business (MSME) check from model/predict_msme.assess().
+    A business has no gender, age or employment type, so those stay NULL and
+    business rows are left out of the fairness ratios. No accounts figures or
+    loan amount are stored: only the model risk and the repayment ratio.
+      score / prob_default : the failure-risk model (P(fail within 3 years))
+      dsr                  : yearly loan repayments / operating profit (= 1 / DSCR),
+                             the business version of a debt service ratio; 9.99 when
+                             operating profit is zero or negative
+      dsr_ok               : repayment cover check passed (DSCR >= 1.25)"""
+    p = float(res["p_bankrupt"])
+    dscr = float(res["dscr"])
+    ratio = round(1 / dscr, 4) if dscr > 0 else 9.99
+    reason = None if res["approved"] else (
+        "both" if not (res["health_ok"] or res["dscr_ok"]) else "model" if not res["health_ok"] else "dsr")
+    row = {
+        "created_at":     datetime.now().replace(microsecond=0),
+        "gender":         None,
+        "income_type":    None,
+        "age_band":       None,
+        "late_payments":  None,
+        "score":          round((1 - p) * 100, 2),
+        "prob_default":   p,
+        "dsr":            min(ratio, 9.99),
+        "model_approved": int(bool(res["health_ok"])),
+        "dsr_ok":         int(bool(res["dscr_ok"])),
+        "decision":       "Approved" if res["approved"] else "Declined",
+        "decline_reason": reason,
+        "threshold":      float(res["threshold"]),
+        "model_version":  model_version(),
+        "approval_chance": None,
+        "approval_ok":    None,
+        "loan_type":      "msme",
+        "outcome_band":   None,
+        "rule_failed":    None,
+        "range_flags":    None,
     }
     return _insert(row)
 

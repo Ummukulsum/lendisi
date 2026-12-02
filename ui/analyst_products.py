@@ -28,7 +28,8 @@ MODEL_DIR = os.path.join(ROOT, "model")
 RESULTS_DIR = os.path.join(ROOT, "tests", "results")
 
 AGE_BANDS = [(18, 25), (26, 35), (36, 45), (46, 55), (56, 70)]
-PRODUCT_LABELS = {"personal": "Personal financing", "credit_line": "Credit card", "car": "Car (hire purchase)"}
+PRODUCT_LABELS = {"personal": "Personal financing", "credit_line": "Credit card", "car": "Car (hire purchase)",
+                  "msme": "Business (MSME)"}
 CAR_RULE_NAMES = {
     "deposit": "Deposit below 10%", "eir": "EIR above the legal cap", "tenure": "Tenure too long",
     "car_age": "Car too old at end of loan", "age_end": "Age at end of loan above 70",

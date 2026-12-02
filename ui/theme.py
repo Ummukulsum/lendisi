@@ -53,6 +53,19 @@ BG = "#E8F5E9"       # pale green page
 # Same colours as CSS variables, for inline HTML styles. They follow the
 # day/night switch automatically (the Python hex values above do not).
 CSS_INK, CSS_MUTED, CSS_GOOD, CSS_BAD = "var(--ln-ink)", "var(--ln-muted)", "var(--ln-good)", "var(--ln-bad)"
+
+
+def amount_in_range(value, lo, hi, what: str) -> bool:
+    """Warn under an amount field when it is outside [lo, hi]; True when it is fine (or empty).
+    Use with a wide number_input range: Streamlit silently ignores a typed value outside
+    min_value/max_value while still showing it in the box (UAT defect D-03)."""
+    import streamlit as st
+    if value is None or lo <= value <= hi:
+        return True
+    side = f"Below the minimum of RM {lo:,}" if value < lo else f"Above the maximum of RM {hi:,}"
+    st.markdown(f'<p class="ln-field-msg" style="color:{CSS_BAD}">✗ {side}. {what} ranges from '
+                f'RM {lo:,} to RM {hi:,}.</p>', unsafe_allow_html=True)
+    return False
 CSS_WARN = "var(--ln-warn)"   # borderline (car financing)
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
@@ -393,9 +406,12 @@ hr { border-color: var(--ln-rule) !important; }
 /* room between the live figures and the button */
 .ln-form-gap { height: 26px; }
 /* the three "check my ..." buttons: a pill of a sensible width (not full width), no arrow */
-.st-key-apply_submit button, .st-key-car_submit button, .st-key-msme_submit button {
+.st-key-apply_submit button, .st-key-car_submit button, .st-key-msme_submit button, .st-key-res_recourse button {
   min-width: 320px; min-height: 54px; padding-left: 40px !important; padding-right: 40px !important; }
 .st-key-apply_submit button::after, .st-key-car_submit button::after, .st-key-msme_submit button::after { display: none !important; }
+/* recourse and advisor buttons: no arrow */
+[class*="st-key-rc_"] button::after, [class*="st-key-chat_"] button::after,
+.st-key-res_recourse button::after { display: none !important; }
 .ln-sub.ln-sub-note { font-size: 13.5px; margin-top: 6px; }
 .stNumberInput input, .stTextInput input { font-size: 16px !important; font-variant-numeric: tabular-nums; }
 [data-baseweb="input"], [data-baseweb="select"] > div, .stNumberInput [data-baseweb="input"] {

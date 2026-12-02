@@ -32,10 +32,10 @@ def render(go_to):
         st.success("Nothing to act on here — your profile already clears the model's approval line.")
         c_a, c_b = st.columns(2)
         with c_a:
-            if st.button("Talk to the AI advisor →", type="primary", width="stretch"):
+            if st.button("Talk to the AI advisor", type="primary", width="stretch", key="rc_chat_ok"):
                 go_to("chat")
         with c_b:
-            if st.button("← Back to result", width="stretch"):
+            if st.button("Back to result", width="stretch", key="rc_back_ok"):
                 go_to("result")
         return
 
@@ -52,7 +52,7 @@ def render(go_to):
         st.info("No single realistic change to your loan amount, existing debt or income gets this "
                 "application approved. The score is driven mostly by credit history, age and "
                 "employment, which cannot change quickly. The advisor can talk you through longer-term steps.")
-        if st.button("Ask the AI advisor →", type="primary", width="stretch"):
+        if st.button("Ask the AI advisor", type="primary", width="stretch", key="rc_chat_none"):
             go_to("chat")
         return
 
@@ -114,10 +114,10 @@ Three diverse options are generated so at least one is likely feasible for your 
 
     c_a, c_b = st.columns(2)
     with c_a:
-        if st.button("Talk to the AI advisor →", type="primary", width="stretch"):
+        if st.button("Talk to the AI advisor", type="primary", width="stretch", key="rc_chat"):
             go_to("chat")
     with c_b:
-        if st.button("← Back to result", width="stretch"):
+        if st.button("Back to result", width="stretch", key="rc_back"):
             go_to("result")
 
 

@@ -116,9 +116,24 @@ def log_car_fairness(form: dict, res: dict) -> None:
         st.session_state.fairness_alerts.append(f"Audit log unavailable: {e}")
 
 
+def log_msme_fairness(form: dict, res: dict) -> None:
+    """Log one business check to the audit log (ui/msme_view.py). A business has
+    no gender, age or employment type, so there is no running DIR to re-check."""
+    if "fairness_alerts" not in st.session_state:
+        st.session_state.fairness_alerts = []
+    try:
+        from storage import audit_log
+        audit_log.log_msme_decision(form, res)
+    except Exception as e:
+        st.session_state.fairness_alerts.append(f"Audit log unavailable: {e}")
+
+
 def product_group(loan_type) -> str:
     """Car checks are judged apart from personal financing and cards: a
-    different product with its own rules, so mixing them would hide gaps."""
+    different product with its own rules, so mixing them would hide gaps.
+    Business checks have no protected attributes and are left out."""
+    if loan_type == "msme":
+        return "msme"
     return "car" if loan_type == "car" else "personal"
 
 
@@ -137,7 +152,7 @@ def _check_running_dir(audit_log):
         lambda x: "Working" if x == "Working" else "Other"
     )
     for product, part in df.groupby("product"):
-        if len(part) < MIN_LOGGED_FOR_DIR:
+        if product == "msme" or len(part) < MIN_LOGGED_FOR_DIR:
             continue
         for column, label in (("gender", "gender"), ("income_group", "income type")):
             dir_val, _ = audit_log.disparate_impact(part, column)

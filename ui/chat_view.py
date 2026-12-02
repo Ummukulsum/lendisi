@@ -21,16 +21,17 @@ import streamlit as st
 
 from agents.guardrails import MAX_USER_MESSAGES, PII_NOTICE
 
-def render(go_to):
+def render(go_to, new_application=None):
     from ui.steps import step_nav
     from ui.theme import page_head
     with page_head():
         step_nav("advisor", go_to)
         st.markdown(
-            '<div class="ln-hero"><div><h1 class="ln-headline">Ask about your result.</h1>'
-            '<p class="ln-sub">Powered by gpt-oss-20b via Groq (cloud) / Ollama (local) · English only · '
-            'For guidance only — not financial or legal advice. '
-            'Your questions are sent to Groq to write the answer; personal details are removed first.</p>'
+            '<div class="ln-hero"><div><h1 class="ln-headline">Ask about your result</h1>'
+            '<p class="ln-sub">This is powered by gpt-oss-20b via Groq (cloud) / Ollama (local) · '
+            'It is in English only · Please use this for your guidance only and not as financial or legal '
+            'advice. Your questions are sent to Groq to write the answer but all personal details are '
+            'redacted.</p>'
             '</div></div>',
             unsafe_allow_html=True
         )
@@ -99,21 +100,24 @@ def render(go_to):
             st.rerun()
 
     st.divider()
-    c1, c2, c3 = st.columns(3)
+    c1, c2 = st.columns(2)
     with c1:
-        if st.button("← Back to options", width="stretch"):
+        if st.button("Back to recourse options", width="stretch", key="chat_back"):
             kind = st.session_state.get("app_kind")
             go_to(f"{kind}_result" if kind in ("msme", "car") else "recourse")
     with c2:
-        if st.button("Start new chat", width="stretch"):
+        if st.button("Start new chat", width="stretch", key="chat_new"):
             _new_chat()
             st.rerun()
-    with c3:
-        if st.button("Start over", width="stretch"):
-            for k in ["prediction","approval_prob","shap_values",
-                      "counterfactuals","chat_history","form_data","decision"]:
-                st.session_state.pop(k, None)
-            go_to("role_select")
+    # A separate, lower level: this one clears the application, not just the chat
+    st.markdown('<div class="ln-form-gap"></div>', unsafe_allow_html=True)
+    _, mid, _ = st.columns([1, 1, 1])
+    with mid:
+        if st.button("Start new application", type="primary", width="stretch", key="chat_new_app"):
+            if new_application:
+                new_application()
+            else:
+                go_to("form")
 
 # ============================================================
 # HELPERS
