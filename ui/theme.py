@@ -502,6 +502,17 @@ a, [data-testid="stMarkdownContainer"] a { color: var(--ln-accent) !important; t
 [data-testid="stMarkdownContainer"] a:hover { color: var(--ln-hover) !important; }
 
 /* ---- Advisor: chat box with the status pill on its top edge ---- */
+/* Advisor chat icon: round, pinned bottom-right; label kept for screen readers only */
+.st-key-advisor_fab { position: fixed !important; right: 28px; bottom: 28px; z-index: 999; width: auto !important; }
+.st-key-advisor_fab button { width: 56px !important; height: 56px; min-height: 56px; padding: 0 !important; border-radius: 50% !important;
+  background: var(--ln-btn) !important; border: none !important; color: var(--ln-btn-ink) !important;
+  box-shadow: 0 6px 18px rgba(15, 61, 20, 0.28); transition: background var(--ln-t) ease, transform var(--ln-t) ease; }
+.st-key-advisor_fab button:hover { background: var(--ln-btn-hover) !important; transform: translateY(-2px); }
+.st-key-advisor_fab button:focus-visible { outline: 2px solid var(--ln-accent) !important; outline-offset: 3px; }
+.st-key-advisor_fab button [data-testid="stIconMaterial"] { font-size: 26px !important; color: var(--ln-btn-ink) !important; margin: 0 !important; }
+.st-key-advisor_fab button [data-testid="stMarkdownContainer"] { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) { .st-key-advisor_fab { right: 16px; bottom: 16px; } }
 .st-key-chat_box { position: relative; gap: 0 !important; }
 .st-key-chat_box [data-testid="stElementContainer"]:has(.ln-status) { position: relative; z-index: 3;
   margin: 0 0 -15px 26px; width: auto !important; align-self: flex-start; }

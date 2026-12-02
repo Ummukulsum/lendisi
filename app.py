@@ -236,6 +236,13 @@ if s in ("result", "recourse", "chat", "msme_result", "car_result") and st.sessi
 if s == "analyst" and st.session_state.role != "analyst":
     s = st.session_state.screen = "role_select"
 
+# A small round chat icon, pinned bottom-right on every screen after a decision.
+# It opens the advisor page; the advisor needs a result to talk about, so it
+# isn't shown on the landing page or the form. (ui/theme.py styles .st-key-advisor_fab)
+if s in ("result", "recourse", "msme_result", "car_result"):
+    if st.button("Ask the advisor", icon=":material/chat:", key="advisor_fab", help="Ask the advisor"):
+        go_to("chat")
+
 try:
     if s == "role_select":
         from ui.role_select import render; render(go_to)
