@@ -459,6 +459,8 @@ def render_intro(go_to):
     def actions():
         if st.button(r["go"], type="primary", key="intro_go"):
             st.session_state.role = role
+            if role == "analyst" and not st.session_state.get("analyst_ok"):
+                st.session_state.analyst_loading = True    # one short loading screen before the passcode
             go_to(r["screen"])
 
     def back():

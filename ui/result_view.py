@@ -335,14 +335,21 @@ def _explain_dsr(p, dsr):
 
 def _scale(score, applied_score, moved, paths, profile, approved):
     ticks = "".join(f'<span class="ln-tick" style="left:{i}%">{i}</span>' for i in range(0, 101, 10))
-    markers, last, row = [], None, 0
+    markers, row_end = [], []          # row_end[r] = score of the last marker placed in row r
     for p in sorted(paths, key=lambda p: p["score"]):
-        # Stack markers that would overlap
-        row = (row + 1) % 2 if last is not None and p["score"] - last < 7 else 0
-        last = p["score"]
+        # Stack close markers on rows above the scale: a "Path A · 92" pill is about 9 points wide
+        row = next((r for r, end in enumerate(row_end) if p["score"] - end >= 9), len(row_end))
+        if row == len(row_end):
+            row_end.append(p["score"])
+        row_end[row] = p["score"]
         on = " on" if _same(p["profile"], profile) else ""
-        markers.append(f'<span class="ln-path{on}" style="left:{_clamp(p["score"])}%;top:{row * 24 - 6}px">'
-                       f'{p["key"]} {p["score"]}</span>')
+        # The marker shows the path's chance of approval; its style says whether the
+        # path passes every check (a high score alone can still fail DSR or a BNM rule)
+        state = "pass" if p["ok"] else "fail"
+        tip = "passes every check" if p["ok"] else "another check still fails"
+        markers.append(f'<span class="ln-path {state}{on}" style="left:{_clamp(p["score"])}%;top:{8 - row * 28}px" '
+                       f'title="Path {p["key"]}: chance of approval {p["score"]}, {tip}">'
+                       f'<i></i>Path {p["key"]} · {p["score"]}</span>')
     was = f'<div class="ln-was" style="left:{_clamp(applied_score)}%"></div>' if moved else ""
     # Green only when actually approved — a score above the line can still
     # be declined by the DSR cap
@@ -351,12 +358,16 @@ def _scale(score, applied_score, moved, paths, profile, approved):
     zone_off = " off" if blocked else ""
     zone_label = "Another check fails" if blocked else "Eligible"
     st.markdown(
-        f'<div class="ln-scale" role="img" aria-label="Chance of approval: {score}, approval line {THRESHOLD}">'
+        f'<div class="ln-scale" role="img" aria-label="Chance of approval: {score}, approval line {THRESHOLD}" '
+        f'style="margin-top:{24 + 28 * max(0, len(row_end) - 1)}px">'
         f'<div class="ln-zone{zone_off}" style="left:{THRESHOLD}%"><span>{zone_label}</span></div>'
         f'<div class="ln-axis"></div><div class="ln-ticks"></div><div class="ln-line" style="left:{THRESHOLD}%"></div>'
         f'{ticks}{was}{"".join(markers)}'
         f'<div class="ln-you" style="left:{_clamp(score)}%;background:{colour};box-shadow:0 0 0 1.5px {colour}"></div>'
-        f'</div>',
+        f'</div>'
+        + ('<p class="ln-path-key"><span class="ln-path pass"><i></i>Passes every check</span>'
+           '<span class="ln-path fail"><i></i>Another check still fails</span>'
+           'Each marker shows where a path below would put your chance of approval.</p>' if paths else ''),
         unsafe_allow_html=True,
     )
 

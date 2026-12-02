@@ -92,6 +92,26 @@ def is_night() -> bool:
     return bool(st.session_state.get("night", False))
 
 
+def scales_svg(size: int = 22, still: bool = False, label: str = "") -> str:
+    """The Lendisi balance (pillar, triangular base, beam and two hanging pans, as in the logo)
+    as inline SVG in currentColor. Animated, the beam tips slowly from side to side while each
+    pan counter-rotates so it keeps hanging straight. Used for the advisor's status pill and
+    the analyst loading screen."""
+    a11y = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
+    pan = ('<g class="{c}"><path d="M{x} 18 L{l} 47 M{x} 18 L{r} 47" stroke="currentColor" stroke-width="1.6" fill="none"/>'
+           '<path d="M{l0} 47 H{r0} Q{x} 61 {l0} 47 Z" fill="currentColor"/></g>')
+    return (f'<svg class="ln-scales{" still" if still else ""}" viewBox="0 0 100 92" width="{size}" '
+            f'height="{round(size * 0.92)}" {a11y}>'
+            '<circle cx="50" cy="9" r="4" fill="currentColor"/>'
+            '<rect x="47.5" y="12" width="5" height="62" rx="1.5" fill="currentColor"/>'
+            '<path d="M50 70 L64 86 H36 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
+            '<g class="ln-beam"><path d="M14 18 H86" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'
+            '<circle cx="50" cy="18" r="5.5" fill="currentColor"/>'
+            + pan.format(c="ln-pan-l", x=14, l=3, r=25, l0=0, r0=28)
+            + pan.format(c="ln-pan-r", x=86, l=75, r=97, l0=72, r0=100)
+            + '</g></svg>')
+
+
 def logo_html(variant: str = "auto", height: int = 36) -> str:
     """The Lendisi logo as an inline <img> (falls back to the word mark).
     variant "auto" picks the forest logo by day and the ivory one by night."""
@@ -322,9 +342,27 @@ hr { border-color: var(--ln-rule) !important; }
   border: 4px solid var(--ln-bg); box-sizing: border-box; }
 .ln-was { position: absolute; top: 53px; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-50%);
   border: 1.5px dashed var(--ln-muted); box-sizing: border-box; }
-.ln-path { position: absolute; transform: translateX(-50%); padding: 2px 8px; border-radius: var(--ln-r-btn); border: 1.5px solid var(--ln-ink);
-  background: var(--ln-bg); color: var(--ln-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.ln-path.on { background: var(--ln-ink); color: var(--ln-bg); }
+.ln-path { position: absolute; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px 3px 8px; border-radius: var(--ln-r-btn); border: 1.5px solid var(--ln-ink);
+  background: var(--ln-bg); color: var(--ln-ink); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: default; }
+.ln-path i { width: 8px; height: 8px; border-radius: 50%; flex: none; box-sizing: border-box; }
+/* a path that passes every check: green, filled dot */
+.ln-path.pass { border-color: var(--ln-good); color: var(--ln-good); }
+.ln-path.pass i { background: var(--ln-good); }
+/* a path whose score clears the line but another check still fails: dashed, muted, hollow dot */
+.ln-path.fail { border-style: dashed; border-color: var(--ln-muted); color: var(--ln-muted); }
+.ln-path.fail i { border: 1.5px solid var(--ln-muted); }
+/* the path the sliders are set to */
+.ln-path.pass.on { background: var(--ln-good); color: var(--ln-bg); }
+.ln-path.pass.on i { background: var(--ln-bg); }
+.ln-path.fail.on { background: var(--ln-muted); color: var(--ln-bg); border-style: solid; }
+.ln-path.fail.on i { border-color: var(--ln-bg); }
+/* the key under the scale */
+.ln-path-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 2px 12px 10px;
+  font-size: 12.5px; color: var(--ln-muted); }
+.ln-path-key .ln-path { position: static; transform: none; font-size: 11.5px; padding: 1px 9px 1px 7px; }
+/* path preset buttons under the scale: no arrow */
+[class*="st-key-preset_"] button::after { display: none !important; }
 
 /* ---- Result: section labels and slider notes ---- */
 .ln-h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin: 6px 0 14px; color: var(--ln-ink); }
@@ -447,7 +485,49 @@ hr { border-color: var(--ln-rule) !important; }
 a, [data-testid="stMarkdownContainer"] a { color: var(--ln-accent) !important; text-underline-offset: 3px; }
 [data-testid="stMarkdownContainer"] a:hover { color: var(--ln-hover) !important; }
 
+/* ---- Advisor: chat box with the status pill on its top edge ---- */
+.st-key-chat_box { position: relative; gap: 0 !important; }
+.st-key-chat_box [data-testid="stElementContainer"]:has(.ln-status) { position: relative; z-index: 3;
+  margin: 0 0 -15px 26px; width: auto !important; align-self: flex-start; }
+.ln-status { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 10px; min-height: 30px; box-sizing: border-box;
+  border: 1px solid var(--ln-rule); border-radius: 999px; background: var(--ln-bg); color: var(--ln-muted);
+  font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; transition: color var(--ln-t) ease, border-color var(--ln-t) ease; }
+.ln-status .ln-scales { color: var(--ln-muted); }
+.ln-status.busy { color: var(--ln-accent); border-color: var(--ln-accent); }
+.ln-status.busy .ln-scales { color: var(--ln-accent); }
+.st-key-chat_box [data-testid="stChatInput"] { padding-top: 6px; }
+.st-key-chat_box [data-testid="stChatInput"] textarea { min-height: 64px; padding-top: 18px; }
+.st-key-chat_box [data-testid="stAlert"] { margin-top: 22px; }
+/* the new application: its own level, heavier than the two chat buttons */
+.st-key-chat_new_app button { min-height: 54px; font-size: 15.5px !important; font-weight: 700 !important; letter-spacing: 0.01em; }
+.st-key-chat_new_app button p { font-size: 15.5px !important; font-weight: 700 !important; }
+
+/* ---- Analyst loading screen: covers the page while the dashboard opens ---- */
+.ln-loading { position: fixed; inset: 0; z-index: 999990; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 0; background: var(--ln-bg); color: var(--ln-ink); }
+.ln-loading-scales { color: var(--ln-accent); margin-bottom: 34px; }
+.ln-loading-bar { width: min(340px, 72vw); height: 18px; border-radius: 999px; background: var(--ln-surface);
+  border: 1px solid var(--ln-rule); overflow: hidden; box-sizing: border-box; }
+.ln-loading-bar span { display: block; height: 100%; width: 100%; border-radius: 999px; transform-origin: left center;
+  background: linear-gradient(180deg, var(--ln-bright) 0%, var(--ln-accent) 62%, var(--ln-accent) 100%);
+  animation: ln-fill 1.4s cubic-bezier(.45, .05, .25, 1) forwards; }
+@keyframes ln-fill { from { transform: scaleX(0.04); } to { transform: scaleX(1); } }
+.ln-loading-word { margin-top: 18px; font-family: var(--ln-sans); font-size: 30px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--ln-ink); }
+.ln-loading-sub { margin-top: 6px; font-size: 14px; color: var(--ln-muted); }
+
+/* ---- The balance, tipping (advisor status pill, analyst loading screen) ---- */
+.ln-scales { display: block; overflow: visible; }
+.ln-scales .ln-beam { transform-box: view-box; transform-origin: 50px 18px; animation: ln-tip 1.8s ease-in-out infinite; }
+.ln-scales .ln-pan-l { transform-box: view-box; transform-origin: 14px 18px; animation: ln-hang 1.8s ease-in-out infinite; }
+.ln-scales .ln-pan-r { transform-box: view-box; transform-origin: 86px 18px; animation: ln-hang 1.8s ease-in-out infinite; }
+.ln-scales.still .ln-beam, .ln-scales.still .ln-pan-l, .ln-scales.still .ln-pan-r { animation: none; }
+@keyframes ln-tip { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes ln-hang { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-10deg); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .ln-scales .ln-beam, .ln-scales .ln-pan-l, .ln-scales .ln-pan-r { animation: none !important; }
+  .ln-loading-bar span { animation: none !important; transform: none; }
   .stButton > button, .stFormSubmitButton > button, [data-testid="stPopover"] button, .stTabs [data-baseweb="tab"],
   .stButton > button::after, .stFormSubmitButton > button::after { transition: none !important; }
 }

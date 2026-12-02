@@ -44,16 +44,23 @@ def render(go_to, new_application=None):
         })
 
     # ---- Display history ----
+    from ui.theme import ICON
+    import os as _os
+    bot = ICON if _os.path.exists(ICON) else ":material/smart_toy:"
     for msg in st.session_state.chat_history:
-        from ui.theme import ICON
-        import os as _os
-        bot = ICON if _os.path.exists(ICON) else ":material/smart_toy:"
         avatar = bot if msg["role"] == "assistant" else ":material/person:"
         with st.chat_message(msg["role"], avatar=avatar):
             st.markdown(msg["content"])
 
+    # A message waiting for its reply: shown straight away, answered further down,
+    # while the status pill on the chat box shows the scales tipping
+    pending = st.session_state.get("chat_pending")
+    if pending:
+        with st.chat_message("user", avatar=":material/person:"):
+            st.markdown(pending)
+
     # ---- Suggested questions (only on first message) ----
-    if len(st.session_state.chat_history) == 1:
+    if len(st.session_state.chat_history) == 1 and not pending:
         st.markdown("**Try asking:**")
         dec = st.session_state.get("decision") or {}
         approved_now = dec.get("approved", st.session_state.get("approved", False))
@@ -82,44 +89,66 @@ def render(go_to, new_application=None):
         for i, s in enumerate(suggestions):
             with cols[i % 2]:
                 if st.button(s, key=f"sug_{i}", width="stretch"):
-                    _handle_message(s)
+                    st.session_state.chat_pending = s
                     st.rerun()
 
-    # ---- Chat input (IG3: limited to MAX_USER_MESSAGES per chat) ----
+    st.divider()
+
+    # ---- Chat box, with the status pill on its border (IG3: MAX_USER_MESSAGES per chat) ----
     n_user = sum(1 for m in st.session_state.chat_history if m["role"] == "user")
-    if n_user >= MAX_USER_MESSAGES:
-        st.info(f"This chat has reached its {MAX_USER_MESSAGES}-message limit. "
-                "Please start a new chat to keep going. Your result is kept.")
-        if st.button("Start new chat", type="primary", key="new_chat_limit"):
-            _new_chat()
-            st.rerun()
-    else:
-        user_input = st.chat_input("Ask a question about your result…")
-        if user_input:
-            _handle_message(user_input)
-            st.rerun()
+    with st.container(key="chat_box"):
+        status = st.empty()
+        status.markdown(_status_html(busy=bool(pending)), unsafe_allow_html=True)
+        if n_user >= MAX_USER_MESSAGES:
+            st.info(f"This chat has reached its {MAX_USER_MESSAGES}-message limit. "
+                    "Please start a new chat to keep going. Your result is kept.")
+            if st.button("Start new chat", type="primary", key="new_chat_limit"):
+                _new_chat()
+                st.rerun()
+        else:
+            # Inside a container, st.chat_input sits here in the page rather than pinned to the bottom
+            user_input = st.chat_input("Ask a question about your result…", disabled=bool(pending))
+            if user_input and not pending:
+                st.session_state.chat_pending = user_input
+                st.rerun()
 
     st.divider()
-    c1, c2 = st.columns(2)
+
+    # ---- Buttons, right-aligned; the new application on its own, lower level ----
+    _, c1, c2 = st.columns([2, 1, 1])
     with c1:
-        if st.button("Back to recourse options", width="stretch", key="chat_back"):
+        if st.button("Back to recourse options", width="stretch", key="chat_back", disabled=bool(pending)):
             kind = st.session_state.get("app_kind")
             go_to(f"{kind}_result" if kind in ("msme", "car") else "recourse")
     with c2:
-        if st.button("Start new chat", width="stretch", key="chat_new"):
+        if st.button("Start new chat", width="stretch", key="chat_new", disabled=bool(pending)):
             _new_chat()
             st.rerun()
-    # A separate, lower level: this one clears the application, not just the chat.
-    # It sits in the pinned bottom bar (st.bottom, where st.chat_input lives), under the chat box.
-    bottom = getattr(st, "bottom", None) or st.container()
-    with bottom:
-        _, mid, _ = st.columns([1, 1, 1])
-        with mid:
-            if st.button("Start new application", type="primary", width="stretch", key="chat_new_app"):
-                if new_application:
-                    new_application()
-                else:
-                    go_to("form")
+    _, c3 = st.columns([3, 1])
+    with c3:
+        if st.button("Start new application", type="primary", width="stretch", key="chat_new_app",
+                     disabled=bool(pending)):
+            if new_application:
+                new_application()
+            else:
+                go_to("form")
+
+    # ---- Answer the waiting message (the page above is already drawn) ----
+    if pending:
+        _handle_message(pending)
+        st.session_state.pop("chat_pending", None)
+        st.rerun()
+
+
+def _status_html(busy: bool) -> str:
+    """The pill on the chat box's top edge: the balance tipping while a reply is being written."""
+    from ui.theme import scales_svg
+    if busy:
+        return (f'<div class="ln-status busy" role="status" aria-live="polite">'
+                f'{scales_svg(22, label="Writing a reply")}<span>Weighing up your answer…</span></div>')
+    return (f'<div class="ln-status" role="status" aria-live="polite">'
+            f'{scales_svg(22, still=True)}<span>Ready for your question</span></div>')
+
 
 # ============================================================
 # HELPERS
@@ -127,6 +156,7 @@ def render(go_to, new_application=None):
 def _new_chat():
     """Clear the conversation but keep the applicant's result."""
     st.session_state.chat_history = []
+    st.session_state.pop("chat_pending", None)
     st.session_state.pii_notice_shown = False
 
 

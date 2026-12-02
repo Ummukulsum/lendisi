@@ -44,10 +44,32 @@ def _expected_passcode():
     return code or os.environ.get("ANALYST_PASSCODE")
 
 
+LOADING_SECONDS = 1.4
+
+
+def _loading_screen():
+    """A short loading screen between "Open the dashboard" and the passcode: the Lendisi
+    balance tipping above a filling bar. Shown once, then the passcode form takes its place."""
+    import time
+    from ui.theme import scales_svg
+    holder = st.empty()
+    holder.markdown(
+        '<div class="ln-loading" role="status" aria-live="polite">'
+        f'<div class="ln-loading-scales">{scales_svg(150, label="Loading")}</div>'
+        f'<div class="ln-loading-bar"><span style="animation-duration:{LOADING_SECONDS}s"></span></div>'
+        '<div class="ln-loading-word">Loading</div>'
+        '<div class="ln-loading-sub">Opening the analyst dashboard</div></div>',
+        unsafe_allow_html=True)
+    time.sleep(LOADING_SECONDS)
+    holder.empty()
+
+
 def _passcode_gate() -> bool:
     """True once this session has entered the analyst passcode."""
     if st.session_state.get("analyst_ok"):
         return True
+    if st.session_state.pop("analyst_loading", False):
+        _loading_screen()
     from ui.theme import page_head
     with page_head():
         st.markdown('<div class="ln-hero"><div><h1 class="ln-headline">Analyst Access</h1>'
