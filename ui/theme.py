@@ -643,6 +643,13 @@ hr, [data-testid="stDivider"] { border-color: var(--ln-rule) !important; }
 [data-testid="stPopoverBody"] p, [data-testid="stPopoverBody"] li { color: var(--ln-ink); }
 [data-baseweb="tooltip"] div { background: var(--ln-pale) !important; color: var(--ln-ink) !important; }
 
+/* Chat send button: Streamlit keeps its day colours here, which vanish on the night background */
+[data-testid="stChatInputSubmitButton"] { background: var(--ln-btn) !important; color: var(--ln-btn-ink) !important; }
+[data-testid="stChatInputSubmitButton"] svg { fill: var(--ln-btn-ink) !important; color: var(--ln-btn-ink) !important; }
+[data-testid="stChatInputSubmitButton"]:hover:not(:disabled) { background: var(--ln-btn-hover) !important; }
+[data-testid="stChatInputSubmitButton"]:disabled { background: var(--ln-sage) !important; color: var(--ln-muted) !important; }
+[data-testid="stChatInputSubmitButton"]:disabled svg { fill: var(--ln-muted) !important; color: var(--ln-muted) !important; }
+
 /* Buttons */
 .stButton > button[kind="secondary"], [data-testid="stPopover"] button, .stDownloadButton > button {
   background: transparent !important; color: var(--ln-ink) !important; border-color: var(--ln-rule) !important; }
