@@ -8,13 +8,14 @@
 # TWO METRICS
 #   Disparate Impact Ratio (DIR)
 #     Ratio of approval rates between demographic groups.
-#     Threshold: >= 0.80 (the "80% rule" from US Equal Credit
-#     Opportunity Act, adopted in fairness literature).
+#     Threshold: >= 0.80, the "four-fifths rule" of the US Uniform
+#     Guidelines on Employee Selection Procedures (29 CFR 1607.4(D)).
 #     DIR < 0.80 = one group approved at significantly lower rate.
 #
 #   Equalised Odds difference
 #     Whether false positive and false negative rates are equal
-#     across groups. Threshold: <= 0.10 (Kozodoi et al., 2022).
+#     across groups. Threshold: <= 0.10, a common fairness-toolkit
+#     tolerance (IBM AI Fairness 360's +/-0.1 fair range); not a legal limit.
 #
 # SENSITIVE ATTRIBUTES
 #   CODE_GENDER       (Female vs Male) — NOT a model input; train_model.py
@@ -38,9 +39,15 @@ import streamlit as st
 from datetime import datetime
 
 # ── Thresholds ────────────────────────────────────────────────
+# Both limits are borrowed reference thresholds, not Malaysian rules (BNM and the
+# AICB framework set no numeric fairness limit). Their sources, shown on the dashboard:
 DIR_THRESHOLD            = 0.80   # minimum acceptable DIR
 EQUALIZED_ODDS_THRESHOLD = 0.10   # maximum acceptable difference
-MIN_LOGGED_FOR_DIR       = 10     # logged decisions before a running DIR is judged
+DIR_SOURCE = ("the four-fifths rule of the US Uniform Guidelines on Employee Selection "
+              "Procedures (29 CFR 1607.4(D), 1978), widely used as a disparate-impact test")
+EOD_SOURCE = ("a common tolerance in fairness toolkits (a fair range of \u00b10.1 for odds-based "
+              "differences, as in IBM AI Fairness 360); not a legal limit")
+MIN_PER_GROUP_FOR_DIR    = 30     # logged decisions needed in EACH group before a live DIR is judged
 
 # Path to saved model artefacts
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "model")
@@ -137,40 +144,69 @@ def product_group(loan_type) -> str:
     return "car" if loan_type == "car" else "personal"
 
 
-def _check_running_dir(audit_log):
-    """
-    Running DIR over every logged decision, per protected attribute and
-    per product group (personal financing + cards, car). Raises an alert
-    when it falls below DIR_THRESHOLD, at most once per distinct value so
-    the alert table is not flooded.
-    """
-    df = audit_log.load_predictions()
+def running_dir_checks(df, audit_log) -> list:
+    """Every running-DIR check, one per product group and attribute, with
+    dir=None when a group has fewer than MIN_PER_GROUP_FOR_DIR decisions.
+    Shared by the alert logic and the dashboard, so both apply one rule."""
+    out = []
+    if df.empty:
+        return out
+    df = df.copy()
     if "loan_type" not in df:
         df["loan_type"] = None
     df["product"] = df["loan_type"].apply(product_group)
-    df["income_group"] = df["income_type"].apply(
-        lambda x: "Working" if x == "Working" else "Other"
-    )
+    df["income_group"] = df["income_type"].apply(lambda x: "Working" if x == "Working" else "Other")
     for product, part in df.groupby("product"):
-        if product == "msme" or len(part) < MIN_LOGGED_FOR_DIR:
+        if product == "msme":
             continue
         for column, label in (("gender", "gender"), ("income_group", "income type")):
-            dir_val, _ = audit_log.disparate_impact(part, column)
-            if dir_val is None or dir_val >= DIR_THRESHOLD:
-                continue
-            attribute = column if product == "personal" else f"car_{column}"
-            previous = audit_log.last_alert("running_dir", attribute)
-            if previous and round(previous["metric_value"], 2) == round(dir_val, 2):
-                continue
-            what = "" if product == "personal" else "car checks, "
-            message = (
-                f"⚠️ Running DIR ({what}{label}) = {dir_val:.2f} over {len(part)} logged "
-                f"decisions — below threshold of {DIR_THRESHOLD:.2f}"
-            )
-            audit_log.log_alert("running_dir", message, attribute=attribute,
-                                metric_value=dir_val, metric_limit=DIR_THRESHOLD,
-                                n_predictions=len(part))
-            st.session_state.fairness_alerts.append(message)
+            sizes = part[column].dropna().value_counts()
+            enough = len(sizes) >= 2 and sizes.min() >= MIN_PER_GROUP_FOR_DIR
+            out.append({
+                "attribute": column if product == "personal" else f"car_{column}",
+                "what": "" if product == "personal" else "car checks, ", "label": label,
+                "groups": ", ".join(f"{g} {n}" for g, n in sizes.items()), "n": len(part),
+                "dir": audit_log.disparate_impact(part, column)[0] if enough else None,
+            })
+    return out
+
+
+def _check_running_dir(audit_log):
+    """
+    Running DIR over every logged decision, per protected attribute and
+    per product group (personal financing + cards, car).
+    - Judged only once every group has MIN_PER_GROUP_FOR_DIR decisions:
+      a ratio of tiny groups swings with each new decision.
+    - One alert per failing attribute: while the DIR stays below the limit
+      the open alert is updated (value, count, times re-checked) instead of
+      adding a new row; when it recovers, that alert is updated to the
+      passing value and marked resolved. A later failure opens a new alert.
+    """
+    for c in running_dir_checks(audit_log.load_predictions(), audit_log):
+        if c["dir"] is None:          # a group is below the minimum: not judged yet
+            continue
+        attribute, dir_val, n = c["attribute"], c["dir"], c["n"]
+        what = f"{c['what']}{c['label']}"
+        open_alert = audit_log.open_alert("running_dir", attribute)
+        if dir_val >= DIR_THRESHOLD:
+            if open_alert:
+                # Recovered: close the open alert by updating it to the passing value
+                audit_log.update_alert(
+                    open_alert["alert_id"],
+                    message=(f"Resolved: running DIR ({what}) back to {dir_val:.2f} over {n} logged "
+                             f"decisions ({c['groups']}), at or above {DIR_THRESHOLD:.2f}"),
+                    metric_value=dir_val, n_predictions=n)
+            continue
+        message = (f"\u26a0\ufe0f Running DIR ({what}) = {dir_val:.2f} over {n} logged "
+                   f"decisions ({c['groups']}): below {DIR_THRESHOLD:.2f}")
+        if open_alert:
+            # Still failing: update the one open alert, never add a repeat
+            audit_log.update_alert(open_alert["alert_id"], message=message,
+                                   metric_value=dir_val, n_predictions=n)
+            continue
+        audit_log.log_alert("running_dir", message, attribute=attribute,
+                            metric_value=dir_val, metric_limit=DIR_THRESHOLD, n_predictions=n)
+        st.session_state.fairness_alerts.append(message)
 
 
 def _check_individual(audit_log, form_data, result, prediction_id):

@@ -126,7 +126,8 @@ def render(go_to):
         go_to("recourse")
 
     st.markdown(
-        '<div class="disclaimer">Research prototype trained on the Home Credit dataset. '
+        '<div class="disclaimer">Research prototype. The models learned from Home Credit, an international '
+        'lender\'s data, not from Malaysian borrowers, so these results may not transfer to Malaysian lending. '
         'What-if scores are model estimates, not an offer of credit; a bank makes its own decision. '
         'Gender is collected for fairness monitoring only.</div>',
         unsafe_allow_html=True,

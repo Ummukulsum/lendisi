@@ -344,6 +344,23 @@ def last_alert(alert_type: str, attribute: str = None):
     return dict(row) if row else None
 
 
+def open_alert(alert_type: str, attribute: str):
+    """The latest `alert_type` alert for this attribute while it is still
+    failing (its stored value is on the wrong side of its limit), else None.
+    A resolved alert is updated in place to a passing value, so no new
+    alert type (and no change to the table's CHECK constraint) is needed."""
+    last = last_alert(alert_type, attribute)
+    if not last or last["metric_value"] is None or last["metric_limit"] is None:
+        return None
+    return last if last["metric_value"] < last["metric_limit"] else None
+
+
+def update_alert(alert_id: int, **values) -> None:
+    """Refresh an open alert in place (latest value and count)."""
+    with get_engine().begin() as conn:
+        conn.execute(fairness_alert.update().where(fairness_alert.c.alert_id == alert_id).values(**values))
+
+
 def load_predictions() -> pd.DataFrame:
     with get_engine().connect() as conn:
         return pd.read_sql(select(prediction_log).order_by(prediction_log.c.prediction_id), conn)

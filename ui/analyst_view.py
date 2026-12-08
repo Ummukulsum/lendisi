@@ -78,7 +78,7 @@ def _passcode_gate() -> bool:
 
 
 # The Model performance tab shows one of these at a time (no long scroll)
-PERF_SECTIONS = ["Approval model", "Repayment model", "Data & training",
+PERF_SECTIONS = ["Approval model", "Repayment model", "Cost of errors", "Data & training",
                  "Car financing", "Credit cards", "Business (MSME)"]
 
 _PILL_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
@@ -183,6 +183,7 @@ def render(go_to):
         "Global SHAP",
         "Test-Set Audit",
         "Live Monitoring",
+        "Model Card",
     ])
 
     # ============================================================
@@ -204,22 +205,33 @@ def render(go_to):
                 st.info("Model files not found in model/. Run `python model/train_model.py` "
                         "to train the model and show its test-set results here.")
             else:
+                base = 1 - metrics["default_rate"]
                 c1, c2, c3, c4 = st.columns(4)
-                c1.metric(
-                    "Accuracy", f"{metrics['accuracy']:.1%}",
-                    delta="Meets 80% baseline ✓" if metrics["accuracy"] >= 0.80 else "Below 80% baseline ✗",
-                    delta_color="normal" if metrics["accuracy"] >= 0.80 else "inverse",
-                )
-                c2.metric("F1-Score (default)",  f"{metrics['f1']:.3f}")
-                c3.metric("Precision (default)", f"{metrics['precision']:.3f}")
-                c4.metric("Recall (default)",    f"{metrics['recall']:.3f}")
+                c1.metric("ROC-AUC", f"{metrics['roc_auc']:.3f}",
+                          help="How well the model ranks defaulters above repayers (0.5 = chance, 1 = perfect). "
+                               "Unaffected by the class imbalance or the chosen line.")
+                c2.metric("Recall (defaults caught)", f"{metrics['recall']:.1%}")
+                c3.metric("F1-score (default)", f"{metrics['f1']:.3f}")
+                c4.metric("Precision (default)", f"{metrics['precision']:.3f}",
+                          help="Of the applicants the model flags, the share who really defaulted.")
 
-                c5, c6, c7 = st.columns(3)
-                c5.metric("ROC-AUC", f"{metrics['roc_auc']:.3f}")
-                c6.metric("Decision threshold", f"P(default) < {metrics['threshold']:.2f}",
+                c5, c6, c7, c8 = st.columns(4)
+                c5.metric("Default rate in the test set", f"{metrics['default_rate']:.1%}")
+                c6.metric("Accuracy", f"{metrics['accuracy']:.1%}",
+                          delta=f"Always-repay baseline {base:.1%}", delta_color="off",
+                          help="Meets the 80% target of Objective 1, but read it with the baseline: "
+                               f"because only {metrics['default_rate']:.0%} default, predicting that everyone "
+                               f"repays scores {base:.0%} while catching no defaults at all.")
+                c7.metric("Decision threshold", f"P(default) < {metrics['threshold']:.2f}",
                           help="Chosen on a validation split of the training data (max F1). "
                                "The same value draws the approval line on the applicant screen.")
-                c7.metric("Approval rate", f"{metrics['approval_rate']:.1%}")
+                c8.metric("Approval rate", f"{metrics['approval_rate']:.1%}")
+                st.caption(f"Most applicants repay, so accuracy flatters any model: approving everyone "
+                           f"would score {base:.1%}. ROC-AUC, recall and F1 show how well defaults are found. "
+                           f"At this line the model catches {metrics['recall']:.0%} of defaults, against none "
+                           "for approving everyone. See Cost of errors for what each kind of mistake costs.")
+        elif section == "Cost of errors":
+            _cost_of_errors_section()
         elif section == "Data & training":
             info = _load_training_info()
             st.markdown("##### Dataset & training configuration")
@@ -288,23 +300,29 @@ def render(go_to):
             )
 
         st.divider()
+        from fairness.fairness_evaluator import (DIR_THRESHOLD as _DIR, EQUALIZED_ODDS_THRESHOLD as _EOD,
+                                                 DIR_SOURCE, EOD_SOURCE)
+        st.caption(f"Pass marks: DIR of at least {_DIR:.2f} and EOD of at most {_EOD:.2f}. Both are borrowed "
+                   "reference thresholds: Bank Negara Malaysia and the AICB AI Governance Framework set no "
+                   "numeric fairness limit. Sources are under About these metrics.")
         with st.expander("About these metrics"):
-            st.markdown("""
+            st.markdown(f"""
 **Disparate Impact Ratio (DIR)**
-Ratio of approval rates between demographic groups.
-Threshold ≥ 0.80, the "80% rule" from the US Equal Credit Opportunity Act.
-DIR < 0.80 means one group is approved at a significantly lower rate.
+Approval rate of the less-favoured group divided by that of the more-favoured group.
+Pass mark: at least {_DIR:.2f}. Source: {DIR_SOURCE}.
+A DIR below {_DIR:.2f} means one group is approved at a noticeably lower rate.
 
-**Equalised Odds difference**
-Whether false positive and false negative rates are equal across groups.
-Threshold ≤ 0.10 (Kozodoi et al., 2022).
+**Equalised Odds Difference (EOD)**
+The larger of the gaps in true-positive and false-positive rates between groups.
+Pass mark: at most {_EOD:.2f}. Source: {EOD_SOURCE}.
 
-**Sensitive attributes:** Gender (Female/Male), Income type (Working vs Other);
-age band for the car check (below)
+**Which groups.** The approval model is
+compared by gender and across its employment types; the repayment model by gender and as Working
+against every other employment type; the business model as smaller against larger firms; the car
+check by age band (below).
 
-**Scope note:** Fairness is evaluated at inference time for each prediction,
-accumulating a session-level audit log. This approximates operational monitoring
-within the constraints of the Streamlit prototype architecture (Section 3.2.1).
+**Scope.** These figures come from the held-out test sets, where the real outcome is known.
+Live Monitoring can only track DIR, because repayment outcomes are not known when a decision is made.
             """)
 
         st.divider()
@@ -386,6 +404,9 @@ within the constraints of the Streamlit prototype architecture (Section 3.2.1).
     # ============================================================
     with tabs[4]:
         _live_monitoring()
+
+    with tabs[5]:
+        _model_card_tab()
 
 
 # ============================================================
@@ -671,7 +692,7 @@ def _live_monitoring():
     st.caption("Anonymous record of each applicant's assessment made on Lendisi.")
     try:
         from storage import audit_log
-        from fairness.fairness_evaluator import DIR_THRESHOLD
+        from fairness.fairness_evaluator import DIR_THRESHOLD, DIR_SOURCE, MIN_PER_GROUP_FOR_DIR
         df = audit_log.load_predictions()
         alerts = audit_log.load_alerts()
     except Exception as e:
@@ -731,26 +752,29 @@ def _live_monitoring():
     for column, label in (("gender", "Gender"), ("income_group", "Income type (Working vs Other)"),
                           ("age_band", "Age band")):
         dir_val, rates = audit_log.disparate_impact(fair, column)
+        sizes = fair[column].dropna().value_counts()
+        small = len(sizes) >= 2 and sizes.min() < MIN_PER_GROUP_FOR_DIR
         rows.append({
             "attribute": label,
+            "decisions by group": ", ".join(f"{g}: {n}" for g, n in sizes.items()),
             "approval rate by group": ", ".join(f"{g}: {r:.0%}" for g, r in rates.items()),
             "DIR": "—" if dir_val is None else round(dir_val, 3),
             "status": "Not enough groups" if dir_val is None else
-                      ("PASS" if dir_val >= DIR_THRESHOLD else "FAIL"),
+                      (f"Too few to judge (needs {MIN_PER_GROUP_FOR_DIR} per group)" if small else
+                       ("PASS" if dir_val >= DIR_THRESHOLD else "FAIL")),
         })
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-    st.caption(f"DIR threshold ≥ {DIR_THRESHOLD}. Small samples are noisy, so "
-               f"alerts are raised only after 10 logged decisions. Alerts are judged separately "
-               f"for car checks and for personal financing with cards"
+    st.caption(f"Pass mark: DIR of at least {DIR_THRESHOLD:.2f}, a borrowed reference threshold from "
+               f"{DIR_SOURCE}. A ratio of small groups swings with every new decision, so a DIR is judged, "
+               f"and an alert raised, only once every group has {MIN_PER_GROUP_FOR_DIR} logged decisions. "
+               f"Alerts are judged separately for car checks and for personal financing with cards"
                + (". Pick a product above: mixing products here can hide or create gaps."
                   if pick == "All products" and df["product"].nunique() > 1 else "."))
 
-    st.markdown(f"###### Fairness alerts ({len(alerts)})")
-    if alerts.empty:
-        st.caption("No alerts raised.")
-    else:
-        st.dataframe(alerts[["created_at", "alert_type", "message", "prediction_id"]],
-                     width="stretch", hide_index=True)
+    from fairness.fairness_evaluator import running_dir_checks
+    judged = {c["attribute"]: c["dir"] is not None
+              for c in running_dir_checks(audit_log.load_predictions(), audit_log)}
+    _alerts_section(alerts, judged)
 
     _guardrail_monitoring(audit_log)
     _advisor_source_monitoring(audit_log)
@@ -763,6 +787,54 @@ def _live_monitoring():
     st.dataframe(log.iloc[::-1], width="stretch", hide_index=True)
     st.download_button("Download log as CSV", log.to_csv(index=False),
                        file_name="lendisi_prediction_log.csv", mime="text/csv")
+
+
+def _alerts_section(alerts: pd.DataFrame, judged: dict = None):
+    """One row per problem, not per re-check: repeats of the same running-DIR
+    alert (logged before the 9 December fix) are grouped with a count.
+    `judged` maps attribute -> True if every group now has the minimum count;
+    an alert whose groups are now too small is shown as not judged."""
+    from fairness.fairness_evaluator import MIN_PER_GROUP_FOR_DIR
+    judged = judged or {}
+    if alerts.empty:
+        st.markdown("###### Fairness alerts")
+        st.caption("No alerts raised.")
+        return
+    a = alerts.copy()
+    a["created_at"] = pd.to_datetime(a["created_at"])
+    dir_rows = a[a["alert_type"] == "running_dir"]
+    rows = []
+    for attribute, g in dir_rows.groupby(dir_rows["attribute"].fillna("")):
+        g = g.sort_values("alert_id")
+        latest = g.iloc[-1]
+        failing = (pd.notna(latest["metric_value"]) and pd.notna(latest["metric_limit"])
+                   and latest["metric_value"] < latest["metric_limit"])
+        status = "Open" if failing else "Resolved"
+        if failing and not judged.get(attribute, False):
+            status = f"Not judged (fewer than {MIN_PER_GROUP_FOR_DIR} per group)"
+        rows.append({
+            "status": status,
+            "alert": latest["message"],
+            "times raised": len(g),
+            "decisions checked": latest["n_predictions"],
+            "first raised": g["created_at"].min(),
+            "last raised": latest["created_at"],
+        })
+    for _, r in a[~a.index.isin(dir_rows.index)].iterrows():
+        rows.append({"status": "Review", "alert": r["message"], "times raised": 1,
+                     "decisions checked": r["n_predictions"],
+                     "first raised": r["created_at"], "last raised": r["created_at"]})
+    table = pd.DataFrame(rows).sort_values(["status", "last raised"], ascending=[True, False])
+    n_open = int((table["status"] == "Open").sum())
+    st.markdown(f"###### Fairness alerts ({n_open} open, {len(table)} in all)")
+    st.dataframe(table, width="stretch", hide_index=True,
+                 column_config={"alert": st.column_config.TextColumn(width="large"),
+                                "times raised": st.column_config.NumberColumn(width="small")})
+    st.caption("Running-DIR alerts are grouped: one row per attribute, with how many times it was raised. "
+               "An open alert is updated as new decisions arrive instead of being repeated. Alerts raised "
+               f"before the {MIN_PER_GROUP_FOR_DIR}-per-group minimum was added show as not judged until every group "
+               "reaches it. "
+               "Individual flags (a likely-creditworthy applicant declined by a model) are listed for review.")
 
 
 def _outcome_labels(df: pd.DataFrame) -> pd.Series:
@@ -798,7 +870,8 @@ def _guardrail_monitoring(audit_log):
     c1.metric("Guardrail triggers", f"{len(events):,}")
     c2.metric("Inputs blocked", f"{(events['action'] == 'blocked').sum():,}")
     c3.metric("LLM answers replaced", f"{(events['action'] == 'replaced').sum():,}")
-    st.bar_chart(counts.set_index("rule")["triggers"], horizontal=True, color=chart_colour())
+    from ui.analyst_products import hbar
+    hbar(counts.set_index("rule")["triggers"], title="triggers")
     st.caption("Each trigger names the rule that fired. The applicant's message text is never stored.")
     st.dataframe(events[["created_at", "stage", "guardrail_id", "intent", "attempt", "action", "detail"]].head(50),
                  width="stretch", hide_index=True)
@@ -829,7 +902,8 @@ def _advisor_source_monitoring(audit_log):
              "no_ai_key": "No AI key", "ai_error": "AI call failed"}
     counts = replies.groupby("reason").size().rename("replies").reset_index()
     counts["why"] = counts["reason"].map(lambda r: short.get(r, r))
-    st.bar_chart(counts.set_index("why")["replies"], horizontal=True, color=chart_colour())
+    from ui.analyst_products import hbar
+    hbar(counts.set_index("why")["replies"], title="replies")
     st.caption("Source of each reply, for testing and monitoring. The applicant is not shown which one "
                "they got, and no message or reply text is stored.")
     show = replies.assign(source=replies["source"].map({"llm": "AI-written", "template": "Standard wording"}),
@@ -860,7 +934,10 @@ def _msme_model_section():
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("ROC-AUC", f"{m['roc_auc']:.3f}", help=f"5-fold cross-validated: {m['cv_auc_mean']:.3f} ± {m['cv_auc_std']:.3f}")
     c2.metric("Recall (failures caught)", f"{m['recall']:.1%}")
-    c3.metric("Approval rate", f"{m['approval_rate']:.1%}")
+    c3.metric("Failure rate in the test set", f"{m['bankrupt_rate_test']:.1%}",
+              help=f"Accuracy {m['accuracy']:.1%}, against {1 - m['bankrupt_rate_test']:.1%} for predicting "
+                   f"that no company fails. F1 {m['f1']:.3f}, precision {m['precision']:.3f}. "
+                   f"Approval rate {m['approval_rate']:.1%}.")
     c4.metric("Risk limit", f"{info['threshold'] * 100:.1f}%", help="Chosen on a validation split (max F1)")
     c5, c6, c7, c8 = st.columns(4)
     c5.metric("DIR, small vs large", f"{m['DIR_small_large']:.3f}",
@@ -872,6 +949,32 @@ def _msme_model_section():
     c7.metric("Unconstrained AUC (CV)", f"{m['cv_auc_unconstrained']:.3f}",
               help="Without the accounting-theory monotone constraints")
     c8.metric("Logistic baseline (CV)", f"{m['cv_auc_logistic_baseline']:.3f}")
+    size = _msme_size_rates(info)
+    if size:
+        sm, lg = size["small"], size["large"]
+        st.markdown("###### Why the business model fails Equalised Odds")
+        st.dataframe(pd.DataFrame([
+            {"companies": "Smaller", "in test set": sm["n"], "failed within 3 years": f"{sm['fail']:.1%}",
+             "failures caught": f"{sm['tpr']:.0%}", "healthy firms wrongly flagged": f"{sm['fpr']:.1%}",
+             "approved": f"{sm['approve']:.1%}"},
+            {"companies": "Larger", "in test set": lg["n"], "failed within 3 years": f"{lg['fail']:.1%}",
+             "failures caught": f"{lg['tpr']:.0%}", "healthy firms wrongly flagged": f"{lg['fpr']:.1%}",
+             "approved": f"{lg['approve']:.1%}"},
+        ]), width="stretch", hide_index=True)
+        st.caption(
+            f"Smaller and larger firms fail at similar rates, so the gap is not in the outcomes but in the "
+            f"model's errors. Smaller firms' ratios look riskier to it, so it flags them more often: it catches "
+            f"{sm['tpr']:.0%} of failing smaller firms but only {lg['tpr']:.0%} of failing larger ones, and wrongly "
+            f"flags {sm['fpr']:.1%} of healthy smaller firms against {lg['fpr']:.1%} of larger ones. The difference "
+            f"in failures caught ({abs(sm['tpr'] - lg['tpr']):.2f}) is what exceeds the 0.10 limit. Company size is not "
+            "a model input; size is the median of total assets.")
+        st.markdown(
+            "**Mitigation plan.** (1) Treat the business result as a financial-health indicator, never a "
+            "decision: the applicant screen says so and shows the ratios behind it. (2) Next model version: "
+            "separate risk limits for smaller and larger firms, chosen to equalise error rates, the same "
+            "post-processing already used for the approval model's employment types (Hardt et al., 2016). "
+            "(3) Log a size band with each business check so the gap can be watched live. (4) Retrain on "
+            "Malaysian SME data when an outcome-labelled source is available.")
     other = m.get("auc_other_horizons", {})
     if other:
         st.caption("AUC on other horizons (same company may appear; indicative): "
@@ -879,6 +982,25 @@ def _msme_model_section():
                                f"{v:.3f}" for k, v in other.items()))
     st.caption("Rejected alternatives: SBA U.S. small-business loans (Term field leaks the outcome, AUC 0.97 "
                "with it, 0.62 honest and constrained); Home Credit vehicle loans (12-month plans, not car finance).")
+
+
+@st.cache_data(show_spinner=False)
+def _msme_size_rates(_info) -> dict:
+    """Failure rate and error rates for smaller vs larger firms on the held-out set."""
+    try:
+        from model.predict_msme import load_bundle
+        model, info = load_bundle()
+        d = pd.read_csv(os.path.join(MODEL_DIR, "msme_X_test.csv"))
+        flag = model.predict_proba(d[info["features"]])[:, 1] >= info["threshold"]
+        out = {}
+        for key, small in (("small", 1), ("large", 0)):
+            g = (d["SMALL"] == small).to_numpy()
+            y, f = d["y"].to_numpy()[g], flag[g]
+            out[key] = {"n": int(g.sum()), "fail": float(y.mean()), "tpr": float(f[y == 1].mean()),
+                        "fpr": float(f[y == 0].mean()), "approve": float((~f).mean())}
+        return out
+    except Exception:
+        return {}
 
 
 def _approval_model_section():
@@ -893,9 +1015,13 @@ def _approval_model_section():
         st.info("Approval model not found. Run `python model/train_approval_model.py`.")
         return
     m, groups = bundle["metrics"], bundle["group_thresholds"]
+    base = max(m["true_approval_rate"], 1 - m["true_approval_rate"])
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("ROC-AUC", f"{m['roc_auc']:.3f}")
-    c2.metric("Accuracy", f"{m['accuracy']:.1%}")
+    c2.metric("Accuracy", f"{m['accuracy']:.1%}", delta=f"Always-approve baseline {base:.1%}",
+              delta_color="off",
+              help="Predicting that every application is approved would score the real approval rate. "
+                   f"Recall {m['recall']:.1%}, F1 {m['f1']:.3f}, precision {m['precision']:.3f}.")
     c3.metric("Approval rate", f"{m['approval_rate']:.1%}",
               help=f"Home Credit's real approval rate on the same applications: "
                    f"{m['true_approval_rate']:.1%}. The line is set to match it.")
@@ -916,6 +1042,106 @@ def _approval_model_section():
     if groups:
         st.caption("Per-employment-type approval lines (equalised-odds post-processing): "
                    + ", ".join(f"{k} {(1 - v) * 100:.0f}" for k, v in sorted(groups.items())))
+
+
+def _cost_of_errors_section():
+    """Gap 6: what each kind of mistake costs, under stated assumptions (repayment model)."""
+    import numpy as np
+    m = _load_model_metrics()
+    if not m:
+        st.info("Model files not found. Run model/train_model.py first.")
+        return
+    st.markdown("##### Cost of errors (repayment model)")
+    st.caption("All money figures below are assumptions for illustration, not real lender data. "
+               "Change them to see how the trade-off moves.")
+    c1, c2, c3 = st.columns(3)
+    loan = c1.number_input("Average loan (RM), assumed", 1_000, 500_000, 20_000, step=1_000, key="cost_loan")
+    lgd = c2.number_input("Loss when a borrower defaults (% of loan), assumed", 5, 100, 45, step=5,
+                          key="cost_lgd",
+                          help="45% is the Basel foundation-IRB loss-given-default for senior unsecured "
+                               "loans, used here only as a reference value.") / 100
+    margin = c3.number_input("Profit on a loan that is repaid (% of loan), assumed", 1, 50, 10, step=1,
+                             key="cost_margin") / 100
+    loss, gain = loan * lgd, loan * margin
+
+    y, p = m["y_test"], m["y_prob"]
+    n = len(y)
+
+    def outcome(th):
+        approve = p < th
+        good_in, bad_in = int((approve & (y == 0)).sum()), int((approve & (y == 1)).sum())
+        good_out = int((~approve & (y == 0)).sum())
+        net = good_in * gain - bad_in * loss
+        return {"approved": approve.mean(), "defaults approved": bad_in, "repayers declined": good_out,
+                "net": net, "per 1,000": net / n * 1000}
+
+    model = outcome(m["threshold"])
+    everyone = outcome(1.01)
+    grid = np.round(np.arange(0.04, 0.61, 0.01), 2)
+    best_th = max(grid, key=lambda t: outcome(t)["net"])
+    best = outcome(best_th)
+
+    rows = [
+        ("Approve everyone", everyone),
+        (f"Model at its line (P(default) < {m['threshold']:.2f})", model),
+        (f"Model at the cheapest line for these assumptions (< {best_th:.2f})", best),
+    ]
+    st.dataframe(pd.DataFrame([{
+        "policy": name, "approved": f"{o['approved']:.1%}",
+        "defaults approved (missed)": f"{o['defaults approved']:,}",
+        "repayers declined (lost business)": f"{o['repayers declined']:,}",
+        "net result on test set (RM)": f"{o['net']:,.0f}",
+        "per 1,000 applicants (RM)": f"{o['per 1,000']:,.0f}",
+    } for name, o in rows]), width="stretch", hide_index=True)
+    st.caption(
+        f"Assumed: each approved default loses RM {loss:,.0f} ({lgd:.0%} of RM {loan:,}); each approved loan that "
+        f"is repaid earns RM {gain:,.0f} ({margin:.0%}). A declined applicant costs or earns nothing. Test set: "
+        f"{n:,} approved Home Credit loans, {m['default_rate']:.1%} defaulted. With these figures one missed "
+        f"default wipes out the profit from about {loss / gain:.1f} good loans, which is why the line sits well "
+        "below 0.5. The line in use was chosen for F1, not cost; the cheapest line is shown for comparison only.")
+
+
+def _model_card_tab():
+    """Gap 7: static model card with version, training date, owner and threshold approval."""
+    import hashlib, json
+    path = os.path.join(MODEL_DIR, "model_card.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            card = json.load(fh)
+    except Exception as e:
+        st.info(f"model/model_card.json could not be read: {e}")
+        return
+
+    def version(fname):
+        try:
+            with open(os.path.join(MODEL_DIR, fname), "rb") as fh:
+                return hashlib.md5(fh.read()).hexdigest()[:8]
+        except OSError:
+            return "missing"
+
+    st.markdown("##### Model card")
+    st.caption(f"{card['system']}. Owner: {card['owner']}. Reviewer: {card['reviewer']}. "
+               f"Status: {card['sign_off']}.")
+    c1, c2 = st.columns(2)
+    c1.markdown(f"**Intended use.** {card['intended_use']}")
+    c2.markdown(f"**Not for.** {card['not_for']}")
+    # One column per model, one row per field, so long text wraps instead of running off the side
+    fields = [("Version", lambda md: version(md["file"])), ("Predicts", lambda md: md["question"]),
+              ("Algorithm", lambda md: md["algorithm"]), ("Training data", lambda md: md["data"]),
+              ("Trained", lambda md: md["trained"]), ("Decision line", lambda md: md["threshold"]),
+              ("Line set", lambda md: md["threshold_set"]), ("Line approved", lambda md: md["threshold_approved"])]
+    table = pd.DataFrame({md["name"]: [get(md) for _, get in fields] for md in card["models"]},
+                         index=[name for name, _ in fields])
+    st.table(table)
+    st.caption("Version is the first 8 characters of the model file's MD5 hash, so it changes whenever "
+               "the model is retrained.")
+    st.markdown("###### Rules and pass marks")
+    st.dataframe(pd.DataFrame([{"rule set": r["name"], "last changed": r["last_changed"],
+                                "approved": r["approved"]} for r in card["rules"]]),
+                 width="stretch", hide_index=True)
+    st.markdown("###### Known limits")
+    st.markdown("\n".join(f"- {x}" for x in card["known_limits"]))
+    st.caption("Edit model/model_card.json to record the owner, reviewer and approval dates.")
 
 
 def _load_model_metrics() -> dict:
@@ -965,8 +1191,10 @@ def _load_model_metrics() -> dict:
             "precision": precision_score(y_test, y_pred, zero_division=0),
             "recall":    recall_score(y_test, y_pred, zero_division=0),
             "roc_auc":   roc_auc_score(y_test, y_prob),
+            "default_rate": float(y_test.mean()),
             "threshold": float(threshold),
             "approval_rate": float((y_pred == 0).mean()),
+            "y_test": y_test.to_numpy(), "y_prob": y_prob,
         }
     except Exception:
         return {}

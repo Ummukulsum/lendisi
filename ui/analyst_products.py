@@ -258,22 +258,27 @@ def car_fairness_section():
 
 
 # ── Live monitoring ────────────────────────────────────────────
-def _hbar(counts: pd.Series):
+def hbar(counts: pd.Series, title: str = "decisions"):
+    """Horizontal bar chart with full category labels (st.bar_chart cuts long ones off)."""
     import plotly.graph_objects as go
     from ui.theme import style_fig, CHART
     counts = counts.sort_values()
     fig = go.Figure(go.Bar(x=counts.values, y=counts.index, orientation="h", marker_color=CHART["brand"],
                            text=counts.values, textposition="outside"))
     fig.update_layout(height=60 + 34 * len(counts), margin=dict(l=10, r=40, t=10, b=30),
-                      xaxis=dict(title="decisions", dtick=1 if counts.max() <= 10 else None))
+                      xaxis=dict(title=title, dtick=1 if counts.max() <= 10 else None),
+                      yaxis=dict(automargin=True))
     st.plotly_chart(style_fig(fig), width="stretch")
 
 
 def _stacked(table: pd.DataFrame):
     import plotly.graph_objects as go
     from ui.theme import style_fig, CHART
-    colours = {"Likely eligible": CHART["brand"], "Borderline": CHART["warn"], "Unlikely": CHART["bad"],
-               "Can't be financed as entered": CHART["neutral"]}
+    from model.outcomes import LABEL, ELIGIBLE, IMPROVE, NOT_ELIGIBLE, CANNOT
+    # Same outcome words as the applicant screen (model/outcomes.py); the old car band
+    # names left this chart empty after the wording change
+    colours = {LABEL[ELIGIBLE]: CHART["brand"], LABEL[IMPROVE]: CHART["warn"],
+               LABEL[NOT_ELIGIBLE]: CHART["bad"], LABEL[CANNOT]: CHART["neutral"]}
     fig = go.Figure([go.Bar(name=c, x=table.index, y=table[c], marker_color=colours.get(c))
                      for c in colours if c in table])
     fig.update_layout(barmode="stack", height=300, margin=dict(l=10, r=10, t=10, b=30),
@@ -302,7 +307,7 @@ def rule_declines(df: pd.DataFrame):
         return
     ids = df["rule_failed"].dropna().str.split(",").explode()
     counts = ids.map(lambda r: CAR_RULE_NAMES.get(r, r)).value_counts().rename("decisions")
-    _hbar(counts)
+    hbar(counts)
 
 
 def car_monitoring(df: pd.DataFrame):
@@ -317,13 +322,17 @@ def car_monitoring(df: pd.DataFrame):
     cols = st.columns(len(OUTCOMES))
     for col, (key, label) in zip(cols, OUTCOMES.items()):
         col.metric(label, f"{shares.get(label, 0):.0%}")
-    car["week"] = pd.to_datetime(car["created_at"]).dt.to_period("W").dt.start_time.dt.strftime("week of %d %b")
+    car["week"] = pd.to_datetime(car["created_at"]).dt.to_period("W").dt.start_time
     by_week = car.pivot_table(index="week", columns="band", values="prediction_id",
-                              aggfunc="count", fill_value=0)
+                              aggfunc="count", fill_value=0).sort_index()
+    # Sort by date first, then label (as text "01 Dec" would sort before "24 Nov")
+    by_week.index = by_week.index.strftime("week of %d %b")
     if len(by_week) > 1:
         _stacked(by_week)
         st.caption("Car outcomes per week. A shift in the mix with no change in rules or model "
                    "suggests the applicants have changed (drift).")
+    else:
+        st.caption("Outcomes per week: no data yet. The chart appears once car checks span two weeks.")
     flagged = (car["range_flags"].fillna(0) > 0)
     c1, c2, c3 = st.columns(3)
     c1.metric("Car checks", f"{len(car):,}")
@@ -331,3 +340,9 @@ def car_monitoring(df: pd.DataFrame):
               help="Share of car checks with at least one model input outside the held-out data's "
                    "1st-99th percentile. A rise means the model is being used beyond what it has seen.")
     c3.metric("Median model risk", f"{car['prob_default'].median() * 100:.1f}%")
+    st.caption("A high share here is expected, not a bug. No car-loan dataset with repayment outcomes exists, so "
+               "the car check reuses the repayment model trained on Home Credit cash loans. Car loans are far "
+               "larger relative to income and run longer, so the loan-to-income and repayment ratios usually fall "
+               "outside what that model saw. This is why the model can only move a car result to Needs "
+               "improvement, never to Not eligible, and why the applicant is told when their figures are at the "
+               "edge of the model's data.")

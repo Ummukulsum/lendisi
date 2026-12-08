@@ -555,6 +555,9 @@ def _if_bank_says_no(res, form):
 
 def _limitations(res):
     m = res["metrics"]
+    st.markdown('<div class="disclaimer">Research prototype. The repayment model learned from Home Credit cash '
+                'loans from an international lender, not from Malaysian car loans, so its risk figure may not '
+                'transfer. The bank makes its own decision.</div>', unsafe_allow_html=True)
     with st.expander("About this check and its limits"):
         st.markdown(
             f"""
@@ -564,7 +567,7 @@ applicants who pass. A model should not learn a legal rule, and it cannot learn 
 **The model.** Home Credit Default Risk data (consumer cash loans), not Malaysian car loans. AUC
 {m.get('roc_auc', float('nan')):.2f}; it catches about {m.get('recall', 0):.0%} of people who later defaulted
 (precision {m.get('precision', 0):.0%}), so it misses many risky cases and most people it flags still repay.
-That is why the model alone can only make a result Borderline, never Unlikely.
+That is why the model alone can only make a result Needs improvement, never Not eligible.
 
 **Adapted for car loans.** Repayment speed (instalment ÷ loan) is fixed at the training median, because its
 learned effect is jagged and would have made longer tenures look safer. Credit enquiries are a rule, because the

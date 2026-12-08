@@ -1,0 +1,62 @@
+{
+  "_comment": "Static model card for the analyst dashboard. Edit owner, reviewer and sign-off by hand when a model or line changes; the version is computed from the model file itself.",
+  "system": "Lendisi research prototype",
+  "owner": "[Owner name] (FYP developer)",
+  "reviewer": "[Supervisor name] (FYP supervisor)",
+  "sign_off": "Pending supervisor sign-off",
+  "intended_use": "Pre-application self-check and explanation for applicants; analyst monitoring. Not a lending decision.",
+  "not_for": "Approving or declining real credit applications; any use on Malaysian borrowers without retraining on local outcome data.",
+  "models": [
+    {
+      "name": "Approval model",
+      "file": "approval_model.json",
+      "question": "Would a lender approve this application?",
+      "algorithm": "XGBoost classifier",
+      "data": "Home Credit previous_application.csv joined to application_train.csv (451,864 applications, 2018 Kaggle release)",
+      "trained": "2026-10-21",
+      "threshold": "Per-employment approval lines: Working 62, Commercial associate / State servant 63, Pensioner 69 points (equalised-odds post-processing)",
+      "threshold_set": "2026-10-21",
+      "threshold_approved": "Pending"
+    },
+    {
+      "name": "Repayment model",
+      "file": "xgb_model.json",
+      "question": "Will an approved applicant repay?",
+      "algorithm": "XGBoost classifier",
+      "data": "Home Credit application_train.csv, 150,000-row sample (120,000 train / 30,000 test)",
+      "trained": "2026-10-21",
+      "threshold": "Decline if P(default) >= 0.16 (84 points), chosen for max F1 on a validation split",
+      "threshold_set": "2026-10-21",
+      "threshold_approved": "Pending"
+    },
+    {
+      "name": "Business (MSME) model",
+      "file": "msme_model.json",
+      "question": "Will this company fail within 3 years?",
+      "algorithm": "XGBoost classifier with monotone constraints",
+      "data": "UCI Polish Companies Bankruptcy, 3-year file (10,416 companies, 2000-2013, CC BY 4.0)",
+      "trained": "2026-11-15",
+      "threshold": "Flag if failure risk >= 7.5%; loan judged separately by DSCR >= 1.25",
+      "threshold_set": "2026-11-15",
+      "threshold_approved": "Pending"
+    }
+  ],
+  "rules": [
+    {
+      "name": "Car financing rules (model/car_policy.py)",
+      "last_changed": "2026-11-24",
+      "approved": "Pending"
+    },
+    {
+      "name": "Fairness pass marks (DIR >= 0.80, EOD <= 0.10)",
+      "last_changed": "2026-12-09",
+      "approved": "Pending"
+    }
+  ],
+  "known_limits": [
+    "Trained on Home Credit (international lender) and Polish company data, not Malaysian borrowers.",
+    "The business model fails Equalised Odds for smaller vs larger firms (0.139 > 0.10); mitigation plan on the Business (MSME) section.",
+    "The car check reuses the repayment model; most car inputs fall outside its training range.",
+    "Cost of errors uses assumed loan size, loss and margin, not real figures."
+  ]
+}
