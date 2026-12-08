@@ -357,6 +357,9 @@ def _paths(res):
 
 def _limitations(res):
     m = res["metrics"]
+    st.markdown('<div class="disclaimer">Research prototype. The business model learned from Polish companies '
+                '(2000\u20132013), not from Malaysian SMEs, so its results may not transfer. A bank makes its '
+                'own decision.</div>', unsafe_allow_html=True)
     with st.expander("About this business model and its limits"):
         st.markdown(
             f"""
@@ -368,8 +371,9 @@ with outcomes was available.
 It flags about {m['recall']:.0%} of companies that later failed.
 
 **Fairness (smaller vs larger companies).** Approval rates are similar (DIR {m['DIR_small_large']:.2f},
-passes ≥ 0.80), but error rates differ more than the 0.10 limit (Equalised Odds {m['EOD_small_large']:.2f}).
-Company size is not a model input.
+passes ≥ 0.80), but error rates differ more than the 0.10 limit (Equalised Odds {m['EOD_small_large']:.2f}): smaller firms
+are flagged more often, both those that later failed and those that did not. Company size is not a model input.
+Until separate limits for smaller and larger firms are added, read the result as an indicator only.
 
 **Limits.** Polish accounting standards and economic conditions differ from Malaysia (MFRS / MPERS);
 the data covers registered companies that file accounts, not necessarily micro-businesses; it predicts

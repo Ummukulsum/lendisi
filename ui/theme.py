@@ -227,6 +227,10 @@ hr { border-color: var(--ln-rule) !important; }
 [data-testid="stMetricValue"] { font-family: var(--ln-sans); font-weight: 600; letter-spacing: -0.02em; }
 [data-testid="stMetricLabel"] p { color: var(--ln-muted) !important; font-weight: 600; }
 [data-testid="stDataFrame"], [data-testid="stTable"] { border-radius: var(--ln-r-ctl); overflow: hidden; }
+/* Static tables (st.table): colours from the theme, so the text stays readable in night mode */
+[data-testid="stTable"] table { color: var(--ln-ink); border-color: var(--ln-rule); }
+[data-testid="stTable"] td { color: var(--ln-ink) !important; border-color: var(--ln-rule) !important; vertical-align: top; }
+[data-testid="stTable"] th { color: var(--ln-muted) !important; border-color: var(--ln-rule) !important; font-weight: 600; }
 [data-testid="stPopoverBody"] { border-radius: var(--ln-r-card) !important; border: 1px solid var(--ln-rule); box-shadow: 0 12px 32px -18px rgba(15, 61, 20, 0.35); }
 
 /* ---- Buttons: pill shape, one motion ---- */
@@ -680,8 +684,9 @@ hr, [data-testid="stDivider"] { border-color: var(--ln-rule) !important; }
 [data-testid="stChatInput"] textarea { color: var(--ln-ink) !important; -webkit-text-fill-color: var(--ln-ink); }
 [data-testid="stChatInput"] textarea::placeholder { color: var(--ln-muted) !important; -webkit-text-fill-color: var(--ln-muted); }
 [data-testid="stTickBarMin"], [data-testid="stTickBarMax"], [data-testid="stSliderThumbValue"] { color: var(--ln-muted) !important; }
-/* st.dataframe draws on a canvas in the light theme: invert it, keep hues */
-[data-testid="stDataFrame"], [data-testid="stTable"] { filter: invert(0.92) hue-rotate(180deg); }
+/* st.dataframe draws on a canvas in the light theme: invert it, keep hues.
+   st.table is plain HTML and takes the theme colours directly, so it is not inverted. */
+[data-testid="stDataFrame"] { filter: invert(0.92) hue-rotate(180deg); }
 .ln-wf-row.total { border-bottom-color: var(--ln-ink); }
 .ln-check, .ln-table td, .ln-table th { color: var(--ln-ink); }
 </style>
