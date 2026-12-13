@@ -244,6 +244,13 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
         elif msme:
             drivers = (f"The ratios that moved the failure risk most were {'; '.join(top_features)}. "
                        if top_features else "")
+        elif decision.get("model_version") == "v2":
+            first = (decision.get("decline_reasons") or [None])[0]
+            if first in ("card", "dsr"):
+                drivers = "This comes from the rule above, not from the models. "
+            else:
+                drivers = (f"The strongest factors in the approval estimate were {'; '.join(top_features)}. "
+                           if top_features else "")
         elif decision.get("decline_reasons") == ["card"]:
             # Only a BNM card rule failed: the scores are not the reason
             drivers = ("The models' checks passed; the decline comes only from the Bank Negara Malaysia "
@@ -302,6 +309,8 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
                     "the decline is about the loan size relative to operating profit.")
         if msme:
             return f"{outcome_text} The ratios that moved the failure risk most were {feature_text}."
+        if decision.get("model_version") == "v2":
+            return f"{outcome_text} The main factors in the approval estimate were {feature_text}."
         return f"{outcome_text} The main factors in the score were {feature_text}."
     return (
         f"{outcome_text} "

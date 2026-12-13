@@ -8,7 +8,43 @@
   "not_for": "Approving or declining real credit applications; any use on Malaysian borrowers without retraining on local outcome data.",
   "models": [
     {
-      "name": "Approval model",
+      "name": "Approval v2, cash loans (cash_D)",
+      "file": "v2/approval_v2_cash_D_model.json",
+      "status": "Active (default). Candidate for integration into the Lendisi academic prototype",
+      "question": "Would past lenders have approved or refused a similar cash loan application?",
+      "algorithm": "XGBoost classifier, 14 applicant-controlled and demographic inputs (no bureau data)",
+      "data": "Home Credit previous cash-loan applications with an approve/refuse outcome (229,841 training rows)",
+      "trained": "2026-12-13 (closed)",
+      "threshold": "Refused-probability line t = 0.33872 (float32 d86cad3e): less likely iff p >= t; marks about 30% as less likely",
+      "threshold_set": "2026-12-13 (closure record)",
+      "threshold_approved": "Closure record accepted by the developer 13 Dec 2026; supervisor sign-off pending"
+    },
+    {
+      "name": "Approval v2, credit cards (card_D)",
+      "file": "v2/approval_v2_card_D_model.json",
+      "status": "Active (default). Candidate for integration into the Lendisi academic prototype",
+      "question": "Would past lenders have approved or refused a similar credit card application?",
+      "algorithm": "XGBoost classifier, 13 inputs (no bureau data)",
+      "data": "Home Credit previous card applications with an approve/refuse outcome (43,061 training rows)",
+      "trained": "2026-12-13 (closed)",
+      "threshold": "Refused-probability line t = 0.44715 (float32 70f0e43e): less likely iff p >= t; marks about 40% as less likely",
+      "threshold_set": "2026-12-13 (closure record)",
+      "threshold_approved": "Closure record accepted by the developer 13 Dec 2026; supervisor sign-off pending"
+    },
+    {
+      "name": "Repayment v2 (D1), advisory",
+      "file": "v2/repay_v2_D1_model.json",
+      "status": "Active (default). Candidate for integration into the Lendisi academic prototype. Advisory only: never changes the result",
+      "question": "If granted, how likely is repayment difficulty? Shown as Lower / Moderate / Elevated",
+      "algorithm": "XGBoost classifier, 16 inputs (no bureau data)",
+      "data": "Home Credit granted loans with a repayment outcome (184,506 training rows)",
+      "trained": "2026-12-12 (closed)",
+      "threshold": "Lower p < 0.080729 (training default rate); Moderate up to 0.098710; Elevated p >= 0.098710 (float32)",
+      "threshold_set": "2026-12-12 (closure record)",
+      "threshold_approved": "Supervisor sign-off pending"
+    },
+    {
+      "name": "Approval model v1",
       "file": "approval_model.json",
       "question": "Would a lender approve this application?",
       "algorithm": "XGBoost classifier",
@@ -16,10 +52,11 @@
       "trained": "2026-10-21",
       "threshold": "Per-employment approval lines: Working 62, Commercial associate / State servant 63, Pensioner 69 points (equalised-odds post-processing)",
       "threshold_set": "2026-10-21",
-      "threshold_approved": "Pending"
+      "threshold_approved": "Pending",
+      "status": "Kept for comparison; used only when LENDISI_MODEL_VERSION=v1"
     },
     {
-      "name": "Repayment model",
+      "name": "Repayment model v1",
       "file": "xgb_model.json",
       "question": "Will an approved applicant repay?",
       "algorithm": "XGBoost classifier",
@@ -27,7 +64,8 @@
       "trained": "2026-10-21",
       "threshold": "Decline if P(default) >= 0.16 (84 points), chosen for max F1 on a validation split",
       "threshold_set": "2026-10-21",
-      "threshold_approved": "Pending"
+      "threshold_approved": "Pending",
+      "status": "Used for car financing (all versions); for personal loans and cards only when LENDISI_MODEL_VERSION=v1"
     },
     {
       "name": "Business (MSME) model",
@@ -39,11 +77,11 @@
       "threshold": "Flag if failure risk >= 7.5%; loan judged separately by DSCR >= 1.25",
       "threshold_set": "2026-11-15",
       "threshold_approved": "Pending",
-      "status": "Live (v1)"
+      "status": "Kept for comparison; used only when LENDISI_MSME_MODEL=v1 or LENDISI_MODEL_VERSION=v1"
     },
     {
       "name": "Business (MSME) model v2",
-      "status": "Development candidate, not deployed (switch: LENDISI_MSME_MODEL=v2)",
+      "status": "Active (default). Candidate for integration into the Lendisi academic prototype",
       "file": "v2/msme_v2_candidate_model.json",
       "question": "Will this company fail within 3 years?",
       "algorithm": "XGBoost classifier; monotone constraints on 10 ratios, inventory days and revenue ÷ assets unconstrained",
@@ -68,8 +106,11 @@
   ],
   "known_limits": [
     "Trained on Home Credit (international lender) and Polish company data, not Malaysian borrowers.",
+    "v2 personal and card models: fairness was evaluated with 95% intervals; results whose interval crosses the reference point are reported as inconclusive (several card results). They must not be described as having passed fairness testing. See model/v2/approval_v2_report.md and model/v2/repay_v2_report.md.",
+    "v2 models were evaluated on Home Credit partitions only; no external validity for Malaysian applicants is claimed. The approval models reproduce past lender decisions, including any bias in them.",
+    "The repayment model receives a flat, no-interest instalment estimate (as in v1).",
     "Business model v1 (live) fails Equalised Odds for smaller vs larger firms (0.139 > 0.10). Business model v2 (candidate): fairness was evaluated with unresolved uncertainty in equalised odds (validation 0.161, test 0.025; both 95% intervals cross 0.10); flag rates are similar (DIR 0.954 / 0.973); no size-specific thresholds. It must not be described as having passed fairness testing.",
-    "The car check reuses the repayment model; most car inputs fall outside its training range.",
+    "Car financing scope: the car check continues to use the v1 repayment model. Repayment v2 (D1) was developed and evaluated for personal financing and credit cards and was not validated for car financing; the car check relies on v1-specific input transformations, score thresholds and range checks, so it was retained on v1 within the project timeline. In the car check the model can only move a result to Borderline (Unlikely comes only from a rule); interpret its predictions cautiously, as several car inputs fall outside the model's training ranges.",
     "Cost of errors uses assumed loan size, loss and margin, not real figures."
   ]
 }

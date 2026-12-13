@@ -35,7 +35,9 @@ def build_decision_context(form_data: Dict[str, Any], result: Dict[str, Any],
     """Build the decision dict from predict()'s result."""
     amounts = result.get("amounts", {}) or {}
     approval_ok = bool(result.get("approval_ok", True))
-    repay_ok = bool(result.get("model_approved", True))
+    v2 = result.get("model_version") == "v2"
+    # v2: the repayment assessment is advisory and is never a reason for the result.
+    repay_ok = True if v2 else bool(result.get("model_approved", True))
     dsr = float(result.get("dsr", 0.0) or 0.0)
     dsr_ok = bool(result.get("dsr_ok", dsr <= dsr_limit))
 
@@ -51,7 +53,7 @@ def build_decision_context(form_data: Dict[str, Any], result: Dict[str, Any],
     if any(not r["ok"] for r in card_rules):
         reasons.append("card")
 
-    return {
+    out = {
         "is_card":         form_data.get("loan_type") == "credit_line",
         "card_rules":      card_rules,
         "card_ok":         all(r["ok"] for r in card_rules),
@@ -74,6 +76,22 @@ def build_decision_context(form_data: Dict[str, Any], result: Dict[str, Any],
         "instalment":      round(float(amounts.get("instal_m", 0) or 0)),
         "term_years":      float(form_data.get("loan_term_years", 0) or 0),
     }
+    if v2:
+        rep = result.get("repayment") or {}
+        out.update({
+            "model_version":   "v2",
+            "headline_reason": result.get("headline_reason"),
+            "headline":        result.get("headline"),
+            # Spec order: card rule, then DSR, then the approval model (first failure leads).
+            "decline_reasons": [r for r in ("card", "dsr", "approval") if r in reasons],
+            "repay_category":  rep.get("category"),
+            "repay_score":     rep.get("score"),          # 100 x P(repay), details only
+            "repay_line":      None,
+            "repay_factors":   [f["text"] for f in rep.get("raising", []) + rep.get("lowering", [])],
+            "repay_changeable": [f["label"] for f in rep.get("raising", []) + rep.get("lowering", [])
+                                 if f.get("changeable")],
+        })
+    return out
 
 
 def fallback_decision(approved: bool, probability: float,
@@ -321,6 +339,8 @@ def decision_sentence(d: Dict[str, Any]) -> str:
         return _msme_sentence(d)
     if d.get("kind") == "car":
         return _car_sentence(d)
+    if d.get("model_version") == "v2":
+        return _v2_sentence(d)
     score, line = d.get("approval_score"), d.get("approval_line")
     score_txt = f"Your chance-of-approval score is {score} out of 100"
     if line is not None:
@@ -349,12 +369,75 @@ def decision_sentence(d: Dict[str, Any]) -> str:
     return f"Your result is {label} because {why}. {score_txt}."
 
 
+def _v2_sentence(d):
+    rep = (f" Separately, the repayment assessment (advice only, it does not change the result) shows "
+           f"{d['repay_category']} predicted risk." if d.get("repay_category") else "")
+    if d.get("approved"):
+        return f"Your result is Eligible: you meet the eligibility requirements.{rep}"
+    first = (d.get("decline_reasons") or ["approval"])[0]
+    if first == "card":
+        rule = next((r for r in d.get("card_rules", []) if not r["ok"]), None)
+        why = ("a Bank Negara Malaysia credit card rule is not met" +
+               (": " + rule["message"].rstrip(".")[0].lower() + rule["message"].rstrip(".")[1:] if rule else ""))
+        return f"Your result is Not eligible because {why}.{rep}"
+    if first == "dsr":
+        return (f"Your result is Not eligible because repayments would take {d.get('dsr_pct')}% of your income, "
+                f"above the {d.get('dsr_limit_pct')}% affordability limit.{rep}")
+    return (f"Your result is Improve your chances: approval is less likely for this application, because "
+            f"lenders refused similar past applications more often.{rep}")
+
+
+def _v2_prompt_block(d):
+    mark = lambda ok: "PASS" if ok else "FAIL"
+    label = {"card": "Not eligible", "dsr": "Not eligible", "approval": "Improve your chances"}
+    first = (d.get("decline_reasons") or [None])[0]
+    lines = [f"RESULT HEADLINE SHOWN TO THE APPLICANT: {d.get('headline')}",
+             "OUTCOME WORD SHOWN TO THE APPLICANT: " + ("Eligible" if d.get("approved") else label[first]),
+             "Lendisi is a self-assessment tool, not a lender. Never say the applicant was 'approved' or "
+             "'declined'; use Eligible, favourable or less likely.",
+             "Headline order: BNM credit card rules, then the DSR limit, then the approval model. The first "
+             "check that fails sets the headline."]
+    lines.append(f"- Approval model (past lender approve/refuse decisions, Home Credit data, not Malaysian): "
+                 f"{'favourable' if d.get('approval_ok') else 'less likely'} -> {mark(d.get('approval_ok'))}. "
+                 f"Its estimate is {d.get('approval_score')}/100 against a line of {d.get('approval_line')}; quote "
+                 "the number only if asked, and call it a model estimate, not the applicant's chance.")
+    if d.get("dsr_pct") is not None:
+        lines.append(f"- Repayments vs income (DSR): {d.get('dsr_pct')}% (limit {d.get('dsr_limit_pct')}%) "
+                     f"-> {mark(d.get('dsr_ok'))}")
+    if d.get("repay_category"):
+        lines.append(f"- Repayment assessment (ADVISORY ONLY; it never changes the result and must never be "
+                     f"given as a reason the application is not eligible): {d['repay_category']} predicted risk "
+                     f"of repayment difficulty. Categories: Lower below the 8.1% average default rate in the "
+                     f"data, Moderate up to 9.9%, Elevated at or above 9.9%. Repayment score {d.get('repay_score')}"
+                     "/100 (= 100 x predicted probability of repayment; details only).")
+        for t in d.get("repay_factors", []):
+            lines.append(f"  - {t}")
+        if d.get("repay_changeable"):
+            lines.append("  - Factors the applicant can adjust: " + ", ".join(d["repay_changeable"]))
+        lines.append("  - Fixed factors (age, years employed, employment type, education, dependants) describe "
+                     "patterns in the training data; do not tell the applicant to change them.")
+    if d.get("is_card"):
+        lines.append("- Product: CREDIT CARD. Its monthly commitment is counted as 5% of the limit, used for the "
+                     "DSR and the models.")
+        lines.append(f"- Banks the applicant already has a credit card with: {d.get('card_issuers', 0)}")
+        lines.append("- BNM credit card rules (18 March 2011; annual income = monthly x 12):")
+        for r in d.get("card_rules", []):
+            lines.append(f"  - {r['title']}: {r['value']} ({r['limit']}) -> {mark(r['ok'])}")
+        if d.get("instalment"):
+            lines.append(f"- Monthly commitment counted for this card: RM {d['instalment']:,} (5% of the limit)")
+    elif d.get("instalment"):
+        lines.append(f"- Estimated monthly repayment for this loan: RM {d['instalment']:,} (flat, no interest)")
+    return "\n".join(lines)
+
+
 def decision_prompt_block(d: Dict[str, Any]) -> str:
     """The DECISION section of the LLM prompt."""
     if d.get("kind") == "msme":
         return _msme_prompt_block(d)
     if d.get("kind") == "car":
         return _car_prompt_block(d)
+    if d.get("model_version") == "v2":
+        return _v2_prompt_block(d)
     def mark(ok):
         return "PASS" if ok else "FAIL"
 

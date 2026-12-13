@@ -216,7 +216,10 @@ REFERENCE KNOWLEDGE (Lendisi facts; treat as true):
                     "options are exact arithmetic; each changes one thing):" if msme else
                     "VERIFIED OPTIONS (paths; each changes one thing and was re-checked with the rules and the "
                     "model unless marked; '-> result' is the outcome it reaches):" if car else
-                    "VERIFIED OPTIONS (each checked with both models and the DSR limit):")
+                    ("VERIFIED OPTIONS (each changes one thing and was re-scored with the approval model, the "
+                     "repayment model, the DSR limit and the BNM card rules; 'Eligible after' and the repayment "
+                     "category after are given where known):" if decision.get("model_version") == "v2" else
+                     "VERIFIED OPTIONS (each checked with both models and the DSR limit):"))
             sections.append(head + "\n" + "\n".join(cf_lines))
         elif not decision.get("approved"):
             sections.append("VERIFIED OPTIONS: none. No single realistic change clears all the checks.")
@@ -391,7 +394,12 @@ def _format_counterfactual_lines(counterfactuals, limit: int = 3) -> list[str]:
                 pass
 
             change_bits.append(bit)
-        lines.append(f"- {title}: {'; '.join(change_bits)}")
+        tail = ""
+        if "eligible_after" in cf:          # v2 suggestions: what the re-scored result is
+            tail = f" -> Eligible after: {'yes' if cf['eligible_after'] else 'no'}"
+            if cf.get("category_after"):
+                tail += f"; repayment assessment after: {cf['category_after']}"
+        lines.append(f"- {title}: {'; '.join(change_bits)}{tail}")
     return lines
 
 
@@ -411,7 +419,9 @@ def _profile_lines(form: dict, intent: str) -> list[str]:
         fields = [("employment_type", "Employment type")]
     elif intent == "recourse":
         fields = [("income", "Monthly income (RM)"), ("loan_amount", "Loan requested (RM)"), ("monthly_debt", "Monthly debt payments (RM)")]
-    return [f"- {label}: {form.get(key, 'Unknown')}" for key, label in fields if key in form]
+    # v2 does not ask about late payments (stored as None): leave it out rather than say "None"
+    return [f"- {label}: {form.get(key, 'Unknown')}" for key, label in fields
+            if key in form and not (key == "late_payments" and form.get(key) is None)]
 
 
 def _parse_shap_item(item):

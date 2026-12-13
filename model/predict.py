@@ -218,8 +218,13 @@ def approval_refusal_cut(bundle: dict, employment_type: str = None) -> float:
     return float(bundle["group_thresholds"].get(employment_type, bundle["threshold"]))
 
 
-def approval_line_points(employment_type: str = None) -> int:
-    """The approval line on the main 0–100 scale (chance of approval × 100)."""
+def approval_line_points(employment_type: str = None, form: dict = None):
+    """The approval line on the main 0–100 scale (chance of approval × 100).
+    v2: one line per product (cash or card), exact float; v1: per employment type."""
+    from model.model_version import is_v2
+    if is_v2():
+        from model.predict_v2 import approval_line_points as v2_line
+        return v2_line(form or {})
     bundle = load_approval_model()
     if bundle is None:                       # approval model not trained yet
         return repayment_line_points()
@@ -424,6 +429,13 @@ def predict(form_data: dict) -> dict:
         input_df         : pd.DataFrame — raw input (for DiCE)
         input_processed  : np.ndarray  — preprocessed input (for SHAP)
     """
+    # v2 (default): closed v2 models; the repayment model is advisory only.
+    # v1 is kept unchanged below (LENDISI_MODEL_VERSION=v1).
+    from model.model_version import is_v2
+    if is_v2():
+        from model.predict_v2 import predict as predict_v2
+        return predict_v2(form_data)
+
     model_bundle = load_model()
     model        = model_bundle["model"]
     preprocessor = model_bundle["preprocessor"]
@@ -474,6 +486,7 @@ def predict(form_data: dict) -> dict:
     prediction = 0 if approved else 1
 
     return {
+        "model_version"  : "v1",
         "approved"       : approved,
         "probability"    : prob_approval,
         "prob_default"   : prob_default,

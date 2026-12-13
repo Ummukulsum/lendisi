@@ -24,6 +24,8 @@ from ui.theme import CSS_INK as INK, CSS_MUTED as MUTED, CSS_GOOD as GOOD, CSS_B
 
 from model.predict import approval_line_points, repayment_line_points, DSR_LIMIT
 from model.card_policy import card_commitment, card_rules, is_card, policy as card_policy
+from model.model_version import is_v2
+from ui.theme import CSS_WARN as WARN
 
 # Approval line, in points (= chance of approval × 100), read from the
 # approval model's saved threshold so the line sits where it decides.
@@ -31,6 +33,10 @@ THRESHOLD = approval_line_points()
 # The repayment model's own line (= P(repay) × 100), the second check
 REPAY_LINE = repayment_line_points()
 TOP_FACTORS = 5         # SHAP rows shown before "Other factors"
+# v2 (13 Dec 2026): the headline comes from the BNM card rules, DSR and the
+# approval model; the repayment model is an advisory panel that never
+# changes it. Set in render() from LENDISI_MODEL_VERSION.
+V2 = False
 
 # Slider widget keys → form_data fields
 SLIDER_FIELDS = {
@@ -64,9 +70,13 @@ def render(go_to):
     loan_type = st.session_state.get("loan_type", "personal")
     cfg = LOAN_TYPES.get(loan_type, LOAN_TYPES["personal"])
 
-    # The approval line can depend on employment type (per-group lines)
-    global THRESHOLD
-    THRESHOLD = approval_line_points(form.get("employment_type"))
+    # v1: the approval line can depend on employment type (per-group lines).
+    # v2: one line per product (cash / card); shown rounded, decisions use the exact line.
+    global THRESHOLD, V2
+    V2 = is_v2()
+    THRESHOLD = approval_line_points(form.get("employment_type"), form)
+    if V2:
+        THRESHOLD = round(THRESHOLD)
 
     from ui.steps import step_nav
     from ui.theme import page_head
@@ -77,26 +87,43 @@ def render(go_to):
     moved = _differs(profile, form)
 
     if moved:
-        score, points, exact, repay = _score(profile, form)
+        score, points, exact, repay, appr_ok, rep = _score(profile, form)
     else:
         repay = (_pct(st.session_state.get("repay_prob")), st.session_state.get("repay_ok", True))
         score = applied_score
         points, exact = _to_points(st.session_state.get("shap_points") or st.session_state.shap_values,
                                    score, st.session_state.get("shap_base_value"))
+        appr_ok = bool(st.session_state.get("approval_ok", score >= THRESHOLD)) if V2 else score >= THRESHOLD
+        rep = st.session_state.get("repayment") if V2 else None
+        if V2 and rep:
+            repay = (rep["category"], True)
 
     paths = _paths(form)
-    approved = _passes(score, profile, repay[1])
+    approved = _passes(score, profile, repay[1], appr_ok)
     card_fails = [r for r in card_rules(profile) if not r["ok"]]
 
     from model import outcomes
     from ui.outcome import CSS as OUTCOME_CSS, legend_html
-    outcome = outcomes.personal(approved, below_line=score < THRESHOLD)
+    if V2:
+        outcome = outcomes.personal_v2(not card_fails, _dsr(profile) <= DSR_LIMIT, appr_ok)
+    else:
+        outcome = outcomes.personal(approved, below_line=score < THRESHOLD)
     with page_head():
         step_nav("result", go_to)
-        _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails, outcome, paths)
-        _checks(score, _dsr(profile), repay, profile, points, exact)
+        if V2:
+            _hero_v2(appr_ok, applied_score, moved, approved, _dsr(profile), rep, card_fails, outcome, paths)
+            _checks_v2(score, appr_ok, _dsr(profile), rep, profile, points, exact)
+        else:
+            _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails, outcome, paths)
+            _checks(score, _dsr(profile), repay, profile, points, exact)
         st.markdown(OUTCOME_CSS + legend_html(outcome), unsafe_allow_html=True)
-    _scale(score, applied_score, moved, paths, profile, approved)
+    if V2:
+        _repay_panel(rep, approved)
+        with st.expander("Details: the approval model's estimate", expanded=False):
+            _scale(score, applied_score, moved, paths, profile, approved)
+            st.caption(_V2_ESTIMATE_NOTE)
+    else:
+        _scale(score, applied_score, moved, paths, profile, approved)
     _preset_buttons(paths, profile, go_to)
 
     st.divider()
@@ -108,7 +135,7 @@ def render(go_to):
     st.session_state.sim_saved = {k: st.session_state[k] for k in SLIDER_FIELDS
                                   if k in st.session_state}
     with right:
-        _waterfall(points, score, exact, approved, _dsr(profile), repay, card_fails)
+        _waterfall(points, score, exact, approved, _dsr(profile), repay, card_fails, appr_ok)
 
     st.divider()
     _offers(profile, approved, loan_type, paths)
@@ -128,6 +155,8 @@ def render(go_to):
     st.markdown(
         '<div class="disclaimer">Research prototype. The models learned from Home Credit, an international '
         'lender\'s data, not from Malaysian borrowers, so these results may not transfer to Malaysian lending. '
+        + ('The approval result reproduces past lender decisions, including any bias in them; it is not a '
+           'measure of your creditworthiness. ' if V2 else '') +
         'What-if scores are model estimates, not an offer of credit; a bank makes its own decision. '
         'Gender is collected for fairness monitoring only.</div>',
         unsafe_allow_html=True,
@@ -193,6 +222,169 @@ def _hero(score, applied_score, moved, approved, dsr, repay, card_fails=(), outc
         f'{badge}</div>',
         unsafe_allow_html=True,
     )
+
+
+# ── v2: headline, checks and the repayment panel ──────────────
+_V2_ESTIMATE_NOTE = ("The approval estimate comes from a model of past lender decisions (Home Credit data, not "
+                     "Malaysian). It is a ranking aid, not a reliable chance for you: the same estimate can mean "
+                     "different things for different decision years and groups. The headline uses only whether it "
+                     "is on or above the line.")
+_CAT_TONE = {"Lower": "lower", "Moderate": "moderate", "Elevated": "elevated"}
+_REPAY_CSS = """
+<style>
+.ln-repay-panel { border: 1px solid var(--ln-rule); border-left: 5px solid currentColor; border-radius: 12px;
+  padding: 14px 18px; margin: 18px 0 8px; background: var(--ln-surface); }
+.ln-repay-panel.lower { color: var(--ln-good); } .ln-repay-panel.moderate { color: #A68A00; }
+.ln-repay-panel.elevated { color: var(--ln-warn); }
+.ln-repay-panel h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: currentColor; }
+.ln-repay-panel p, .ln-repay-panel li { color: var(--ln-ink); font-size: 14px; line-height: 1.5; margin: 4px 0; }
+.ln-repay-panel .ln-caption { color: var(--ln-muted); }
+.ln-repay-panel h4 { margin: 10px 0 2px; font-size: 14px; font-weight: 700; color: var(--ln-ink); }
+.ln-what { border-left: 4px solid var(--ln-warn); padding: 8px 12px; margin: 8px 0 0; font-size: 14px; }
+</style>
+"""
+
+
+def _hero_v2(appr_ok, applied_score, moved, approved, dsr, rep, card_fails=(), outcome=None, paths=()):
+    """Spec order: BNM card rule, then DSR, then the approval model. The repayment
+    assessment never changes the headline; it has its own panel."""
+    if card_fails:
+        headline = card_fails[0]["message"]
+        sub = ("This is a Bank Negara Malaysia rule for credit cards, so it applies whatever the models say. "
+               + ("See the paths below for the change that meets it." if paths else
+                  "The Recourse step shows the change that meets it."))
+    elif dsr > DSR_LIMIT:
+        headline = (f"Repayments would take {dsr:.0%} of your income, above the "
+                    f"{DSR_LIMIT:.0%} affordability limit.")
+        sub = "A lender will not approve a loan the applicant cannot afford, so this check leads the result."
+    elif not appr_ok:
+        headline = "Approval is less likely for this application."
+        if any(p["ok"] for p in paths):
+            sub = "Lenders refused similar past applications more often. The paths below would make the result Eligible."
+        elif paths:
+            sub = "Lenders refused similar past applications more often. The changes below move the estimate closer."
+        else:
+            sub = ("Lenders refused similar past applications more often. No single change to the loan amount, "
+                   "existing debt or term makes it Eligible right now. The chart below shows the factors behind it.")
+    else:
+        headline = ("With these changes you meet the eligibility requirements." if moved
+                    else "You meet the eligibility requirements.")
+        sub = ""
+    if moved and not approved:
+        sub += " Your application as submitted is shown in the details below."
+    from ui.outcome import CSS as OUTCOME_CSS, verdict_html
+    figure = "Favourable" if appr_ok else "Less likely"
+    badge = OUTCOME_CSS + verdict_html(outcome, figure, "approval estimate")
+    st.markdown(
+        f'<div class="ln-hero"><div>'
+        f'<h1 class="ln-headline">{html.escape(headline)}</h1>'
+        + (f'<p class="ln-sub">{_md_bold(sub)}</p>' if sub.strip() else '') + '</div>'
+        f'{badge}</div>',
+        unsafe_allow_html=True,
+    )
+    if approved and rep and rep.get("category") == "Elevated":
+        st.markdown(_REPAY_CSS + '<div class="ln-what"><b>What this means:</b> your application looks eligible, '
+                    'but the repayment assessment shows some risk worth reviewing before you apply.</div>',
+                    unsafe_allow_html=True)
+
+
+def _checks_v2(score, appr_ok, dsr, rep, profile, points, exact):
+    """The checks behind the result. Only the hard rules and the approval model can
+    change the headline; the repayment assessment is marked as advisory."""
+    def label(ok, title, value, rule):
+        mark = ":green[✓]" if ok else ":red[✗]"
+        return f"{mark} {title} **{value}**, {rule}"
+
+    ok_dsr = dsr <= DSR_LIMIT
+    with st.container(key="ln_checks", horizontal=True, gap="small"):
+        with st.popover(label(appr_ok, "Approval estimate", "Favourable" if appr_ok else "Less likely",
+                              "sets the headline"), key="chk_approval"):
+            _explain_approval_v2(score, appr_ok, profile, points, exact)
+        if rep:
+            dot = {"Lower": ":green[●]", "Moderate": ":orange[●]", "Elevated": ":orange[▲]"}[rep["category"]]
+            with st.popover(f"{dot} Repayment assessment **{rep['category']}**, advisory", key="chk_repay"):
+                _explain_repayment_v2(rep)
+        with st.popover(label(ok_dsr, "Repayments vs income", f"{dsr:.0%}", f"limit {DSR_LIMIT:.0%}"),
+                        key="chk_dsr"):
+            _explain_dsr(profile, dsr)
+        rules = card_rules(profile)
+        if rules:
+            n_ok = sum(r["ok"] for r in rules)
+            with st.popover(label(n_ok == len(rules), "BNM card rules", f"{n_ok} of {len(rules)}", "must all pass"),
+                            key="chk_card"):
+                _explain_card(rules)
+    st.caption("Click a check to see how it was worked out. The repayment assessment is advice only: "
+               "it never changes the result.")
+
+
+def _explain_approval_v2(score, ok, profile, points, exact):
+    card = is_card(profile)
+    from model.predict_v2 import bundle
+    info = bundle()["approval"]["card" if card else "cash"]["info"]
+    rate = f"{info['line']['q']:.0%}"
+    st.markdown(
+        "**What it is.** A model of how lenders decided on similar applications in the past. It was "
+        f"trained on {info['trained_on']['rows']:,} past {'credit card' if card else 'cash loan'} applications "
+        "that Home Credit's lenders approved or refused (not Malaysian data). It reproduces those past "
+        "decisions, including any "
+        "bias in them; it does not measure your creditworthiness.\n\n"
+        f"**Your result.** {'Favourable' if ok else 'Less likely'}. The line marks as less likely the same "
+        f"share of applications that those lenders refused, about {rate}.\n\n"
+        f"**Details.** The model's estimate is {score}/100 against a line of {THRESHOLD}. Treat the number as "
+        "a ranking aid, not a reliable chance for you."
+    )
+    if points and exact:
+        _, factors = points
+        top = [(l, v) for l, v in factors if l != "Other factors"][:3]
+        if top:
+            lines = "\n".join(f"- {l}: {'raised' if v >= 0 else 'lowered'} the estimate" for l, v in top)
+            st.markdown(f"**What moved it most**\n{lines}")
+    st.caption("The full breakdown is in the chart “What drives the approval estimate” below.")
+
+
+def _explain_repayment_v2(rep):
+    st.markdown(
+        "**What it is.** A second model, trained on 184,506 Home Credit loans that were granted, estimates "
+        "the risk of repayment difficulty if this loan were granted. It is **advice only**: it never changes "
+        "the result above.\n\n"
+        f"**Your result.** {rep['category']} predicted risk. {_category_text(rep['category'])}\n\n"
+        "**The categories.** Lower: below the average default rate in the data (8.1%). Moderate: from that "
+        "average up to the caution level (9.9%). Elevated: at or above the caution level.")
+    st.caption("The repayment panel below lists the factors behind it.")
+
+
+def _category_text(cat):
+    from model.predict_v2 import CATEGORY_TEXT
+    return CATEGORY_TEXT[cat]
+
+
+def _repay_panel(rep, approved):
+    """Repayment assessment (advisory). Category first; factors split into what the
+    loan request can change and what it cannot; the score only under details."""
+    if not rep:
+        return
+    from model.predict_v2 import MEANING
+    cat = rep["category"]
+    adjust = [f for f in rep.get("raising", []) + rep.get("lowering", []) if f["changeable"]]
+    fixed = [f for f in rep.get("raising", []) + rep.get("lowering", []) if not f["changeable"]]
+    li = lambda fs: "".join(f"<li>{html.escape(f['text'])}</li>" for f in fs)
+    body = (f'<h3>Repayment assessment: {html.escape(cat)} predicted risk</h3>'
+            f'<p>{html.escape(_category_text(cat))}</p>'
+            f'<p class="ln-caption">{html.escape(MEANING)}</p>')
+    if adjust:
+        body += f'<h4>Things you can adjust</h4><ul>{li(adjust)}</ul>'
+    if fixed:
+        body += f"<h4>Factors you can't change right now</h4><ul>{li(fixed)}</ul>"
+    if cat == "Elevated" and not adjust:
+        body += ('<p>The main factors are circumstances that can\'t change right now. You can still apply; '
+                 'a lender will make its own assessment.</p>')
+    st.markdown(_REPAY_CSS + f'<div class="ln-repay-panel {_CAT_TONE[cat]}">{body}</div>', unsafe_allow_html=True)
+    with st.expander("Repayment assessment details", expanded=False):
+        st.markdown(f"Repayment score **{rep['score']:.1f} / 100**. The score represents 100 × the predicted "
+                    "probability of repayment. It is a model estimate, not a guarantee.")
+        if rep.get("capped"):
+            st.caption("Some of your figures are outside the range the model learned from, so the model used the "
+                       "nearest value it knows.")
 
 
 def _checks(score, dsr, repay, profile, points, exact):
@@ -302,8 +494,8 @@ def _explain_dsr(p, dsr):
             f"**Your numbers.** This card is counted as RM {instal:,} a month ({card_policy('commitment_pct'):g}% "
             f"of the RM {p['loan_amount']:,} limit) + other debt RM {debt:,} = RM {total:,}. Divided by income "
             f"RM {income:,} = **{dsr:.0%}**.\n\n"
-            f"**The limit.** Lendisi declines above {DSR_LIMIT:.0%}. " + _DSR_LIMIT_NOTE +
-            " The 5% is the same figure both models were trained on for credit cards.")
+            f"**The limit.** Above {DSR_LIMIT:.0%} the application is not eligible. " + _DSR_LIMIT_NOTE +
+            " The 5% is the same figure the models were trained on for credit cards.")
         return
     months = int(p["loan_term_years"] * 12)
     instal, debt, income = p["loan_annuity"], p["monthly_debt"], p["income"]
@@ -314,7 +506,7 @@ def _explain_dsr(p, dsr):
         f"**Your numbers.** This loan RM {instal:,} a month (RM {p['loan_amount']:,} over "
         f"{months} months, flat, no interest) + other debt RM {debt:,} = RM {total:,}. "
         f"Divided by income RM {income:,} = **{dsr:.0%}**.\n\n"
-        f"**The limit.** Lendisi declines above {limit:.0%}. " + _DSR_LIMIT_NOTE
+        f"**The limit.** Above {limit:.0%} the application is not eligible. " + _DSR_LIMIT_NOTE
     )
     if dsr > limit:
         room = limit * income - debt
@@ -447,25 +639,30 @@ def _note(text, base, value, money=False, unit=""):
 
 
 # ── SHAP waterfall ────────────────────────────────────────────
-def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True), card_fails=()):
-    st.markdown(f'<div class="ln-h2 ln-h2-row"><span>What drives your chance of approval</span>'
+def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True), card_fails=(), appr_ok=None):
+    title = "What drives the approval estimate" if V2 else "What drives your chance of approval"
+    st.markdown(f'<div class="ln-h2 ln-h2-row"><span>{title}</span>'
                 f'<small>SHAP, in approval points</small></div>', unsafe_allow_html=True)
+    passes = (score >= THRESHOLD) if appr_ok is None else appr_ok
     # The chart explains ONE check (chance of approval). When that check
     # passes but another one declines the application, say so here, so a
     # passing score next to "Declined" does not look like a contradiction.
     blocked_by = []
-    if not approved and score >= THRESHOLD:
+    if not approved and passes:
         for r in card_fails:
             blocked_by.append(f"the BNM credit card rule on {r['title'].lower()} ({r['value']}, {r['limit']})")
         if dsr > DSR_LIMIT:
             blocked_by.append(f"repayments vs income ({dsr:.0%}, limit {DSR_LIMIT:.0%})")
-        if repay[0] is not None and not repay[1]:
+        if not V2 and repay[0] is not None and not repay[1]:
             blocked_by.append(f"the repayment score ({repay[0]}, needs {REPAY_LINE})")
     if blocked_by:
         st.markdown(
-            f'<div class="ln-wf-note">This chart explains the <b>chance of approval</b>, which passes '
-            f'({score}, needs {THRESHOLD}). The decline comes from {" and ".join(blocked_by)}, '
-            f'a separate check that is not part of this score. Open that check above to see the numbers.</div>',
+            (f'<div class="ln-wf-note">This chart explains the <b>approval estimate</b>, which is favourable. '
+             f'The result comes from {" and ".join(blocked_by)}, a separate check that is not part of this '
+             f'estimate. Open that check above to see the numbers.</div>' if V2 else
+             f'<div class="ln-wf-note">This chart explains the <b>chance of approval</b>, which passes '
+             f'({score}, needs {THRESHOLD}). The decline comes from {" and ".join(blocked_by)}, '
+             f'a separate check that is not part of this score. Open that check above to see the numbers.</div>'),
             unsafe_allow_html=True)
     if not points:
         st.caption("No SHAP explanation available for this profile.")
@@ -490,9 +687,12 @@ def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True),
         # Green only when the application is approved; a passing score that
         # another check overrides is shown neutral, like the scale above.
         colour = GOOD if approved else MUTED
-        rows.append(_wf_row("Your chance of approval", 0, _clamp(score), str(score), colour, INK, total=True, line_at=THRESHOLD))
-        caption = (f"Every applicant starts from the average chance of approval, {base:.0f}. Each factor "
-                   f"then adds or removes points. The dashed line is the approval line at {THRESHOLD}.")
+        rows.append(_wf_row("Your approval estimate" if V2 else "Your chance of approval", 0, _clamp(score),
+                            str(score), colour, INK, total=True, line_at=THRESHOLD))
+        caption = (f"Every applicant starts from the average {'estimate' if V2 else 'chance of approval'}, "
+                   f"{base:.0f}. Each factor then adds or removes points. The dashed line is the approval line "
+                   f"at {THRESHOLD}." + (" Points are a model estimate from past lender decisions, not a "
+                                         "chance for you." if V2 else ""))
     else:
         # SHAP not in probability space: show relative influence only.
         # Return base_value from explain_local with model_output="probability"
@@ -507,7 +707,7 @@ def _waterfall(points, score, exact, approved=True, dsr=0.0, repay=(None, True),
     st.markdown("".join(rows) + f'<p class="ln-caption">{caption}</p>', unsafe_allow_html=True)
     if exact:
         from ui.shap_plain import summary_html
-        st.markdown(summary_html("approval", base, score, [(l, v, None) for l, v in factors]),
+        st.markdown(summary_html("approval_v2" if V2 else "approval", base, score, [(l, v, None) for l, v in factors]),
                     unsafe_allow_html=True)
 
 
@@ -547,10 +747,12 @@ def _score(profile, form):
     labelled approximation in demo mode (no model files)."""
     if not st.session_state.get("demo_mode"):
         try:
-            prob, shap_values, base, repay = _score_with_model(tuple(sorted(profile.items())))
+            prob, shap_values, base, repay, appr_ok, rep = _score_with_model(tuple(sorted(profile.items())))
             score = round(prob * 100)
             points, exact = _to_points(shap_values, score, base)
-            return score, points, exact, repay
+            if appr_ok is None:                 # v1: the score against the line decides
+                appr_ok = score >= THRESHOLD
+            return score, points, exact, repay, appr_ok, rep
         except (FileNotFoundError, ImportError):
             st.session_state.demo_mode = True
     return _score_demo(profile, form)
@@ -561,6 +763,12 @@ def _score_with_model(items):
     from model.predict import predict
     from explainability.shap_explainer import explain_local
     result = predict(dict(items))
+    if result.get("model_version") == "v2":
+        shap_res = result["approval_shap"]
+        shap_values = [(str(l), float(v)) for l, v in shap_res["shap_values_prob"]]
+        rep = result["repayment"]
+        return (float(result["approval_chance"]), shap_values, float(shap_res["base_value"]),
+                (rep["category"], True), bool(result["approval_ok"]), rep)
     if result["has_approval_model"]:
         shap_res = explain_local(result["approval_processed"], model="approval")
     else:
@@ -571,7 +779,7 @@ def _score_with_model(items):
         shap_values = card_shap(shap_values)
     base = shap_res.get("base_value")
     repay = (_pct(result["probability"]), bool(result["model_approved"]))
-    return float(result["approval_chance"]), shap_values, None if base is None else float(base), repay
+    return float(result["approval_chance"]), shap_values, None if base is None else float(base), repay, None, None
 
 
 def _score_demo(profile, form):
@@ -603,7 +811,7 @@ def _score_demo(profile, form):
         if abs(drift) > 0.005:
             shifted.append(("Other factors", drift))
     points, exact = _to_points(shifted, score, base)
-    return score, points, exact, (None, True)
+    return score, points, exact, (None, True), score >= THRESHOLD, None
 
 
 # ── DiCE paths ────────────────────────────────────────────────
@@ -633,9 +841,9 @@ def _paths(form):
         if not parts:
             continue
         p = _with_annuity(_clamp_profile(p))
-        score, _, _, repay = _score(p, form)
+        score, _, _, repay, appr_ok, _ = _score(p, form)
         out.append({"key": "ABC"[i] if i < 3 else str(i + 1), "profile": p, "score": score,
-                    "ok": _passes(score, p, repay[1]), "summary": _cap(", ".join(parts))})
+                    "ok": _passes(score, p, repay[1], appr_ok), "summary": _cap(", ".join(parts))})
     return out
 
 
@@ -805,10 +1013,16 @@ def _dsr(p):
     return (p["loan_annuity"] + p["monthly_debt"]) / max(p["income"], 1)
 
 
-def _passes(score, p, repay_ok=True):
-    """Approved = chance of approval on or above the line, the repayment
-    model approves, AND repayments are within the DSR cap."""
-    return (score >= THRESHOLD and repay_ok and _dsr(p) <= DSR_LIMIT
+def _passes(score, p, repay_ok=True, appr_ok=None):
+    """v1: approved = chance of approval on or above the line, the repayment model
+    approves, AND repayments are within the DSR cap (and card rules).
+    v2: the approval model's own decision (exact line), DSR and card rules only;
+    the repayment assessment is advisory and never counts."""
+    if appr_ok is None:
+        appr_ok = score >= THRESHOLD
+    if V2:
+        repay_ok = True
+    return (appr_ok and repay_ok and _dsr(p) <= DSR_LIMIT
             and all(r["ok"] for r in card_rules(p)))
 
 

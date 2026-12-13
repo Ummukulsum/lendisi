@@ -645,6 +645,16 @@ def _card_options(form: dict) -> list:
     def checked(new_form, badge, changes, why, easy, feas):
         res = predict(new_form)
         enough = res["approved"]
+        if res.get("model_version") == "v2":
+            # v2: never "approved"; the repayment assessment is advisory and is reported separately
+            options.append({
+                "badge": badge, "easy": easy, "feasibility": feas, "changes": changes,
+                "eligible_after": enough, "category_after": res.get("repay_category"),
+                "note": why + (" Checked with the BNM rules, the DSR limit and the card approval model: with "
+                               "this change alone the result is Eligible."
+                               if enough else " This meets the BNM rule; another check still needs a change."),
+            })
+            return
         options.append({
             "badge": badge, "easy": easy, "feasibility": feas, "changes": changes,
             "note": why + (" Checked with every rule and both models: this change alone gets the card approved."

@@ -27,6 +27,8 @@ SUBJECT = {
     "Dependants": "The number of people who depend on you",
     "Loan-to-income ratio": "The size of the loan compared with your income",
     "Loan vs monthly income": "The size of the loan compared with your income",
+    "Loan amount ÷ monthly income": "The size of the loan compared with your income",
+    "Credit limit ÷ monthly income": "The credit limit compared with your income",
     "Education level": "Your education level",
     "Education": "Your education level",
     "Employment type": "Your type of employment",
@@ -77,6 +79,8 @@ CSS = """<style>
 # kind -> (what the score is, size cut-offs (big, medium), sentence verbs (helped, hurt))
 KINDS = {
     "approval": ("chance of approval", (10, 4), ("raised your chance", "lowered your chance")),
+    # v2: the approval model's estimate is a ranking aid from past lender decisions, not a chance
+    "approval_v2": ("approval estimate", (10, 4), ("raised the estimate", "lowered the estimate")),
     "car":      ("repayment risk",     (2.0, 0.7), ("lowered your risk", "raised your risk")),
     "msme":     ("failure risk",       (1.0, 0.3), ("lowered the risk", "raised the risk")),
 }
@@ -107,7 +111,14 @@ def summary_html(kind, base, final, factors, top=3):
     helped = sorted([r for r in rows if r[1] > cuts[1] / 4], key=lambda r: -r[1])[:top]
     hurt = sorted([r for r in rows if r[1] < -cuts[1] / 4], key=lambda r: r[1])[:top]
 
-    if kind == "approval":
+    if kind == "approval_v2":
+        diff = round(final) - round(base)
+        lead = (f"The model starts everyone at the average approval estimate, {base:.0f} out of 100. "
+                f"Your answers moved it to <b>{final:.0f}</b>, "
+                + (f"{abs(diff)} point{'s' if abs(diff) != 1 else ''} {'above' if diff > 0 else 'below'} average."
+                   if diff else "about the same as average.")
+                + " The estimate comes from past lender decisions; it is not your chance of approval.")
+    elif kind == "approval":
         diff = final - base
         lead = (f"The model starts everyone at the average applicant's chance of approval, "
                 f"{base:.0f} out of 100. Your answers moved it to <b>{final:.0f}</b>, "

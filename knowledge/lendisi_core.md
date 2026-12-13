@@ -4,7 +4,8 @@
   This file is loaded in full into the advisor's system prompt on every
   chat turn (Cache-Augmented Generation). Keep it under ~2,500 tokens.
   Every figure here must match the code and model reports.
-  Last checked against code: 2026-10-28. Governance reference updated 2026-11-10.
+  Last checked against code: 2026-10-28. Sections 2-7 are replaced by
+  knowledge/lendisi_personal_v2.md when the app runs the v2 models (2026-12-13). Governance reference updated 2026-11-10.
   Repayment-model fairness figures re-computed from model files 2026-11-14.
 -->
 
@@ -189,7 +190,7 @@ loan-to-income, instalment-to-income), never as raw ringgit amounts.
      business fails within 3 years from 12 ratios of its latest annual
      accounts (profit margins, return on assets, debt ratio, current and
      quick ratio, short-term debt, inventory days). The limit is shown with
-     each result: **7.5%** for the live model (v1). The loan amount is not
+     each result: **7.75%** for v2, **7.5%** for v1. The loan amount is not
      an input, so asking for more money cannot change this check. Company
      size is not an input either.
   2. **Repayment cover (rule).** Debt service coverage ratio (DSCR) =
@@ -200,11 +201,11 @@ loan-to-income, instalment-to-income), never as raw ringgit amounts.
   of Polish companies, 2000–2013 (unique observations after removing
   duplicates; the data has no company identifier). No public Malaysian SME
   credit data with outcomes exists.
-- Live model (v1): AUC 0.76 on unseen companies. Fairness between smaller
+- Business model v1: AUC 0.76 on unseen companies. Fairness between smaller
   and larger companies: DIR 0.96 (pass), Equalised Odds 0.14 (above the
   0.10 limit).
-- Business model v2 is a development candidate, used only when switched on
-  (the result then says so through its 7.75% limit and grouped reasons).
+- Business model v2 is used when the app runs its v2 models (the default;
+  the result shows its 7.75% limit and grouped reasons).
   Same 12 ratios; limit **7.75%**, the highest line that caught half of
   failing companies on validation data. AUC about 0.72 in cross-validation
   and 0.73 on validation. Its explanation groups related ratios:

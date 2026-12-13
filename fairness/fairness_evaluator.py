@@ -214,6 +214,21 @@ def _check_individual(audit_log, form_data, result, prediction_id):
     Flag a likely-creditworthy applicant the MODEL declined: affordable
     repayments and no late payments. Worth a human look.
     """
+    if result.get("model_version") == "v2":
+        # v2: only the approval model can set the result (the repayment assessment is
+        # advisory) and the form no longer asks about late payments. Flag an applicant
+        # the approval model rated less likely although repayments are clearly
+        # affordable and every BNM card rule passes.
+        if result.get("approval_ok", True) or not result["dsr_ok"]:
+            return
+        if result["dsr"] < 0.30 and all(r["ok"] for r in result.get("card_rules", [])):
+            message = (
+                f"Individual fairness flag: applicant #{prediction_id} with DSR {result['dsr']:.0%} "
+                f"was rated 'approval less likely' by the approval model (v2) — manual review recommended."
+            )
+            audit_log.log_alert("individual", message, prediction_id=prediction_id)
+            st.session_state.fairness_alerts.append(message)
+        return
     models_ok = result["model_approved"] and result.get("approval_ok", True)
     if models_ok or not result["dsr_ok"]:
         return

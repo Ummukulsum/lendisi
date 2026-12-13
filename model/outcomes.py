@@ -19,6 +19,7 @@
 #   Business     declined                         Not eligible
 #
 # No new rules: this file only renames the existing results.
+# v2 (13 Dec 2026): personal_v2() — the repayment model no longer declines.
 # ============================================================
 
 ELIGIBLE, IMPROVE, NOT_ELIGIBLE, CANNOT = "eligible", "improve", "not_eligible", "cannot"
@@ -55,6 +56,16 @@ def personal(approved: bool, below_line: bool) -> str:
     if approved:
         return ELIGIBLE
     return IMPROVE if below_line else NOT_ELIGIBLE
+
+
+def personal_v2(card_ok: bool, dsr_ok: bool, approval_ok: bool) -> str:
+    """v2 personal financing and credit cards (repayment advisory design spec).
+    A failed hard rule leads: BNM card rule or DSR -> Not eligible. Otherwise the
+    approval model alone decides: less likely -> Needs improvement. The repayment
+    assessment is advisory and is not an argument here."""
+    if not (card_ok and dsr_ok):
+        return NOT_ELIGIBLE
+    return ELIGIBLE if approval_ok else IMPROVE
 
 
 def car(band: str) -> str:

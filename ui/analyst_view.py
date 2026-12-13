@@ -78,11 +78,54 @@ def _passcode_gate() -> bool:
 
 
 # The Model performance tab shows one of these at a time (no long scroll)
-PERF_SECTIONS = ["Approval model", "Repayment model", "Cost of errors", "Data & training",
-                 "Car financing", "Credit cards", "Business (MSME)"]
+PERF_SECTIONS = ["v2 models (active)", "Approval model v1", "Repayment model v1", "Cost of errors",
+                 "Data & training", "Car financing", "Credit cards", "Business (MSME)"]
 
 _PILL_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
               'aria-hidden="true"><path d="M3 20h18M6 20v-6M11 20V8M16 20v-9M21 20V5"/></svg>')
+
+
+def _v2_test_aucs() -> dict:
+    """v2 test-set ROC-AUCs, read from the one-time test outputs (model/v2/test/), never re-scored.
+    A file that is missing leaves its entry blank rather than falling back to v1 figures."""
+    import csv, json
+    out, base = {}, os.path.join(MODEL_DIR, "v2")
+    try:
+        with open(os.path.join(base, "test", "approval_v2_test_results.csv"), encoding="utf-8") as fh:
+            rows = {r["set"]: r for r in csv.DictReader(fh)}
+        out["approval_cash"] = float(rows["cash_D"]["roc_auc"])
+        out["approval_card"] = float(rows["card_D"]["roc_auc"])
+    except Exception:
+        pass
+    try:
+        with open(os.path.join(base, "test", "repay_v2_test_summary.json"), encoding="utf-8") as fh:
+            out["repayment"] = float(json.load(fh)["models"]["D1"]["roc_auc"])
+    except Exception:
+        pass
+    try:
+        from model.predict_msme import load_bundle
+        out["msme"] = load_bundle("v2")[1]["metrics"]["roc_auc"]
+    except Exception:
+        pass
+    try:                       # car financing still uses the v1 repayment model
+        from model.predict_car import _repayment_metrics
+        out["car_repayment"] = _repayment_metrics().get("roc_auc")
+    except Exception:
+        pass
+    return out
+
+
+# v2 header rows: (key, model, what it predicts, used for)
+DASH_MODELS_V2 = [
+    ("approval_cash", "Approval v2, cash loans", "Would past lenders have approved a similar application?",
+     "Personal financing (sets the result, with the DSR limit)"),
+    ("approval_card", "Approval v2, credit cards", "Would past lenders have approved a similar card application?",
+     "Credit cards (sets the result, with the BNM rules and DSR)"),
+    ("repayment", "Repayment v2", "If granted, how likely is repayment difficulty?",
+     "Personal financing, credit cards (advice only)"),
+    ("msme", "Business (MSME) v2", "Will the company fail within three years?", "Business financing"),
+    ("car_repayment", "Repayment v1 (car)", "Will the borrower keep up repayments?", "Car financing"),
+]
 
 
 def _model_aucs() -> dict:
@@ -116,22 +159,32 @@ DASH_MODELS = [
 
 
 def _dash_header_html() -> str:
-    auc = _model_aucs()
+    from model.model_version import is_v2
+    v2 = is_v2()
+    auc = _v2_test_aucs() if v2 else _model_aucs()
+    models = DASH_MODELS_V2 if v2 else DASH_MODELS
     rows = "".join(
         f'<div class="ln-mrow"><b>{name}</b><span>{question}</span><span class="ln-muse">{used}</span>'
         f'<span class="ln-mauc">{"" if auc.get(key) is None else f"{auc[key]:.2f}"}</span></div>'
-        for key, name, question, used in DASH_MODELS)
+        for key, name, question, used in models)
     return ('<div class="ln-dash-head">'
             f'<span class="ln-dash-pill">{_PILL_ICON}Analyst view</span>'
             '<h1 class="ln-headline">Model Overview &amp; Fairness Dashboard</h1>'
-            '<p class="ln-sub">Three models sit behind every check Lendisi runs. Here you can see how well each '
-            'one performs, whether it treats groups of applicants fairly, and every result applicants have received.</p>'
-            '<div class="ln-mtable" role="table" aria-label="The three models">'
+            + ('<p class="ln-sub">Lendisi runs its v2 models. Here you can see how well each one performs, '
+               'whether it treats groups of applicants fairly, and every result applicants have received.</p>'
+               if v2 else
+               '<p class="ln-sub">Three models sit behind every check Lendisi runs. Here you can see how well each '
+               'one performs, whether it treats groups of applicants fairly, and every result applicants have received.</p>')
+            + '<div class="ln-mtable" role="table" aria-label="The models">'
             '<div class="ln-mrow ln-mhead" role="row"><span>Model</span><span>What it predicts</span>'
             '<span>Used for</span><span class="ln-mauc">Test AUC</span></div>'
             f'{rows}</div>'
             '<p class="ln-mfoot">Explanations use TreeSHAP. Fairness is measured with Fairlearn '
-            '(disparate impact and equalised odds).</p></div>')
+            '(disparate impact and equalised odds).'
+            + (' Test AUC: the held-out test partition, evaluated once after each model was frozen. '
+               'The business test result is exploratory (its test ranking was seen before selection). '
+               'Car financing still uses the v1 repayment model.' if v2 else '')
+            + '</p></div>')
 
 
 DASH_CSS = """
@@ -193,9 +246,11 @@ def render(go_to):
         section = st.segmented_control(
             "Section", PERF_SECTIONS, default=PERF_SECTIONS[0], key="perf_section",
             label_visibility="collapsed") or PERF_SECTIONS[0]
-        if section == "Approval model":
+        if section == "v2 models (active)":
+            _v2_models_section()
+        elif section == "Approval model v1":
             _approval_model_section()
-        elif section == "Repayment model":
+        elif section == "Repayment model v1":
             st.markdown("##### Repayment model on the test set")
             st.caption("Will an approved applicant repay? Trained on approved loans only "
                        "(application_train.csv). Second check on the applicant screen.")
@@ -771,6 +826,9 @@ def _live_monitoring():
                + (". Pick a product above: mixing products here can hide or create gaps."
                   if pick == "All products" and df["product"].nunique() > 1 else "."))
 
+    if "repay_category" in df and df["repay_category"].notna().any():
+        _v2_repay_monitoring(df[df["repay_category"].notna()])
+
     from fairness.fairness_evaluator import running_dir_checks
     judged = {c["attribute"]: c["dir"] is not None
               for c in running_dir_checks(audit_log.load_predictions(), audit_log)}
@@ -787,6 +845,25 @@ def _live_monitoring():
     st.dataframe(log.iloc[::-1], width="stretch", hide_index=True)
     st.download_button("Download log as CSV", log.to_csv(index=False),
                        file_name="lendisi_prediction_log.csv", mime="text/csv")
+
+
+def _v2_repay_monitoring(v2):
+    """v2 repayment assessment (advisory): share of Elevated results by group. It never
+    changes a result, so it is monitored separately from the approval-rate DIR."""
+    st.markdown("###### Repayment assessment (v2, advisory): Elevated share by group")
+    v2 = v2.copy()
+    v2["income_group"] = v2["income_type"].apply(lambda x: "Working" if x == "Working" else "Other")
+    rows = []
+    for column, label in (("gender", "Gender"), ("income_group", "Income type (Working vs Other)"),
+                          ("age_band", "Age band")):
+        g = v2.dropna(subset=[column]).groupby(column)["repay_category"]
+        rows.append({"attribute": label,
+                     "assessments by group": ", ".join(f"{k}: {n}" for k, n in g.size().items()),
+                     "Elevated share by group": ", ".join(f"{k}: {(s == 'Elevated').mean():.0%}" for k, s in g),
+                     "Lower share by group": ", ".join(f"{k}: {(s == 'Lower').mean():.0%}" for k, s in g)})
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    st.caption(f"{len(v2):,} v2 assessments. Descriptive only: live applicants are not a sample with known "
+               "outcomes, so these shares are not a fairness test.")
 
 
 def _alerts_section(alerts: pd.DataFrame, judged: dict = None):
@@ -990,7 +1067,7 @@ def _msme_model_section():
 def _msme_v2_metrics(info, m):
     """Business v2 development candidate. Main evidence: repeated CV and validation;
     the test results are a secondary, exploratory check."""
-    st.info("Showing the **v2 development candidate** (LENDISI_MSME_MODEL=v2): 12 ratios, line "
+    st.info("Showing the **v2 model**, the app default (set LENDISI_MSME_MODEL=v1 for v1): 12 ratios, line "
             f"{info['threshold']:.4f}, grouped explanations. Main evidence is repeated cross-validation and "
             "validation; the test split is an exploratory check (this model's test ranking was inspected "
             "before it was chosen). Report: model/v2/msme_v2_report.md")
@@ -1059,9 +1136,47 @@ def _msme_size_rates(_info, version: str = "v1") -> dict:
         return {}
 
 
+def _v2_models_section():
+    """The frozen v2 personal and card models: validation evidence from their info files.
+    The independent test partition was evaluated once, after closure; its results are in the reports."""
+    from model.model_version import model_version
+    from model.predict_v2 import bundle
+    active = model_version()
+    st.markdown("##### v2 models")
+    st.caption(f"App setting LENDISI_MODEL_VERSION = **{active}**. "
+               + ("These models decide the personal-loan and credit-card results." if active == "v2" else
+                  "The app is running the v1 models; these v2 figures are for comparison.")
+               + " Candidate for integration into the Lendisi academic prototype. Trained on Home Credit "
+               "data; no external validity for Malaysian applicants is claimed.")
+    b = bundle()
+    rows = []
+    for key, name in (("cash", "Approval v2, cash loans"), ("card", "Approval v2, credit cards")):
+        info, v = b["approval"][key]["info"], b["approval"][key]["info"]["validation"]
+        rows.append({"model": name, "inputs": len(b["approval"][key]["features"]),
+                     "training rows": f"{info['trained_on']['rows']:,}",
+                     "CV ROC-AUC": f"{v['cv_roc_auc']:.3f} ± {v['cv_roc_sd']:.3f}",
+                     "validation ROC-AUC (95% CI)": f"{v['roc_auc']:.3f} ({v['roc_auc_ci'][0]:.3f}–{v['roc_auc_ci'][1]:.3f})",
+                     "line": f"p(refused) ≥ {b['approval'][key]['t']:.5f}",
+                     "share marked less likely": f"{v['share_less_likely']:.1%}",
+                     "role": "sets the headline (with BNM card rules and DSR)"})
+    r = b["repay"]["info"]["validation"]
+    rows.append({"model": "Repayment v2 (D1)", "inputs": len(b["repay"]["features"]), "training rows": "184,506",
+                 "CV ROC-AUC": f"{r['cv_roc_auc']:.3f} ± {r['cv_roc_sd']:.3f}",
+                 "validation ROC-AUC (95% CI)": f"{r['val_roc_auc']:.3f} ({r['val_roc_ci'][0]:.3f}–{r['val_roc_ci'][1]:.3f})",
+                 "line": f"Lower < {b['repay']['m']:.4f} ≤ Moderate < {b['repay']['t']:.4f} ≤ Elevated",
+                 "share marked less likely": "—",
+                 "role": "advisory only; never changes the result"})
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    st.caption("Validation figures from the frozen info files (model/v2/*_info.json; SHA-256 checked at load). "
+               "The independent test partition was evaluated once, after model closure: see "
+               "model/v2/approval_v2_report.md and model/v2/repay_v2_report.md. Fairness is reported there "
+               "with 95% intervals; a result whose interval crosses the reference point is inconclusive. "
+               "v1 figures were measured on different populations and are not directly comparable.")
+
+
 def _approval_model_section():
     """Test-set results of the approval model (train_approval_model.py)."""
-    st.markdown("##### Approval model on the test set")
+    st.markdown("##### Approval model v1 on the test set")
     st.caption("Would a lender accept the application? Trained on past Approved / Refused "
                "applications (previous_application.csv). Its chance of approval is the main "
                "score on the applicant screen.")

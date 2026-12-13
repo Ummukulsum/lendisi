@@ -76,6 +76,9 @@ prediction_log = Table(
     Column("outcome_band", String(14)),               # car only: likely / borderline / unlikely / not_possible
     Column("rule_failed", String(80)),                # rule ids that decided it, e.g. 'card_limit', 'age_end'
     Column("range_flags", Integer),                   # car only: model inputs outside / at the edge of training data
+    # v2 models (added 13 Dec 2026; NULL on older rows)
+    Column("model_set", String(4)),                   # 'v1' / 'v2' (personal and card checks)
+    Column("repay_category", String(10)),             # v2 only: Lower / Moderate / Elevated (advisory)
     CheckConstraint("model_approved IN (0, 1)", name="ck_model_approved"),
     CheckConstraint("dsr_ok IN (0, 1)", name="ck_dsr_ok"),
     CheckConstraint("decision IN ('Approved', 'Declined')", name="ck_decision"),
@@ -201,10 +204,21 @@ def model_version() -> str:
         return "unknown"
 
 
+def _v2_version() -> str:
+    """Short id of the frozen v2 artefact set (the SHA-256 values checked at load)."""
+    from model.predict_v2 import FROZEN
+    joined = "".join(v for _, v in sorted(FROZEN.items()))
+    return "v2-" + hashlib.sha256(joined.encode()).hexdigest()[:8]
+
+
 def log_prediction(form_data: dict, result: dict) -> int:
-    """Insert one assessment; returns its prediction_id."""
+    """Insert one assessment; returns its prediction_id.
+    v2: the repayment assessment is advisory, so it never makes the decision
+    'Declined' or the decline_reason 'model'. model_approved keeps its column
+    (NOT NULL) and records category != Elevated, for history only."""
+    v2 = result.get("model_version") == "v2"
     approval_ok = bool(result.get("approval_ok", True))
-    model_ok = bool(result["model_approved"]) and approval_ok
+    model_ok = approval_ok if v2 else (bool(result["model_approved"]) and approval_ok)
     dsr_ok = bool(result["dsr_ok"])
     reason = None if (model_ok and dsr_ok) else (
         "both" if not (model_ok or dsr_ok) else "model" if not model_ok else "dsr"
@@ -223,12 +237,14 @@ def log_prediction(form_data: dict, result: dict) -> int:
         "decision":       "Approved" if result["approved"] else "Declined",
         "decline_reason": reason,
         "threshold":      float(result["threshold"]),
-        "model_version":  model_version(),
+        "model_version":  _v2_version() if v2 else model_version(),
         "approval_chance": (None if result.get("approval_chance") is None
                             else round(float(result["approval_chance"]), 4)),
         "approval_ok":    int(approval_ok),
         "loan_type":      form_data.get("loan_type") or "personal",
         "rule_failed":    ",".join(r["id"] for r in result.get("card_rules", []) if not r["ok"]) or None,
+        "model_set":      "v2" if v2 else "v1",
+        "repay_category": result.get("repay_category") if v2 else None,
     }
     return _insert(row)
 

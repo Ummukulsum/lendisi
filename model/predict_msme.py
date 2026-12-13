@@ -24,15 +24,16 @@
 # Recourse: single changes the owner controls; every health option is
 # re-scored with the model before it is shown.
 #
-# Model version (switch, default v1):
-#   LENDISI_MSME_MODEL=v1  the live model (model/msme_model.json, msme_features.pkl)
+# Model version: follows the app-wide LENDISI_MODEL_VERSION (default v2,
+# model/model_version.py) unless LENDISI_MSME_MODEL is set:
+#   LENDISI_MSME_MODEL=v1  the original model (model/msme_model.json, msme_features.pkl)
 #   LENDISI_MSME_MODEL=v2  the v2 development candidate (model/v2/msme_v2_candidate_*):
 #                          same 12 ratios built by the shared prepare() in
 #                          model/v2/msme_features.py, line 0.0775, and grouped
 #                          explanations (profitability, liquidity, leverage).
 #   Set it as an environment variable, or as a top-level key in
 #   .streamlit/secrets.toml (Streamlit exposes those as environment variables).
-#   v1 stays the default until v2's integration checks pass.
+#   Switched to v2 by default on 13 Dec 2026 (v2 integration).
 # ============================================================
 
 import functools
@@ -57,9 +58,13 @@ GROUP_LABELS = {"Profitability": "Profitability", "Liquidity": "Liquidity", "Lev
 
 
 def model_version() -> str:
-    """'v1' (default, live) or 'v2' (development candidate), from LENDISI_MSME_MODEL."""
-    v = os.environ.get("LENDISI_MSME_MODEL", "v1").strip().lower()
-    return v if v in PATHS else "v1"
+    """'v1' or 'v2'. LENDISI_MSME_MODEL decides when it is set; otherwise the
+    business model follows the app-wide switch (model/model_version.py, default v2)."""
+    v = os.environ.get("LENDISI_MSME_MODEL", "").strip().lower()
+    if v in PATHS:
+        return v
+    from model.model_version import model_version as app_version
+    return app_version()
 
 
 # Kept for code that reads these names; they always point at the selected version

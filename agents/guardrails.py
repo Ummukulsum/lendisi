@@ -252,6 +252,14 @@ _DSR_BLAME = _rx(
     r"[^.]{0,25}(60|limit)"
 )
 _REPAY_BLAME = _rx(r"\brepayment\s+(check|model)\b[^.]{0,30}\b(fail\w*|below|did\s+not\s+pass|didn'?t\s+pass)")
+# v2: the repayment assessment is advisory. Catch replies that give it as the reason
+# for the result ("not eligible because of your elevated repayment risk").
+_REPAY_BLAME_V2 = _rx(
+    r"\b(because|due\s+to|since|as\s+a\s+result\s+of)\b[^.]{0,40}\b(repayment\s+(risk|assessment|model|score)|"
+    r"elevated\s+(repayment\s+)?risk)|"
+    r"\b(repayment\s+(risk|assessment|model|score)|elevated\s+risk)\b[^.]{0,40}\b(caus\w*|led\s+to|is\s+why|"
+    r"made\s+(it|you|your)|stops?|block\w*|lower\w*\s+your\s+(result|chance))\b|"
+    r"\b(declin\w*|refus\w*|rejected|not\s+eligible)\b[^.]{0,30}\b(by|on)\s+the\s+repayment\s+(model|assessment|check)")
 
 # MSME (business) decisions: blaming the check that passed
 _RISK_BLAME = _rx(
@@ -573,10 +581,16 @@ def check_output(reply: str, state: Dict[str, Any],
                          f"{d.get('dsr_limit_pct')}% limit. Do not blame affordability.")
                     break
         if d.get("kind") != "msme" and d.get("repay_ok", True):
-            m = _REPAY_BLAME.search(reply)
-            if m and not _guarded(reply, m):
-                fail("OG1", "blamed the repayment check",
-                     "The repayment check PASSED. Do not say it failed.")
+            v2 = d.get("model_version") == "v2"
+            for rx in ((_REPAY_BLAME, _REPAY_BLAME_V2) if v2 else (_REPAY_BLAME,)):
+                m = rx.search(reply)
+                if m and not _guarded(reply, m):
+                    fail("OG1", "blamed the repayment check",
+                         "The repayment assessment is advice only and never changes the result. The result "
+                         "comes from " + ", ".join(d.get("decline_reasons", [])) + ". Do not give repayment "
+                         "risk as the reason." if v2 else
+                         "The repayment check PASSED. Do not say it failed.")
+                    break
     else:
         for m in _DECLINED_CLAIM.finditer(reply):
             if not _guarded(reply, m):

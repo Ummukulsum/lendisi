@@ -58,7 +58,7 @@ if __name__ == "__main__":
         run(_result_page, "v2", ["limit 7.75%", "Profitability", "Fairness was evaluated, with unresolved uncertainty",
                                  "The ratios inside each group"]),
         run(_analyst_section, "v1", ["Business (MSME) model on the test set", "Business (MSME) model v2"]),
-        run(_analyst_section, "v2", ["v2 development candidate", "Fairness: evaluated, equalised odds unresolved",
+        run(_analyst_section, "v2", ["the app default", "Fairness: evaluated, equalised odds unresolved",
                                      "must not be described as having passed fairness testing"]),
     ])
     sys.exit(0 if ok else 1)

@@ -56,7 +56,10 @@ APPLICATION_DEFAULTS = {
     "pii_notice_shown": False,  # IG5 notice shown once per chat
     "approved":         None,
     "repay_prob":       None,   # repayment model P(repay)
-    "repay_ok":         True,   # repayment model decision
+    "repay_ok":         True,   # repayment model decision (v1 only; v2 is advisory)
+    "approval_ok":      None,   # v2: the approval model's own decision (exact line)
+    "repayment":        None,   # v2: advisory repayment assessment (category, factors, score)
+    "model_version":    None,   # "v1" / "v2" for the last personal or card check
     "recourse_needed":  True,
     "loan_type":        "personal",
 }

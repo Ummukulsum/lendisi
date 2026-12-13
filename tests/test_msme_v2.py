@@ -30,20 +30,27 @@ ACC = pm.ACCOUNT_KEYS
 
 
 class VersionSwitch(unittest.TestCase):
-    def test_default_is_v1(self):
+    # 13 Dec 2026: the app switched to the v2 models by default (model/model_version.py).
+    # LENDISI_MSME_MODEL still overrides the business model when it is set.
+    def test_default_follows_the_app_switch(self):
         with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(pm.model_version(), "v2")
+        with mock.patch.dict(os.environ, {"LENDISI_MODEL_VERSION": "v1"}, clear=True):
             self.assertEqual(pm.model_version(), "v1")
 
     def test_v2_and_unknown_values(self):
-        with mock.patch.dict(os.environ, {"LENDISI_MSME_MODEL": " V2 "}):
+        with mock.patch.dict(os.environ, {"LENDISI_MSME_MODEL": " V2 "}, clear=True):
             self.assertEqual(pm.model_version(), "v2")
-        with mock.patch.dict(os.environ, {"LENDISI_MSME_MODEL": "v3"}):
+        with mock.patch.dict(os.environ, {"LENDISI_MSME_MODEL": "v1", "LENDISI_MODEL_VERSION": "v2"}, clear=True):
             self.assertEqual(pm.model_version(), "v1")
+        # an unknown value is ignored, so the app-wide setting (default v2) applies
+        with mock.patch.dict(os.environ, {"LENDISI_MSME_MODEL": "v3"}, clear=True):
+            self.assertEqual(pm.model_version(), "v2")
 
     def test_assess_follows_the_switch(self):
         with mock.patch.dict(os.environ, {"LENDISI_MSME_MODEL": "v2"}):
             self.assertEqual(pm.assess(CASES["healthy"])["model_version"], "v2")
-        with mock.patch.dict(os.environ, {}, clear=True):
+        with mock.patch.dict(os.environ, {"LENDISI_MSME_MODEL": "v1"}):
             self.assertEqual(pm.assess(CASES["healthy"])["model_version"], "v1")
 
 

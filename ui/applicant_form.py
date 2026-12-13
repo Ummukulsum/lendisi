@@ -141,12 +141,18 @@ def render(go_to):
             value=_prev("dependants", 0, 20), placeholder="Enter 0 if none",
             help="Children or family members financially dependent on you"
         )
-        late_payments = st.selectbox(
-            "Late payments on your CCRIS/CTOS report (last 12 months)",
-            options=list(CREDIT_HISTORY_OPTIONS), index=_prev_index("late_payments", list(CREDIT_HISTORY_OPTIONS)),
-            placeholder=pick, format_func=lambda k: CREDIT_HISTORY_OPTIONS[k][0],
-            help="Self-reported. Lendisi cannot check your credit report, so this stands in for a credit bureau score.",
-        )
+        from model.model_version import is_v2
+        if is_v2():
+            # The v2 models use no credit-bureau information (closed specifications),
+            # so the app does not ask a question it would not use.
+            late_payments = None
+        else:
+            late_payments = st.selectbox(
+                "Late payments on your CCRIS/CTOS report (last 12 months)",
+                options=list(CREDIT_HISTORY_OPTIONS), index=_prev_index("late_payments", list(CREDIT_HISTORY_OPTIONS)),
+                placeholder=pick, format_func=lambda k: CREDIT_HISTORY_OPTIONS[k][0],
+                help="Self-reported. Lendisi cannot check your credit report, so this stands in for a credit bureau score.",
+            )
         gender = st.selectbox(
             "Gender", options=["M", "F"], index=_prev_index("gender", ["M", "F"]), placeholder=pick,
             format_func=lambda x: "Male" if x == "M" else "Female",
@@ -237,8 +243,10 @@ def render(go_to):
         answers = {"Monthly income": income, "Existing monthly debt payments": monthly_debt,
                    "Employment type": employment_type, "Years in current employment": years_employed,
                    "Highest education level": education, "Age": age, "Number of dependants": dependants,
-                   "Late payments on your CCRIS/CTOS report": late_payments, "Gender": gender,
+                   "Gender": gender,
                    ("Credit limit requested" if card else "Loan amount requested"): loan_amount}
+        if not is_v2():
+            answers["Late payments on your CCRIS/CTOS report"] = late_payments
         if card:
             answers["Banks you already have a credit card with"] = card_issuers
         else:
@@ -294,11 +302,14 @@ def render(go_to):
 
                 # Step 1: Predict
                 result = predict(st.session_state.form_data)
+                v2 = result.get("model_version") == "v2"
 
                 # Step 2: SHAP explanation of the main score. When the
                 # approval model is trained, the score on screen is the
                 # chance of approval, so SHAP explains that model.
-                if result["has_approval_model"]:
+                if v2:
+                    shap_res = result["approval_shap"]
+                elif result["has_approval_model"]:
                     shap_res = explain_local(result["approval_processed"], model="approval")
                 else:
                     shap_res = explain_local(result["input_processed"])
@@ -308,7 +319,20 @@ def render(go_to):
                 # (and threshold) the result screen shows.
                 recourse_needed = not result["approved"]
 
-                if recourse_needed:
+                if v2:
+                    # v2 (design spec): only what the applicant controls (loan amount or
+                    # limit, existing debt, term), each re-scored with the frozen models.
+                    # Also offered when Eligible but the repayment assessment is Elevated.
+                    from model.predict_v2 import suggestions
+                    from explainability.dice_recourse import _card_options
+                    recourse_needed = recourse_needed or result["repay_category"] == "Elevated"
+                    if result["headline_reason"] == "card":
+                        counterfactuals = _card_options(st.session_state.form_data)
+                    elif recourse_needed:
+                        counterfactuals = suggestions(st.session_state.form_data, result)
+                    else:
+                        counterfactuals = []
+                elif recourse_needed:
                     model_bundle = load_model()
                     feature_info = {
                         "all_features": model_bundle["all_features"],
@@ -346,8 +370,12 @@ def render(go_to):
                 st.session_state.approval_prob   = result["approval_chance"]
                 # Second check: repayment model
                 st.session_state.repay_prob      = result["probability"]
-                st.session_state.repay_ok        = result["model_approved"]
-                if card:     # one "it's a card" factor instead of term + product
+                st.session_state.repay_ok        = True if v2 else result["model_approved"]
+                # v2: the approval model's exact decision and the advisory repayment result
+                st.session_state.approval_ok     = bool(result["approval_ok"])
+                st.session_state.repayment       = result.get("repayment")
+                st.session_state.model_version   = result.get("model_version", "v1")
+                if card and not v2:     # one "it's a card" factor instead of term + product (v1 labels)
                     from model.card_policy import card_shap
                     shap_res["shap_values"] = card_shap(shap_res["shap_values"])
                     if shap_res.get("shap_values_prob"):
@@ -365,7 +393,8 @@ def render(go_to):
                 from model.predict import approval_line_points, repayment_line_points, DSR_LIMIT
                 st.session_state.decision = build_decision_context(
                     st.session_state.form_data, result,
-                    approval_line=approval_line_points(st.session_state.form_data.get("employment_type")),
+                    approval_line=round(approval_line_points(st.session_state.form_data.get("employment_type"),
+                                                             st.session_state.form_data)),
                     repay_line=repayment_line_points(), dsr_limit=DSR_LIMIT)
                 st.session_state.chat_history    = []   # reset chat for new run
 
