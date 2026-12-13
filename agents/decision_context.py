@@ -383,13 +383,14 @@ def _v2_sentence(d):
     if first == "dsr":
         return (f"Your result is Not eligible because repayments would take {d.get('dsr_pct')}% of your income, "
                 f"above the {d.get('dsr_limit_pct')}% affordability limit.{rep}")
-    return (f"Your result is Improve your chances: approval is less likely for this application, because "
+    return (f"Your result is {OUTCOME_LABEL['improve']}: approval is less likely for this application, because "
             f"lenders refused similar past applications more often.{rep}")
 
 
 def _v2_prompt_block(d):
     mark = lambda ok: "PASS" if ok else "FAIL"
-    label = {"card": "Not eligible", "dsr": "Not eligible", "approval": "Improve your chances"}
+    label = {"card": OUTCOME_LABEL["not_eligible"], "dsr": OUTCOME_LABEL["not_eligible"],
+             "approval": OUTCOME_LABEL["improve"]}
     first = (d.get("decline_reasons") or [None])[0]
     lines = [f"RESULT HEADLINE SHOWN TO THE APPLICANT: {d.get('headline')}",
              "OUTCOME WORD SHOWN TO THE APPLICANT: " + ("Eligible" if d.get("approved") else label[first]),

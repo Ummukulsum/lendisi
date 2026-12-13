@@ -223,7 +223,7 @@ def build_direct_response(intent_result: IntentResult, state: Dict[str, Any]) ->
     car = decision.get("kind") == "car"
     top_features = _top_shap_features(shap_values, limit=2,
                                       helped_first=bool(decision.get("approved", approved)),
-                                      msme=msme, car=car)
+                                      msme=msme, car=car, v2=decision.get("model_version") == "v2")
     top_changes = _top_counterfactual_summary(counterfactuals)
 
     if intent == "not_advice":
@@ -407,7 +407,7 @@ def _car_template(intent, d, paths, top_features, outcome_text):
 
 
 def _top_shap_features(shap_values: List[Any], limit: int = 2, helped_first: bool = False,
-                       msme: bool = False, car: bool = False) -> List[str]:
+                       msme: bool = False, car: bool = False, v2: bool = False) -> List[str]:
     features: List[str] = []
     normalised = []
     for item in shap_values:
@@ -431,6 +431,8 @@ def _top_shap_features(shap_values: List[Any], limit: int = 2, helped_first: boo
             direction = "lowered your failure risk" if value > 0 else "raised your failure risk"
         elif car:  # car SHAP explains repayment risk
             direction = "lowered your repayment risk" if value > 0 else "raised your repayment risk"
+        elif v2:   # v2: the approval model's estimate, never a score
+            direction = "raised your approval estimate" if value > 0 else "lowered your approval estimate"
         else:
             direction = ("helped" if value > 0 else "hurt") + " your score"
         features.append(f"{feature} ({direction})")

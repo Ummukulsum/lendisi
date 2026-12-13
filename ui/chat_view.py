@@ -220,6 +220,23 @@ def _build_opening() -> str:
                        "how hire purchase works under the 2026 rules, or what to do if a bank says no. I can't "
                        "recommend a car or a bank, or predict a particular bank's decision. What would you like "
                        "to know?")
+    if decision.get("model_version") == "v2":
+        # v2 wording: an approval estimate from past lender decisions, never a score or "approval"
+        if decision.get("approved"):
+            top_pos = positives[0] if positives else "your financial profile"
+            text += (f"The factor that raised your approval estimate the most is **{top_pos.lower()}**. "
+                     "I can explain the result, the repayment assessment or the fairness checks. "
+                     "What would you like to know?")
+        else:
+            top_neg = negatives[0] if negatives else "your financial profile"
+            n = len(cfs)
+            offer = (f"I can explain the {n} suggested change{'s' if n != 1 else ''}, what each one means, "
+                     "or the fairness checks." if n else
+                     "No single change to the loan amount, existing debt or term makes it Eligible right now. "
+                     "I can explain longer-term steps or the fairness checks.")
+            text += (f"The factor that lowered your approval estimate the most is **{top_neg.lower()}**. "
+                     f"{offer} What would you like to know?")
+        return text
     if decision.get("approved"):
         top_pos = positives[0] if positives else "your financial profile"
         text += (f"The strongest positive factor in your score is **{top_pos.lower()}**. "
