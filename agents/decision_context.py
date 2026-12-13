@@ -103,7 +103,8 @@ def build_msme_decision(form: Dict[str, Any], res: Dict[str, Any]) -> Dict[str, 
     return {
         "kind": "msme",
         "approved": bool(res["approved"]),
-        "risk_pct": round(res["risk_pct"], 1), "limit_pct": round(res["limit_pct"], 1),
+        "risk_pct": round(res["risk_pct"], 1), "limit_pct": round(res["limit_pct"], 2),
+        "model_version": res.get("model_version", "v1"),
         "health_ok": bool(res["health_ok"]),
         "dscr": round(res["dscr"], 2), "dscr_min": res["dscr_min"], "dscr_ok_msme": bool(res["dscr_ok"]),
         "approval_ok": bool(res["health_ok"]), "dsr_ok": True, "repay_ok": True,
@@ -156,6 +157,12 @@ def _msme_prompt_block(d):
                  f"total liabilities RM {d['total_liabilities']:,.0f}")
     lines.append("- Ratios: " + ", ".join(f"{SHORT_LABELS.get(k, k)} {fmt_ratio(k, v)}" for k, v in d["ratios"].items()))
     lines.append("- The loan amount is not an input to check 1; only check 2 depends on it.")
+    if d.get("model_version") == "v2":
+        lines.append("- The failure-risk explanation groups related ratios: Profitability (net and operating "
+                     "profit against assets and revenue), Liquidity (working capital, current ratio, quick ratio, "
+                     "current assets against all liabilities) and Borrowing level (debt ratio, short-term debt). "
+                     "Asset turnover and inventory days are shown on their own. Inventory days works both ways: "
+                     "no inventory and very slow-moving stock both raised risk in the training data.")
     return "\n".join(lines)
 
 

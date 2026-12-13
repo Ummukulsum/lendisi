@@ -188,17 +188,34 @@ loan-to-income, instalment-to-income), never as raw ringgit amounts.
   1. **Failure risk (AI).** An XGBoost model estimates the risk that the
      business fails within 3 years from 12 ratios of its latest annual
      accounts (profit margins, return on assets, debt ratio, current and
-     quick ratio, short-term debt, inventory days). Limit **7.5%**.
-     The loan amount is not an input, so asking for more money cannot
-     change this check. Company size is not an input either.
+     quick ratio, short-term debt, inventory days). The limit is shown with
+     each result: **7.5%** for the live model (v1). The loan amount is not
+     an input, so asking for more money cannot change this check. Company
+     size is not an input either.
   2. **Repayment cover (rule).** Debt service coverage ratio (DSCR) =
-     yearly operating profit ÷ yearly loan repayments (this loan + existing
-     business loans, flat, no interest). Must be at least **1.25×**, a
-     common bank benchmark (prototype assumption).
-- Data: Polish Companies Bankruptcy dataset (UCI, CC BY 4.0), 10,416 Polish
-  companies, 2000–2013. No public Malaysian SME credit data with outcomes
-  exists. AUC 0.76 on unseen companies. Fairness between smaller and larger
-  companies: DIR 0.96 (pass), Equalised Odds 0.14 (above the 0.10 limit).
+     yearly operating profit ÷ yearly loan repayments (this loan at an
+     indicative 6.5% a year flat, plus existing business loans). Must be at
+     least **1.25×**, a common bank benchmark (prototype assumption).
+- Data: Polish Companies Bankruptcy dataset (UCI, CC BY 4.0), 10,416 records
+  of Polish companies, 2000–2013 (unique observations after removing
+  duplicates; the data has no company identifier). No public Malaysian SME
+  credit data with outcomes exists.
+- Live model (v1): AUC 0.76 on unseen companies. Fairness between smaller
+  and larger companies: DIR 0.96 (pass), Equalised Odds 0.14 (above the
+  0.10 limit).
+- Business model v2 is a development candidate, used only when switched on
+  (the result then says so through its 7.75% limit and grouped reasons).
+  Same 12 ratios; limit **7.75%**, the highest line that caught half of
+  failing companies on validation data. AUC about 0.72 in cross-validation
+  and 0.73 on validation. Its explanation groups related ratios:
+  Profitability, Liquidity and Borrowing level, with asset turnover and
+  inventory days on their own. Inventory days works both ways: no
+  inventory, and stock that sits unsold for around three months or more,
+  both went with more failures. Fairness was evaluated with unresolved
+  uncertainty: flag rates for smaller and larger companies are similar
+  (DIR 0.95–0.97), but the error-rate check (Equalised Odds) was 0.16 on
+  validation and 0.03 on test, and there were too few failed companies to
+  show it meets the 0.10 limit. Never say v2 passed fairness testing.
 - Limits: Polish accounting and economy differ from Malaysia (MFRS/MPERS);
   covers registered companies, not necessarily micro-businesses; predicts
   business failure, not loan default. It is a financial-health indicator.

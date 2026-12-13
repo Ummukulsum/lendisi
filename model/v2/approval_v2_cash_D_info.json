@@ -1,0 +1,154 @@
+{
+  "set": "cash_D",
+  "product": "cash",
+  "feature_set": "D",
+  "features": [
+    "LOAN_INCOME_RATIO",
+    "TERM_MONTHS",
+    "AGE_YEARS",
+    "YEARS_EMPLOYED",
+    "CNT_CHILDREN",
+    "emp_Working",
+    "emp_Commercial associate / self-employed",
+    "emp_State servant",
+    "emp_Pensioner",
+    "emp_Not working",
+    "edu_Lower secondary",
+    "edu_Secondary",
+    "edu_Incomplete higher",
+    "edu_Higher education"
+  ],
+  "trained_on": {
+    "datasets": [
+      "cash"
+    ],
+    "years_back_ge1_only": false,
+    "rows": 229841
+  },
+  "configuration_index": 2,
+  "params": {
+    "max_depth": 5,
+    "learning_rate": 0.08,
+    "min_child_weight": 20,
+    "subsample": 0.7,
+    "colsample_bytree": 1.0,
+    "reg_lambda": 3,
+    "gamma": 0.5
+  },
+  "n_trees": 126,
+  "xgboost_fixed": {
+    "objective": "binary:logistic",
+    "tree_method": "hist",
+    "random_state": 42,
+    "n_jobs": 6,
+    "scale_pos_weight": 1.0,
+    "monotone_constraints": null
+  },
+  "clip_limits": {
+    "LOAN_INCOME_RATIO": [
+      0.2235294117647059,
+      12.5
+    ]
+  },
+  "line": {
+    "rule": "P4: lowest distinct validation p with share(p >= t) <= q",
+    "q": 0.30461928028506663,
+    "t": 0.33872103691101074,
+    "t_float32_hex": "d86cad3e",
+    "share_less_likely": 0.3046160668866657,
+    "share_next_lower": 0.30462911030821604,
+    "tied_at_t": 1,
+    "tied_refused": 0,
+    "recall_of_refusals": 0.5012838321336869,
+    "precision": 0.5099340584054124,
+    "f1": 0.5055719471036488,
+    "specificity": 0.7836892836892837,
+    "false_less_likely_per_refusal_caught": 0.9610378705180955,
+    "context_youden_t": 0.32387906312942505,
+    "context_share_at_0.5": 0.13156899317829052,
+    "context_recall_at_0.5": 0.26493244096476826
+  },
+  "cv": {
+    "cv_roc_auc": 0.6921470386116051,
+    "cv_roc_sd": 0.003539734576891449,
+    "cv_pr_auc": 0.5172088686161589,
+    "cv_pr_sd": 0.00568258922596197,
+    "best_cv_roc_auc": 0.6925188616068113,
+    "n_within_tolerance": 20
+  },
+  "validation": {
+    "product": "cash",
+    "role": "deployment candidate",
+    "inputs": 14,
+    "training_rows": 229841,
+    "config": 2,
+    "trees": 126,
+    "cv_roc_auc": 0.6921470386116051,
+    "cv_roc_sd": 0.003539734576891449,
+    "cv_pr_auc": 0.5172088686161589,
+    "cv_pr_sd": 0.00568258922596197,
+    "roc_auc": 0.6896524759323093,
+    "roc_auc_ci": [
+      0.6835459358234266,
+      0.6954075017877407
+    ],
+    "pr_auc": 0.5175279106496415,
+    "pr_auc_ci": [
+      0.5071221944213609,
+      0.5279064446756416
+    ],
+    "brier": 0.19057133694571957,
+    "brier_ci": [
+      0.1885546283347646,
+      0.19273170741729906
+    ],
+    "share_less_likely": 0.3046160668866657,
+    "share_less_likely_ci": [
+      0.29977920072022207,
+      0.30962559940679635
+    ],
+    "recall_of_refusals": 0.5012838321336869,
+    "recall_of_refusals_ci": [
+      0.4916936197109628,
+      0.5116415395964947
+    ],
+    "precision": 0.5099340584054124,
+    "precision_ci": [
+      0.5008521779566038,
+      0.519217386207966
+    ],
+    "brier_skill": 0.10886159538826667,
+    "client_weighted_roc_auc": 0.6651701474360643,
+    "client_weighted_brier": 0.16562369175444028,
+    "client_weighted_share_less_likely": 0.2978962234581752,
+    "roc_auc_yb0": 0.6896760928914278,
+    "roc_auc_yb0_ci": [
+      0.6811591067437012,
+      0.6981832891765977
+    ],
+    "share_less_likely_yb0": 0.5023659668305233,
+    "roc_auc_yb_ge1": 0.6359412816583283,
+    "roc_auc_yb_ge1_ci": [
+      0.6275363421894335,
+      0.644032074916203
+    ],
+    "share_less_likely_yb_ge1": 0.2262112932604736,
+    "line_t": 0.33872103691101074,
+    "line_t_stability_ci": [
+      0.3358765482902527,
+      0.3418633043766022
+    ],
+    "line_t_stability_range": [
+      0.3337966203689575,
+      0.3438158333301544
+    ],
+    "cv_diff_roc_vs_D": NaN,
+    "cv_folds_beating_D": NaN,
+    "diff_roc_auc_vs_D": NaN,
+    "diff_roc_auc_vs_D_ci": NaN,
+    "diff_pr_auc_vs_D": NaN,
+    "diff_pr_auc_vs_D_ci": NaN
+  },
+  "model_file": "approval_v2_cash_D_model.json",
+  "model_sha256": "9cd37f423fcf925b6eabadb6d2f608e8347f58ed134f9f2ecffe3661e5a1b322"
+}

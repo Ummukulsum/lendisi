@@ -1,0 +1,3 @@
+model,reference values,distinct values,applicants sharing a value with someone,largest tie group,reference file,sha256
+D1,61502,59461,3410,24,repay_v2_D1_reference.npy,14ed4d71996477737aeb5454ae91ca1f8c95f0ca841430e274f00ae98a6a6658
+D1_AgeRemoved,61502,53274,12183,78,repay_v2_D1_AgeRemoved_reference.npy,528f1aad9b6712cb3b5203660f9701affaa371ea12a7b10207820790fa1a9f69

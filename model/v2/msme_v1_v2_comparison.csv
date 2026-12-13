@@ -1,0 +1,61 @@
+case,v1_risk_pct,v1_limit_pct,v1_health_ok,v1_dscr_ok,v1_eligible,v1_top_reason,v1_options,v2_risk_pct,v2_limit_pct,v2_health_ok,v2_dscr_ok,v2_eligible,v2_top_reason,v2_options
+1,5.238,7.500000000000001,True,False,False,Net margin,1,4.241,7.75,True,False,False,Liquidity,1
+2,2.485,7.500000000000001,True,True,True,Net margin,0,1.454,7.75,True,True,True,Profitability,0
+3,3.463,7.500000000000001,True,True,True,Net margin,0,2.583,7.75,True,True,True,Profitability,0
+4,5.727,7.500000000000001,True,False,False,Operating profit ÷ assets,1,5.595,7.75,True,False,False,Profitability,1
+5,3.663,7.500000000000001,True,False,False,Quick ratio,3,2.996,7.75,True,False,False,Liquidity,3
+6,3.177,7.500000000000001,True,True,True,Net margin,0,2.469,7.75,True,True,True,Profitability,0
+7,2.813,7.500000000000001,True,True,True,Net margin,0,2.651,7.75,True,True,True,Profitability,0
+8,1.92,7.500000000000001,True,True,True,Quick ratio,0,1.36,7.75,True,True,True,Profitability,0
+9,6.38,7.500000000000001,True,False,False,Operating profit ÷ assets,1,5.698,7.75,True,False,False,Profitability,1
+10,6.464,7.500000000000001,True,False,False,Net margin,2,6.5,7.75,True,False,False,Profitability,2
+11,1.928,7.500000000000001,True,True,True,Quick ratio,0,1.006,7.75,True,True,True,Profitability,0
+12,3.35,7.500000000000001,True,False,False,Net margin,4,3.102,7.75,True,False,False,Profitability,4
+13,2.759,7.500000000000001,True,False,False,Quick ratio,1,2.439,7.75,True,False,False,Liquidity,1
+14,2.08,7.500000000000001,True,True,True,Net margin,0,1.215,7.75,True,True,True,Profitability,0
+15,2.482,7.500000000000001,True,False,False,Quick ratio,2,1.921,7.75,True,False,False,Liquidity,2
+16,3.339,7.500000000000001,True,True,True,Net margin,0,2.317,7.75,True,True,True,Profitability,0
+17,4.242,7.500000000000001,True,False,False,Quick ratio,1,2.828,7.75,True,False,False,Liquidity,1
+18,5.32,7.500000000000001,True,True,True,Quick ratio,0,3.758,7.75,True,True,True,Profitability,0
+19,3.494,7.500000000000001,True,False,False,Net margin,1,2.662,7.75,True,False,False,Liquidity,1
+20,2.022,7.500000000000001,True,True,True,Quick ratio,0,1.21,7.75,True,True,True,Profitability,0
+21,9.502,7.500000000000001,False,False,False,Operating profit ÷ assets,3,10.376,7.75,False,False,False,Profitability,3
+22,5.328,7.500000000000001,True,False,False,Operating profit ÷ assets,1,4.663,7.75,True,False,False,Profitability,1
+23,2.351,7.500000000000001,True,False,False,Net margin,3,2.04,7.75,True,False,False,Profitability,3
+24,8.045,7.500000000000001,False,False,False,Quick ratio,3,9.804,7.75,False,False,False,Liquidity,3
+25,4.59,7.500000000000001,True,True,True,Net margin,0,4.848,7.75,True,True,True,Profitability,0
+26,10.727,7.500000000000001,False,False,False,Operating profit ÷ assets,3,11.774,7.75,False,False,False,Profitability,3
+27,6.366,7.500000000000001,True,False,False,Net margin,1,6.537,7.75,True,False,False,Profitability,1
+28,2.65,7.500000000000001,True,True,True,Net margin,0,1.748,7.75,True,True,True,Profitability,0
+29,2.92,7.500000000000001,True,True,True,Net margin,0,1.934,7.75,True,True,True,Profitability,0
+30,6.125,7.500000000000001,True,True,True,Quick ratio,0,6.257,7.75,True,True,True,Profitability,0
+31,1.636,7.500000000000001,True,True,True,Net margin,0,0.905,7.75,True,True,True,Profitability,0
+32,10.548,7.500000000000001,False,False,False,Operating profit ÷ assets,3,10.109,7.75,False,False,False,Profitability,3
+33,9.334,7.500000000000001,False,False,False,Operating profit ÷ assets,3,9.401,7.75,False,False,False,Profitability,3
+34,6.27,7.500000000000001,True,False,False,Net margin,1,5.173,7.75,True,False,False,Inventory days,1
+35,2.713,7.500000000000001,True,True,True,Net margin,0,1.824,7.75,True,True,True,Profitability,0
+36,5.313,7.500000000000001,True,False,False,Operating profit ÷ assets,1,4.633,7.75,True,False,False,Profitability,1
+37,1.773,7.500000000000001,True,True,True,Net margin,0,1.02,7.75,True,True,True,Profitability,0
+38,8.002,7.500000000000001,False,False,False,Quick ratio,4,10.142,7.75,False,False,False,Liquidity,4
+39,4.669,7.500000000000001,True,False,False,Quick ratio,4,4.815,7.75,True,False,False,Liquidity,4
+40,3.779,7.500000000000001,True,False,False,Net margin,4,4.003,7.75,True,False,False,Profitability,4
+41,1.714,7.500000000000001,True,True,True,Net margin,0,0.965,7.75,True,True,True,Profitability,0
+42,5.163,7.500000000000001,True,True,True,Quick ratio,0,7.143,7.75,True,True,True,Liquidity,0
+43,6.079,7.500000000000001,True,False,False,Net margin,2,5.522,7.75,True,False,False,Liquidity,2
+44,3.239,7.500000000000001,True,False,False,Net margin,2,2.824,7.75,True,False,False,Profitability,2
+45,2.758,7.500000000000001,True,False,False,Net margin,4,2.382,7.75,True,False,False,Profitability,4
+46,4.533,7.500000000000001,True,False,False,Quick ratio,3,4.182,7.75,True,False,False,Profitability,3
+47,5.488,7.500000000000001,True,False,False,Net margin,1,5.898,7.75,True,False,False,Profitability,1
+48,5.399,7.500000000000001,True,True,True,Quick ratio,0,4.606,7.75,True,True,True,Profitability,0
+49,7.496,7.500000000000001,True,False,False,Operating profit ÷ assets,1,6.544,7.75,True,False,False,Profitability,1
+50,1.774,7.500000000000001,True,False,False,Net margin,3,0.979,7.75,True,False,False,Profitability,3
+51,4.715,7.500000000000001,True,False,False,Net margin,2,3.78,7.75,True,False,False,Profitability,2
+52,5.965,7.500000000000001,True,True,True,Quick ratio,0,5.187,7.75,True,True,True,Profitability,0
+53,7.827,7.500000000000001,False,True,False,Quick ratio,2,9.432,7.75,False,True,False,Liquidity,2
+54,1.881,7.500000000000001,True,True,True,Quick ratio,0,2.134,7.75,True,True,True,Profitability,0
+55,5.485,7.500000000000001,True,False,False,Net margin,1,5.726,7.75,True,False,False,Profitability,1
+56,8.85,7.500000000000001,False,False,False,Net margin,3,10.05,7.75,False,False,False,Profitability,3
+57,4.355,7.500000000000001,True,False,False,Quick ratio,2,4.5,7.75,True,False,False,Liquidity,2
+58,3.159,7.500000000000001,True,True,True,Quick ratio,0,4.451,7.75,True,True,True,Inventory days,0
+59,3.283,7.500000000000001,True,True,True,Net margin,0,2.605,7.75,True,True,True,Profitability,0
+60,1.415,7.500000000000001,True,True,True,Net margin,0,0.641,7.75,True,True,True,Profitability,0

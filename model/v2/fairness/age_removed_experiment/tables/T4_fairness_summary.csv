@@ -1,0 +1,7 @@
+attribute,measure,D1,D1_AgeRemoved,change (AR − D1),reading,D1 vs reference,D1_AgeRemoved vs reference
+age_band,DIR,0.4128 (0.3933 to 0.4334),0.5776 (0.5557 to 0.5997),0.1648 (0.1473 to 0.1820),smaller disparity,outside,outside
+age_band,EOD,0.6336 (0.5789 to 0.6846),0.4288 (0.3955 to 0.4772),-0.2048 (-0.2469 to -0.1460),smaller disparity,outside,outside
+gender,DIR,0.8671 (0.8582 to 0.8762),0.8644 (0.8557 to 0.8732),-0.0027 (-0.0075 to 0.0019),no clear change,within,within
+gender,EOD,0.0994 (0.0903 to 0.1262),0.1167 (0.0949 to 0.1425),0.0173 (-0.0006 to 0.0300),no clear change,within,outside
+income_type_group,DIR,0.6826 (0.6765 to 0.6891),0.6755 (0.6691 to 0.6818),-0.0071 (-0.0106 to -0.0037),larger disparity,outside,outside
+income_type_group,EOD,0.4243 (0.3884 to 0.4593),0.4346 (0.3978 to 0.4681),0.0103 (-0.0069 to 0.0275),no clear change,outside,outside

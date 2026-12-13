@@ -1,0 +1,3 @@
+model,threshold,threshold_float32_hex,status,tied_applicants
+"D1 (approved, T2)",0.09870988875627518,6928ca3d,approved,1
+D1_AgeRemoved,0.09807533770799637,b9dbc83d,"experimental: same rule, not approved",1

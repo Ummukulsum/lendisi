@@ -1,0 +1,5 @@
+measure,value
+applicants whose displayed figure differs between the two models,44.7%
+applicants whose rounded tenth differs by 2 or more,6.5%
+largest difference in rounded tenths,7
+applicants in a different category under the two models,11.6%

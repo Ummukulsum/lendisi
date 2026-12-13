@@ -1,0 +1,260 @@
+{
+  "name": "D1_AgeRemoved",
+  "status": "EXPERIMENTAL candidate (fairness experiment); not approved, not deployed, not a replacement for D1",
+  "features": [
+    "YEARS_EMPLOYED",
+    "CNT_CHILDREN",
+    "IS_REVOLVING",
+    "ANNUITY_INCOME_RATIO",
+    "LOAN_INCOME_RATIO",
+    "ANNUITY_CREDIT_RATIO",
+    "emp_Working",
+    "emp_Commercial associate / self-employed",
+    "emp_State servant",
+    "emp_Pensioner",
+    "emp_Not working",
+    "edu_Lower secondary",
+    "edu_Secondary",
+    "edu_Incomplete higher",
+    "edu_Higher education"
+  ],
+  "removed": [
+    "AGE_YEARS"
+  ],
+  "config_index": 21,
+  "params": {
+    "max_depth": 3,
+    "learning_rate": 0.08,
+    "min_child_weight": 1,
+    "subsample": 1.0,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 10,
+    "gamma": 0
+  },
+  "n_trees": 442,
+  "selection": {
+    "config": 21,
+    "n_trees": 442,
+    "cv_roc_auc": 0.682999589294031,
+    "cv_roc_sd": 0.004113409169598961,
+    "cv_pr_auc": 0.16666028142594388,
+    "cv_pr_sd": 0.003699077482091988
+  },
+  "clip_limits": {
+    "ANNUITY_INCOME_RATIO": [
+      0.03915,
+      0.4796079999999997
+    ],
+    "LOAN_INCOME_RATIO": [
+      0.597050081081081,
+      12.978273809523824
+    ],
+    "ANNUITY_CREDIT_RATIO": [
+      0.02645906842516416,
+      0.11508191455187922
+    ]
+  },
+  "threshold": 0.09807533770799637,
+  "threshold_float32_hex": "b9dbc83d",
+  "threshold_rule": "highest distinct validation probability with recall >= 0.50 (same rule as D1)",
+  "validation": {
+    "roc_auc": 0.6896386437200417,
+    "pr_auc": 0.1635382525457683,
+    "recall": 0.5001007049345418,
+    "precision": 0.15599673305271095,
+    "f1": 0.23781247006991668,
+    "specificity": 0.762385694324071,
+    "share_flagged": 0.25880459172059445,
+    "false_alarms_per_default_caught": 5.410390656463955,
+    "brier": 0.07140042730912483,
+    "DIR_age_band": 0.5775965722027686,
+    "EOD_age_band": 0.42878002168754903,
+    "DIR_gender": 0.8644103939933991,
+    "EOD_gender": 0.11671751168882849,
+    "DIR_income_type_group": 0.675475116672343,
+    "EOD_income_type_group": 0.4346009942814449
+  },
+  "d1_validation": {
+    "roc_auc": 0.691505492370573,
+    "pr_auc": 0.16513753096521094,
+    "recall": 0.5001007049345418,
+    "precision": 0.15606536769327467,
+    "f1": 0.23789221556886228,
+    "specificity": 0.7625095070484815,
+    "share_flagged": 0.25869077428376314,
+    "false_alarms_per_default_caught": 5.4075714861055175,
+    "brier": 0.07132277028320647,
+    "DIR_age_band": 0.41280085721328114,
+    "EOD_age_band": 0.6335706751054853,
+    "DIR_gender": 0.8670620793740565,
+    "EOD_gender": 0.09943048048545944,
+    "DIR_income_type_group": 0.6825862737794601,
+    "EOD_income_type_group": 0.4243397798787321
+  },
+  "calibration": {
+    "validation": {
+      "brier": 0.07140042730912483,
+      "brier_skill": 0.03788435677559365,
+      "intercept": -0.001624919018582278,
+      "slope": 1.0536918559217743,
+      "mean_predicted": 0.08084545706411424,
+      "observed_rate": 0.08072908198107379
+    },
+    "out_of_fold": {
+      "brier": 0.07141378805778499,
+      "brier_skill": 0.03770432164449444,
+      "intercept": 0.0001884916339889583,
+      "slope": 1.0180328783739496,
+      "mean_predicted": 0.08071559905168524,
+      "observed_rate": 0.08072908198107379
+    },
+    "step2_rule": {
+      "validation_departures": [],
+      "out_of_fold_departures": [],
+      "rule_met": false,
+      "basis": []
+    }
+  },
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "n_jobs": 6
+  },
+  "data_sha256": {
+    "repay_v2_features.parquet": "9592f8da125eaf99ae5d558e4abb5e059db8bc885ac550bc557ca6316087080d",
+    "repay_v2_cv_folds.json": "4aea71700f69663775cc4709aff9be33d0abab7c7b21b7e69b2223a0d035e9b9",
+    "repay_v2_split.json": "2da32db1d98d7ac070c7bca0f8e75c590cc50ff1bffe6fd05f55dfb5cd84ed3f"
+  },
+  "run_id": "86f6dee773c824b7",
+  "smoke_test": false,
+  "test_partition_loaded": false,
+  "started": "2026-12-11T22:47:21",
+  "finished": "2026-12-11T23:05:02",
+  "checks_passed": [
+    {
+      "check": "same machine as T1a/T2",
+      "detail": "LAPTOP-R3CTUN5K"
+    },
+    {
+      "check": "Windows, xgboost 3.3.0, scikit-learn 1.9.0",
+      "detail": ""
+    },
+    {
+      "check": "T2 was the real run and never loaded the test partition",
+      "detail": ""
+    },
+    {
+      "check": "n_jobs as fixed in T1a",
+      "detail": "6"
+    },
+    {
+      "check": "data, folds and split identical to T1a/T2 (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "same 30 saved configurations and the T1a budget",
+      "detail": "budget 30"
+    },
+    {
+      "check": "D1_AgeRemoved = D1 without AGE_YEARS, nothing else",
+      "detail": "15 inputs"
+    },
+    {
+      "check": "D1 has no monotone constraints, so none change",
+      "detail": ""
+    },
+    {
+      "check": "clipping columns unchanged (the three ratios, all still inputs)",
+      "detail": ""
+    },
+    {
+      "check": "only train and validation rows loaded",
+      "detail": "246,008 rows"
+    },
+    {
+      "check": "training and validation rows = the split",
+      "detail": ""
+    },
+    {
+      "check": "folds = the saved folds",
+      "detail": ""
+    },
+    {
+      "check": "this notebook reproduces T2's D1 fold-0 result exactly (same procedure)",
+      "detail": "config 21: 0.687028 vs saved 0.687028"
+    },
+    {
+      "check": "saved fits come from this exact set-up",
+      "detail": ""
+    },
+    {
+      "check": "no fit saved twice",
+      "detail": ""
+    },
+    {
+      "check": "search complete: every configuration \u00d7 fold saved once",
+      "detail": "150 fits"
+    },
+    {
+      "check": "final model has the chosen number of trees",
+      "detail": ""
+    },
+    {
+      "check": "out-of-fold refits reproduce the saved fold AUCs",
+      "detail": "max diff 0.0e+00"
+    },
+    {
+      "check": "D1 validation predictions align with the validation rows",
+      "detail": ""
+    },
+    {
+      "check": "recall at t \u2265 0.50 and at the next higher distinct value < 0.50",
+      "detail": "t = 0.098075: 0.5001; next 0.098077: 0.4999"
+    },
+    {
+      "check": "t = score of the 2,483th highest-scored defaulter",
+      "detail": ""
+    },
+    {
+      "check": "D1: AUC agrees with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "D1: age DIR/EOD agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: AUC agrees with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: age DIR/EOD agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1 point results equal the T2 validation results",
+      "detail": ""
+    },
+    {
+      "check": "D1 clip limits refitted on the training partition equal the saved T2 limits",
+      "detail": ""
+    },
+    {
+      "check": "SHAP adds up (16 inputs)",
+      "detail": ""
+    },
+    {
+      "check": "D1 re-scored from its saved model equals the T2 predictions",
+      "detail": ""
+    },
+    {
+      "check": "SHAP adds up (15 inputs)",
+      "detail": ""
+    }
+  ]
+}

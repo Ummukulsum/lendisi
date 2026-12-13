@@ -1,0 +1,582 @@
+{
+  "step": "T4 single test run (approval_v2_training_plan.md rev 2.2; closure record accepted 13 Dec 2026 13:37)",
+  "dry_run": false,
+  "rows_used": "test",
+  "skipped_in_dry_run": [],
+  "rerun_reason": null,
+  "started": "2026-12-13T13:43:22",
+  "finished": "2026-12-13T14:04:20",
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6"
+  },
+  "lines_applied": {
+    "cash_D": {
+      "t": 0.33872103691101074,
+      "hex": "d86cad3e"
+    },
+    "cash_D_YB1": {
+      "t": 0.23476755619049072,
+      "hex": "e866703e"
+    },
+    "cash_R0": {
+      "t": 0.34800660610198975,
+      "hex": "ec2db23e"
+    },
+    "cash_DT": {
+      "t": 0.3388022184371948,
+      "hex": "7c77ad3e"
+    },
+    "card_D": {
+      "t": 0.4471468925476074,
+      "hex": "70f0e43e"
+    },
+    "card_D_SUB": {
+      "t": 0.34322094917297363,
+      "hex": "a8baaf3e"
+    },
+    "card_R0": {
+      "t": 0.43354928493499756,
+      "hex": "2cfadd3e"
+    },
+    "card_DT": {
+      "t": 0.4304426312446594,
+      "hex": "fa62dc3e"
+    }
+  },
+  "fairness_groups_used (frozen)": {
+    "cash": {
+      "gender": [
+        "F",
+        "M"
+      ],
+      "age_band": [
+        "<25",
+        "25-34",
+        "35-44",
+        "45-54",
+        "55+"
+      ],
+      "income_type_group": [
+        "Working",
+        "Commercial associate / self-employed",
+        "State servant",
+        "Pensioner"
+      ]
+    },
+    "card": {
+      "gender": [
+        "F",
+        "M"
+      ],
+      "age_band": [
+        "25-34",
+        "35-44",
+        "45-54",
+        "55+"
+      ],
+      "income_type_group": [
+        "Working",
+        "Commercial associate / self-employed",
+        "Pensioner"
+      ]
+    }
+  },
+  "bootstrap": {
+    "cash": {
+      "seed": 42,
+      "replicates": 2000,
+      "procedure": "client-level bootstrap v1: draw n clients with replacement; weight = times drawn",
+      "clients": 29419,
+      "applications": 76923,
+      "sample_size": "n clients drawn = number of test clients",
+      "population_sha256": "86e832d5891a862fa737c44516e69a2dc5226490198c06b55cd6b85f0f8636e3",
+      "metric_code_sha256": {
+        "approval_train_utils.py": "2d7fa89c169958236b998567b40ff2dece7164371bf89e258570248c88a5fbf1",
+        "repay_train_utils.py": "57a4582501f201584ffaa2ee71c21c2c7e4c4eee487ffe080e5f8a53130b30dd"
+      }
+    },
+    "card": {
+      "seed": 42,
+      "replicates": 2000,
+      "procedure": "client-level bootstrap v1: draw n clients with replacement; weight = times drawn",
+      "clients": 11295,
+      "applications": 14210,
+      "sample_size": "n clients drawn = number of test clients",
+      "population_sha256": "22a22db051cbfb4b9f799526b1987482de88c357dfebcb7f22a1ddf4a4dd8546",
+      "metric_code_sha256": {
+        "approval_train_utils.py": "2d7fa89c169958236b998567b40ff2dece7164371bf89e258570248c88a5fbf1",
+        "repay_train_utils.py": "57a4582501f201584ffaa2ee71c21c2c7e4c4eee487ffe080e5f8a53130b30dd"
+      }
+    }
+  },
+  "frozen_sha256": {
+    "approval_v2_cash_D_model.json": "9cd37f423fcf925b6eabadb6d2f608e8347f58ed134f9f2ecffe3661e5a1b322",
+    "approval_v2_cash_D_info.json": "4755a66dc2613525c56a066559a97dd4222dd04c3ad49a7041e9ab7fd4e367aa",
+    "approval_v2_card_D_model.json": "84ad3f103266a99f4faf7baf53eb332d6d5cdb18e152f6b38fafc04dfd6a83fa",
+    "approval_v2_card_D_info.json": "c00f37d083d90948c5dca6be4350b7726bd9b27237f52227708223307e85cc36",
+    "approval_v2_cash_D_YB1_model.json": "be3cab6449b66f78dbbdf66929b82994ec1f89a10a13abbe195e8e656ba50b24",
+    "approval_v2_cash_R0_model.json": "3960da199b440c72fb4881ad4d45e8743842b2861018bdd4bff98a60f2b37998",
+    "approval_v2_cash_DT_model.json": "9f65fb52d2ca2fe2254c7c32f580438b6a6a5682b0130ecf56bd3b1be7704447",
+    "approval_v2_card_D_SUB_model.json": "f243d6d571ac68e1f2376c1526513441ff5f9db0a15bfb93fe3b402b8c4a53b2",
+    "approval_v2_card_R0_model.json": "7a9dda9b3981fbb243bd8b7ace920798c6aa69d5099c089f0e42db5bb8599314",
+    "approval_v2_card_DT_model.json": "627d9e64962d6455836c6952c8f66c1b20ef38e23d93bc16726c857b77d7336d",
+    "approval_v2_lines.csv": "72d88ee16e8dbf066a91fbf852c592ddf4179b79bdbaa60466050fa12c94a69c",
+    "approval_v2_t2_summary.json": "a9205a66116ade48622e44eedd908b9c04eab5abac82303f542515fe10044984",
+    "approval_v2_tuning.csv": "2f465f9802289e5c8ea00a9fb9c1262813d8aca9a5c7571314944eeb5f798c4c",
+    "approval_v2_validation_predictions.parquet": "6c8dae31351d720f5a089caede02efb64a860911fef17ec82d8fab6fa250ee2d",
+    "approval_v2_search_configs.json": "5c5e6ea52045f562fb91be028fd582557f43b8bac93b05c1e76e5ea7f0e3ed6c",
+    "approval_features.py": "ac0c6bb0ba64a3acb0f76f80c86a0cb8f885aea0a29b6d0f3c8a7e0089eaa915",
+    "approval_train_utils.py": "2d7fa89c169958236b998567b40ff2dece7164371bf89e258570248c88a5fbf1",
+    "repay_features.py": "8fae70792d630d817664f0d213a5b298be4721cb1fbe8a0c450e34434ce67f56",
+    "repay_train_utils.py": "57a4582501f201584ffaa2ee71c21c2c7e4c4eee487ffe080e5f8a53130b30dd"
+  },
+  "note": "Nothing fitted, tuned, re-chosen or recalibrated; no line computed from test data. Test results change nothing.",
+  "checks_passed": [
+    {
+      "check": "same Windows machine as T1a/T2",
+      "detail": "LAPTOP-R3CTUN5K"
+    },
+    {
+      "check": "xgboost 3.3.0, scikit-learn 1.9.0",
+      "detail": ""
+    },
+    {
+      "check": "closure record accepted (13 Dec 2026, 13:37)",
+      "detail": ""
+    },
+    {
+      "check": "19 frozen artefacts listed, as in the closure record",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_cash_D_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_cash_D_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_card_D_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_card_D_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_cash_D_YB1_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_cash_R0_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_cash_DT_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_card_D_SUB_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_card_R0_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_card_DT_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_lines.csv",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_t2_summary.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_tuning.csv",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_validation_predictions.parquet",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_v2_search_configs.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_features.py",
+      "detail": ""
+    },
+    {
+      "check": "frozen: approval_train_utils.py",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_features.py",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_train_utils.py",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_cash.parquet is the file preprocessing wrote",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_card.parquet is the file preprocessing wrote",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_card_substituted.parquet is the file preprocessing wrote",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_groups.parquet is the file preprocessing wrote",
+      "detail": ""
+    },
+    {
+      "check": "8 frozen set-ups, as in T2",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: saved inputs = FEATURE_SETS[cash][D]",
+      "detail": "14 inputs"
+    },
+    {
+      "check": "cash_D: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: 126 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: line t = 0.338721; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: saved inputs = FEATURE_SETS[cash][D]",
+      "detail": "14 inputs"
+    },
+    {
+      "check": "cash_D_YB1: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: 11 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: line t = 0.234768; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: saved inputs = FEATURE_SETS[cash][R0]",
+      "detail": "17 inputs"
+    },
+    {
+      "check": "cash_R0: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: 161 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: line t = 0.348007; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: saved inputs = FEATURE_SETS[cash][DT]",
+      "detail": "4 inputs"
+    },
+    {
+      "check": "cash_DT: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: 122 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: line t = 0.338802; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "card_D: saved inputs = FEATURE_SETS[card][D]",
+      "detail": "13 inputs"
+    },
+    {
+      "check": "card_D: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "card_D: 213 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "card_D: line t = 0.447147; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: saved inputs = FEATURE_SETS[card][D]",
+      "detail": "13 inputs"
+    },
+    {
+      "check": "card_D_SUB: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: 97 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: line t = 0.343221; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: saved inputs = FEATURE_SETS[card][R0]",
+      "detail": "16 inputs"
+    },
+    {
+      "check": "card_R0: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: 179 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: line t = 0.433549; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: saved inputs = FEATURE_SETS[card][DT]",
+      "detail": "3 inputs"
+    },
+    {
+      "check": "card_DT: clip limits only for loan \u00f7 income (P5)",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: 133 trees, as saved",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: line t = 0.430443; float32 hex matches the info file, lines.csv and the T2 summary",
+      "detail": ""
+    },
+    {
+      "check": "primary lines as in the closure record: cash_D d86cad3e, card_D 70f0e43e",
+      "detail": ""
+    },
+    {
+      "check": "cash: validation rows in the saved order",
+      "detail": "76,667"
+    },
+    {
+      "check": "cash_D on cash validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: validation share marked at the frozen line = T2",
+      "detail": "30.4616%"
+    },
+    {
+      "check": "cash_D_YB1 on cash validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: validation share marked at the frozen line = T2",
+      "detail": "29.6920%"
+    },
+    {
+      "check": "cash_R0 on cash validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: validation share marked at the frozen line = T2",
+      "detail": "30.4616%"
+    },
+    {
+      "check": "cash_DT on cash validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: validation share marked at the frozen line = T2",
+      "detail": "30.4616%"
+    },
+    {
+      "check": "card: validation rows in the saved order",
+      "detail": "14,404"
+    },
+    {
+      "check": "card_D on card validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "card_D: validation share marked at the frozen line = T2",
+      "detail": "40.0305%"
+    },
+    {
+      "check": "card_D_SUB on card validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: validation share marked at the frozen line = T2",
+      "detail": "40.0305%"
+    },
+    {
+      "check": "card_R0 on card validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: validation share marked at the frozen line = T2",
+      "detail": "40.0305%"
+    },
+    {
+      "check": "card_DT on card validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: validation share marked at the frozen line = T2",
+      "detail": "40.0305%"
+    },
+    {
+      "check": "card_substituted: validation rows in the saved order",
+      "detail": "9,824"
+    },
+    {
+      "check": "card_D on card_substituted validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB on card_substituted validation: frozen path reproduces the saved predictions exactly",
+      "detail": ""
+    },
+    {
+      "check": "cash test: 76,923 applications, 29,419 clients",
+      "detail": ""
+    },
+    {
+      "check": "cash: every test application has its fairness labels",
+      "detail": ""
+    },
+    {
+      "check": "card test: 14,210 applications, 11,295 clients",
+      "detail": ""
+    },
+    {
+      "check": "card: every test application has its fairness labels",
+      "detail": ""
+    },
+    {
+      "check": "substituted test rows: 9,822",
+      "detail": ""
+    },
+    {
+      "check": "cash: replicate 0 keeps every drawn client's applications together (R2)",
+      "detail": ""
+    },
+    {
+      "check": "cash: ROC-AUC intervals reproduced exactly by a second run",
+      "detail": ""
+    },
+    {
+      "check": "card: replicate 0 keeps every drawn client's applications together (R2)",
+      "detail": ""
+    },
+    {
+      "check": "card: ROC-AUC intervals reproduced exactly by a second run",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_cash_D_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_cash_D_info.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_card_D_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_card_D_info.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_cash_D_YB1_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_cash_R0_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_cash_DT_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_card_D_SUB_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_card_R0_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_card_DT_model.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_lines.csv",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_t2_summary.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_tuning.csv",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_validation_predictions.parquet",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_v2_search_configs.json",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_features.py",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: approval_train_utils.py",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: repay_features.py",
+      "detail": ""
+    },
+    {
+      "check": "still unchanged at the end: repay_train_utils.py",
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+product,partition,kind,applications,clients,refusal_rate
+cash,train,historical: job not started at the decision,29343,14526,0.26796851037726205
+cash,train,no tenure by design,57515,18758,0.2619490567677997
+cash,validation,historical: job not started at the decision,9779,4897,0.2718069332242561
+cash,validation,no tenure by design,19533,6314,0.2730251369477295
+card,train,historical: job not started at the decision,3860,3012,0.4712435233160622
+card,train,no tenure by design,5502,4492,0.3891312250090876
+card,validation,historical: job not started at the decision,1337,1018,0.49962602842183995
+card,validation,no tenure by design,1875,1543,0.3776

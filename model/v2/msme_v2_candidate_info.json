@@ -1,0 +1,262 @@
+{
+  "model": "business (MSME) v2 candidate",
+  "status": "locked development candidate; not deployed (v1 remains live until v2 integration is verified)",
+  "file": "msme_v2_candidate_model.json",
+  "data": "Polish Companies Bankruptcy, 3year.arff (UCI #365, CC BY 4.0)",
+  "audit": {
+    "rows_in_file": 10503,
+    "exact_duplicates_removed": 87,
+    "observations": 10416,
+    "bankrupt": 493,
+    "bankrupt_rate": 0.0473
+  },
+  "features": [
+    "NP_TA",
+    "TL_TA",
+    "WC_TA",
+    "CA_CL",
+    "SALES_TA",
+    "OP_TA",
+    "NP_SALES",
+    "OP_SALES",
+    "QUICK",
+    "CA_TL",
+    "CL_TA",
+    "INV_DAYS"
+  ],
+  "readable": {
+    "NP_TA": "Net profit ÷ total assets (return on assets)",
+    "TL_TA": "Total liabilities ÷ total assets (debt ratio)",
+    "WC_TA": "Working capital ÷ total assets",
+    "CA_CL": "Current assets ÷ current liabilities (current ratio)",
+    "SALES_TA": "Revenue ÷ total assets (asset turnover)",
+    "OP_TA": "Operating profit ÷ total assets",
+    "NP_SALES": "Net profit ÷ revenue (net margin)",
+    "OP_SALES": "Operating profit ÷ revenue (operating margin)",
+    "QUICK": "(Current assets − inventory) ÷ current liabilities (quick ratio)",
+    "CA_TL": "Current assets ÷ total liabilities",
+    "CL_TA": "Current liabilities ÷ total assets",
+    "INV_DAYS": "Inventory days (inventory × 365 ÷ revenue)"
+  },
+  "monotone": {
+    "NP_TA": -1,
+    "TL_TA": 1,
+    "WC_TA": -1,
+    "CA_CL": -1,
+    "OP_TA": -1,
+    "NP_SALES": -1,
+    "OP_SALES": -1,
+    "QUICK": -1,
+    "CA_TL": -1,
+    "CL_TA": 1
+  },
+  "unconstrained": [
+    "SALES_TA",
+    "INV_DAYS"
+  ],
+  "explanation_groups": {
+    "Profitability": [
+      "NP_TA",
+      "NP_SALES",
+      "OP_TA",
+      "OP_SALES"
+    ],
+    "Liquidity": [
+      "WC_TA",
+      "CA_CL",
+      "QUICK",
+      "CA_TL"
+    ],
+    "Leverage": [
+      "TL_TA",
+      "CL_TA"
+    ]
+  },
+  "clip_limits": {},
+  "scale_pos_weight": 1.0,
+  "params": {
+    "n_estimators": 111,
+    "max_depth": 4,
+    "learning_rate": 0.03,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 3
+  },
+  "recalibration": null,
+  "threshold": 0.0775,
+  "threshold_rule": "highest line reaching 50% recall on the validation split (provisional)",
+  "comparison_lines_validation": {
+    "max F1": 0.075,
+    "recall ≥ 40%": 0.0875,
+    "recall ≥ 50%": 0.0775,
+    "recall ≥ 60%": 0.065
+  },
+  "size_median_log_total_assets": 3.9332,
+  "split": {
+    "seed": 42,
+    "file": "msme_v2_split.json",
+    "train": 6249,
+    "validation": 2083,
+    "test": 2084
+  },
+  "benchmark": {
+    "features": [
+      "TL_TA",
+      "NP_SALES",
+      "OP_SALES",
+      "QUICK",
+      "CA_TL",
+      "CL_TA"
+    ],
+    "lines_validation": {
+      "max F1": 0.09,
+      "recall ≥ 40%": 0.0925,
+      "recall ≥ 50%": 0.0725,
+      "recall ≥ 60%": 0.0675
+    }
+  },
+  "development_evidence": {
+    "cv_5x5_pr_auc_mean": 0.1449,
+    "cv_5x5_roc_auc_mean": 0.7236,
+    "validation_at_line": {
+      "ROC-AUC": 0.7343,
+      "PR-AUC": 0.1445,
+      "recall": 0.5204,
+      "precision": 0.1457,
+      "F1": 0.2277,
+      "specificity": 0.8494,
+      "flagged": 0.168,
+      "TP": 51.0,
+      "FP": 299.0,
+      "FN": 47.0,
+      "TN": 1686.0,
+      "false alarms per failure caught": 5.8627,
+      "Brier": 0.0429,
+      "Brier skill score": 0.0431,
+      "calibration intercept": -0.0253,
+      "calibration slope": 0.8888,
+      "DIR (size)": 0.954,
+      "EOD (size)": 0.1612
+    },
+    "cv_5x5_pr_auc_sd": 0.0279,
+    "cv_5x5_roc_auc_sd": 0.0345
+  },
+  "test_exploratory": {
+    "disclosure": "Ranking performance of this exact model on the test split was inspected before it became the candidate (train_business_v2.ipynb, 'v1 settings, same split'). Secondary, exploratory evaluation; nothing was changed on the basis of these results.",
+    "at_line": {
+      "ROC-AUC": 0.7619,
+      "PR-AUC": 0.125,
+      "recall": 0.4343,
+      "precision": 0.1323,
+      "F1": 0.2028,
+      "specificity": 0.8579,
+      "flagged": 0.156,
+      "TP": 43.0,
+      "FP": 282.0,
+      "FN": 56.0,
+      "TN": 1703.0,
+      "false alarms per failure caught": 6.5581,
+      "Brier": 0.0436,
+      "Brier skill score": 0.0354,
+      "calibration intercept": 0.0227,
+      "calibration slope": 1.0004,
+      "DIR (size)": 0.973,
+      "EOD (size)": 0.0246
+    },
+    "ci95": {
+      "ROC-AUC": [
+        0.72,
+        0.803
+      ],
+      "PR-AUC": [
+        0.095,
+        0.182
+      ],
+      "recall": [
+        0.351,
+        0.529
+      ],
+      "precision": [
+        0.1,
+        0.171
+      ],
+      "F1": [
+        0.157,
+        0.254
+      ],
+      "specificity": [
+        0.844,
+        0.873
+      ],
+      "flagged": [
+        0.141,
+        0.171
+      ],
+      "false alarms per failure caught": [
+        4.842,
+        9.0
+      ],
+      "Brier skill score": [
+        0.009,
+        0.063
+      ],
+      "calibration intercept": [
+        -0.208,
+        0.209
+      ],
+      "calibration slope": [
+        0.817,
+        1.241
+      ],
+      "DIR (size)": [
+        0.939,
+        0.998
+      ],
+      "EOD (size)": [
+        0.014,
+        0.234
+      ]
+    },
+    "accuracy": 0.8378,
+    "approval_rate": 0.844,
+    "bankrupt_rate": 0.0475
+  },
+  "notebooks": [
+    "train_business_v2.ipynb",
+    "review_business_v2.ipynb",
+    "ablation_business_v2.ipynb",
+    "final_business_v2.ipynb"
+  ],
+  "versions": {
+    "xgboost": "3.3.0",
+    "pandas": "3.0.5",
+    "numpy": "2.5.3"
+  },
+  "locked": "2026-12-11",
+  "fairness": {
+    "result": "evaluated; equalised odds unresolved",
+    "statement": [
+      "No substantial disparity was observed in flag rates between smaller and larger firms (DIR 0.954 validation, 0.973 test).",
+      "Equalised odds results were inconsistent between validation (0.161, 95% CI 0.026-0.359) and test (0.025, 95% CI 0.014-0.234).",
+      "The number of bankruptcies per size group (40-58) was insufficient to establish that the model meets the 0.10 EOD tolerance.",
+      "No group-specific threshold mitigation was adopted; separate size thresholds were tested and reduced validation F1 by 0.030, above the pre-set 0.02 allowance."
+    ],
+    "do_not_claim": "The model must not be described as having passed fairness testing.",
+    "validation": {
+      "DIR": 0.954,
+      "EOD": 0.161,
+      "EOD_ci95": [
+        0.026,
+        0.359
+      ]
+    },
+    "test": {
+      "DIR": 0.973,
+      "EOD": 0.025,
+      "EOD_ci95": [
+        0.014,
+        0.234
+      ]
+    }
+  }
+}

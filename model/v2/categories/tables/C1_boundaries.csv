@@ -1,0 +1,3 @@
+model,status,m (training default rate),m float32 hex,t (saved threshold),t float32 hex,m < t,Moderate band width (pp)
+D1,candidate (not closed),0.08072908222675323,4a55a53d,0.09870988875627518,6928ca3d,True,1.7980806529521942
+D1_AgeRemoved,experimental,0.08072908222675323,4a55a53d,0.09807533770799637,b9dbc83d,True,1.7346255481243134

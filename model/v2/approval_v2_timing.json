@@ -1,0 +1,521 @@
+{
+  "step": "T1a timing check (approval_v2_training_plan.md, revision 2.2)",
+  "dry_run": false,
+  "skipped_in_dry_run": [],
+  "started": "2026-12-12T23:36:33",
+  "finished": "2026-12-12T23:36:53",
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "physical_cores": 6,
+    "logical_processors": 12,
+    "ram_gb": 16.4,
+    "python": "3.12.4",
+    "executable": "c:\\KULSUM\\Side projects\\creditlens\\.venv\\Scripts\\python.exe",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "n_jobs": 6,
+    "n_jobs_basis": "physical cores (psutil)"
+  },
+  "n_jobs_for_whole_run": 6,
+  "data_fingerprints": {
+    "approval_v2_cash.parquet": {
+      "bytes": 11859688,
+      "sha256": "34294afbf62a6c89b9e12532fd41985d65b0b42e0bcee92dec3c251d5bdedeaf"
+    },
+    "approval_v2_card.parquet": {
+      "bytes": 2754146,
+      "sha256": "43564b21c9210bfde4c7bdcc1d15169ef704173c1a2a44637a9998b6f17209d5"
+    },
+    "approval_v2_card_substituted.parquet": {
+      "bytes": 1927760,
+      "sha256": "30b409f9cc630d55d71fcf5666639135395596089740547938c0a73a02c1f502"
+    },
+    "repay_v2_cv_folds.json": {
+      "bytes": 1476164,
+      "sha256": "4aea71700f69663775cc4709aff9be33d0abab7c7b21b7e69b2223a0d035e9b9"
+    },
+    "repay_v2_split.json": {
+      "bytes": 2460179,
+      "sha256": "2da32db1d98d7ac070c7bca0f8e75c590cc50ff1bffe6fd05f55dfb5cd84ed3f"
+    },
+    "approval_v2_training_plan.md": {
+      "bytes": 39307,
+      "sha256": "0e44f40db1364a08cfead7857a2f90909fc4a0a62de6594fed8c8cca483467e4"
+    }
+  },
+  "settings": {
+    "seed": 42,
+    "timing_fold": 0,
+    "inner_early_stopping_share": 0.1,
+    "inner_split_unit": "client (all applications together), stratified on any refusal",
+    "early_stopping_rounds": 100,
+    "max_trees": 3000,
+    "clip": {
+      "columns": [
+        "LOAN_INCOME_RATIO"
+      ],
+      "quantiles": [
+        0.01,
+        0.99
+      ]
+    }
+  },
+  "setups": {
+    "cash_D": {
+      "training_rows": 229841,
+      "inputs": 14,
+      "rows_x_inputs": 3217774
+    },
+    "cash_D_YB1": {
+      "training_rows": 164909,
+      "inputs": 14,
+      "rows_x_inputs": 2308726
+    },
+    "cash_R0": {
+      "training_rows": 229841,
+      "inputs": 17,
+      "rows_x_inputs": 3907297
+    },
+    "cash_DT": {
+      "training_rows": 229841,
+      "inputs": 4,
+      "rows_x_inputs": 919364
+    },
+    "card_D": {
+      "training_rows": 43061,
+      "inputs": 13,
+      "rows_x_inputs": 559793
+    },
+    "card_D_SUB": {
+      "training_rows": 72128,
+      "inputs": 13,
+      "rows_x_inputs": 937664
+    },
+    "card_R0": {
+      "training_rows": 43061,
+      "inputs": 16,
+      "rows_x_inputs": 688976
+    },
+    "card_DT": {
+      "training_rows": 43061,
+      "inputs": 3,
+      "rows_x_inputs": 129183
+    }
+  },
+  "timed_configurations": {
+    "slowest": {
+      "index": 10,
+      "max_depth": 6,
+      "learning_rate": 0.02,
+      "min_child_weight": 5,
+      "subsample": 0.7,
+      "colsample_bytree": 0.85,
+      "reg_lambda": 3,
+      "gamma": 0
+    },
+    "median": {
+      "index": 12,
+      "max_depth": 5,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "subsample": 0.7,
+      "colsample_bytree": 1.0,
+      "reg_lambda": 10,
+      "gamma": 0.5
+    }
+  },
+  "timings": [
+    {
+      "set": "cash_R0",
+      "inputs": 17,
+      "inner_rows": 166221,
+      "early_stopping_rows": 18227,
+      "fit_seconds": 4.94,
+      "best_iteration": 277,
+      "trees_grown": 378,
+      "hit_tree_cap": false,
+      "clip_limits": {
+        "LOAN_INCOME_RATIO": [
+          0.2222222222222222,
+          12.55
+        ]
+      },
+      "fold0_roc_auc_sanity_only": 0.7145,
+      "configuration": "slowest",
+      "config_index": 10
+    },
+    {
+      "set": "cash_R0",
+      "inputs": 17,
+      "inner_rows": 166221,
+      "early_stopping_rows": 18227,
+      "fit_seconds": 2.68,
+      "best_iteration": 138,
+      "trees_grown": 239,
+      "hit_tree_cap": false,
+      "clip_limits": {
+        "LOAN_INCOME_RATIO": [
+          0.2222222222222222,
+          12.55
+        ]
+      },
+      "fold0_roc_auc_sanity_only": 0.7144,
+      "configuration": "median",
+      "config_index": 12
+    },
+    {
+      "set": "cash_DT",
+      "inputs": 4,
+      "inner_rows": 166221,
+      "early_stopping_rows": 18227,
+      "fit_seconds": 4.53,
+      "best_iteration": 376,
+      "trees_grown": 477,
+      "hit_tree_cap": false,
+      "clip_limits": {},
+      "fold0_roc_auc_sanity_only": 0.6966,
+      "configuration": "slowest",
+      "config_index": 10
+    },
+    {
+      "set": "cash_DT",
+      "inputs": 4,
+      "inner_rows": 166221,
+      "early_stopping_rows": 18227,
+      "fit_seconds": 2.98,
+      "best_iteration": 259,
+      "trees_grown": 360,
+      "hit_tree_cap": false,
+      "clip_limits": {},
+      "fold0_roc_auc_sanity_only": 0.6966,
+      "configuration": "median",
+      "config_index": 12
+    },
+    {
+      "set": "card_D_SUB",
+      "inputs": 13,
+      "inner_rows": 52080,
+      "early_stopping_rows": 3431,
+      "fit_seconds": 0.62,
+      "best_iteration": 35,
+      "trees_grown": 136,
+      "hit_tree_cap": false,
+      "clip_limits": {
+        "LOAN_INCOME_RATIO": [
+          0.13621917808219164,
+          7.5
+        ]
+      },
+      "fold0_roc_auc_sanity_only": 0.5953,
+      "configuration": "slowest",
+      "config_index": 10
+    },
+    {
+      "set": "card_D_SUB",
+      "inputs": 13,
+      "inner_rows": 52080,
+      "early_stopping_rows": 3431,
+      "fit_seconds": 0.76,
+      "best_iteration": 123,
+      "trees_grown": 224,
+      "hit_tree_cap": false,
+      "clip_limits": {
+        "LOAN_INCOME_RATIO": [
+          0.13621917808219164,
+          7.5
+        ]
+      },
+      "fold0_roc_auc_sanity_only": 0.6009,
+      "configuration": "median",
+      "config_index": 12
+    },
+    {
+      "set": "card_DT",
+      "inputs": 3,
+      "inner_rows": 31117,
+      "early_stopping_rows": 3450,
+      "fit_seconds": 0.29,
+      "best_iteration": 37,
+      "trees_grown": 138,
+      "hit_tree_cap": false,
+      "clip_limits": {},
+      "fold0_roc_auc_sanity_only": 0.6462,
+      "configuration": "slowest",
+      "config_index": 10
+    },
+    {
+      "set": "card_DT",
+      "inputs": 3,
+      "inner_rows": 31117,
+      "early_stopping_rows": 3450,
+      "fit_seconds": 0.58,
+      "best_iteration": 249,
+      "trees_grown": 350,
+      "hit_tree_cap": false,
+      "clip_limits": {},
+      "fold0_roc_auc_sanity_only": 0.6485,
+      "configuration": "median",
+      "config_index": 12
+    }
+  ],
+  "estimated_seconds_per_fold_fit": {
+    "cash_D": 3.8,
+    "cash_D_YB1": 3.78,
+    "cash_R0": 3.81,
+    "cash_DT": 3.75,
+    "card_D": 0.57,
+    "card_D_SUB": 0.69,
+    "card_R0": 0.61,
+    "card_DT": 0.43
+  },
+  "projected_hours": {
+    "30 configurations": 0.73,
+    "20 configurations": 0.49
+  },
+  "time_limit_hours": 10,
+  "rule_outcome": "keep 30 configurations for every set-up",
+  "search_budget": 30,
+  "note": "The eight timing models were discarded; fold-0 AUC is a sanity check only and was not used for any decision.",
+  "checks_passed": [
+    {
+      "check": "running on Windows (the agreed machine, not the cloud workspace)",
+      "detail": "Windows-11-10.0.26300-SP0"
+    },
+    {
+      "check": "pinned versions: xgboost 3.3.0, scikit-learn 1.9.0",
+      "detail": "xgboost 3.3.0, scikit-learn 1.9.0"
+    },
+    {
+      "check": "training plan on disk is revision 2.2, approved 12 Dec 2026, 23:32",
+      "detail": ""
+    },
+    {
+      "check": "preprocessing report: 68 checks passed",
+      "detail": "68"
+    },
+    {
+      "check": "approval_v2_cash.parquet is the file preprocessing wrote (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_card.parquet is the file preprocessing wrote (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_card_substituted.parquet is the file preprocessing wrote (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "repay_v2_split unchanged since preprocessing (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "repay_v2_cv_folds unchanged since preprocessing (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "cash: 383,431 rows, as preprocessing reported",
+      "detail": ""
+    },
+    {
+      "check": "card: 71,675 rows, as preprocessing reported",
+      "detail": ""
+    },
+    {
+      "check": "card_substituted: 48,713 rows, as preprocessing reported",
+      "detail": ""
+    },
+    {
+      "check": "cash: 229,841 training rows",
+      "detail": ""
+    },
+    {
+      "check": "cash: cv_fold equals the saved fold for every training row",
+      "detail": ""
+    },
+    {
+      "check": "card: 43,061 training rows",
+      "detail": ""
+    },
+    {
+      "check": "card: cv_fold equals the saved fold for every training row",
+      "detail": ""
+    },
+    {
+      "check": "card_substituted: 29,067 training rows",
+      "detail": ""
+    },
+    {
+      "check": "card_substituted: cv_fold equals the saved fold for every training row",
+      "detail": ""
+    },
+    {
+      "check": "8 set-ups; no card_D_YB1 (P2 rejected)",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: 14 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: 14 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: 17 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: 4 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "card_D: 13 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: 13 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: 16 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: 3 inputs, none of them a never-input or bookkeeping column",
+      "detail": ""
+    },
+    {
+      "check": "input counts: cash D 14, card D 13",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1 trains on 164,909 rows (plan section 2A)",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB trains on 72,128 rows (43,061 + 29,067)",
+      "detail": ""
+    },
+    {
+      "check": "identical to the repayment configurations (same grid, seed 42; P6)",
+      "detail": ""
+    },
+    {
+      "check": "the two timed configurations differ",
+      "detail": "slowest #10, median #12"
+    },
+    {
+      "check": "cash_R0: no client in both inner-training and early-stopping sets",
+      "detail": "63,540 / 7,061 clients"
+    },
+    {
+      "check": "cash_R0: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: no client in both inner-training and early-stopping sets",
+      "detail": "63,540 / 7,061 clients"
+    },
+    {
+      "check": "cash_R0: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: no client in both inner-training and early-stopping sets",
+      "detail": "63,540 / 7,061 clients"
+    },
+    {
+      "check": "cash_DT: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: no client in both inner-training and early-stopping sets",
+      "detail": "63,540 / 7,061 clients"
+    },
+    {
+      "check": "cash_DT: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: no client in both inner-training and early-stopping sets",
+      "detail": "41,802 / 4,645 clients"
+    },
+    {
+      "check": "card_D_SUB: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: early stopping on genuine-request rows only",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: no client in both inner-training and early-stopping sets",
+      "detail": "41,802 / 4,645 clients"
+    },
+    {
+      "check": "card_D_SUB: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: early stopping on genuine-request rows only",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: no client in both inner-training and early-stopping sets",
+      "detail": "24,732 / 2,749 clients"
+    },
+    {
+      "check": "card_DT: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: no client in both inner-training and early-stopping sets",
+      "detail": "24,732 / 2,749 clients"
+    },
+    {
+      "check": "card_DT: no fit client is in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "exactly eight timing fits",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: within its product's timed range (no extrapolation)",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: within its product's timed range (no extrapolation)",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: within its product's timed range (no extrapolation)",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: within its product's timed range (no extrapolation)",
+      "detail": ""
+    },
+    {
+      "check": "card_D: within its product's timed range (no extrapolation)",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: within its product's timed range (no extrapolation)",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: within its product's timed range (no extrapolation)",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: within its product's timed range (no extrapolation)",
+      "detail": ""
+    }
+  ]
+}

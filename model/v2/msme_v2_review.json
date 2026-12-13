@@ -1,0 +1,244 @@
+{
+  "data": "training split (5x5 repeated CV) and validation split only; test split not read",
+  "test_disclosure": "The 12-ratio candidate equals the 'v1 settings, same split' model whose test results were reported in train_business_v2.ipynb, so any 12-vs-6 test comparison is exploratory.",
+  "paired_cv": [
+    {
+      "measure": "PR-AUC",
+      "12 ratios": 0.1449,
+      "6 ratios": 0.1315,
+      "mean diff (12 − 6)": 0.0134,
+      "95% CI low": -0.0049,
+      "95% CI high": 0.0317,
+      "p (corrected)": 0.1441,
+      "folds where 12 wins": "18 / 25"
+    },
+    {
+      "measure": "ROC-AUC",
+      "12 ratios": 0.7236,
+      "6 ratios": 0.7215,
+      "mean diff (12 − 6)": 0.0022,
+      "95% CI low": -0.0062,
+      "95% CI high": 0.0105,
+      "p (corrected)": 0.5967,
+      "folds where 12 wins": "14 / 25"
+    }
+  ],
+  "paired_validation": [
+    {
+      "index": "PR-AUC",
+      "12 ratios": 0.1445,
+      "6 ratios": 0.1254,
+      "diff (12 − 6)": 0.0192,
+      "95% CI low": 0.0034,
+      "95% CI high": 0.0421,
+      "share of resamples where 12 wins": 0.9925
+    },
+    {
+      "index": "ROC-AUC",
+      "12 ratios": 0.7343,
+      "6 ratios": 0.732,
+      "diff (12 − 6)": 0.0024,
+      "95% CI low": -0.0106,
+      "95% CI high": 0.0158,
+      "share of resamples where 12 wins": 0.6245
+    }
+  ],
+  "lines": {
+    "12 ratios": {
+      "max F1": 0.075,
+      "recall ≥ 40%": 0.0875,
+      "recall ≥ 50%": 0.0775,
+      "recall ≥ 60%": 0.065
+    },
+    "6 ratios": {
+      "max F1": 0.09,
+      "recall ≥ 40%": 0.0925,
+      "recall ≥ 50%": 0.0725,
+      "recall ≥ 60%": 0.0675
+    }
+  },
+  "threshold_tables": {
+    "12 ratios": [
+      {
+        "index": "max F1",
+        "line": 0.075,
+        "recall": 0.551,
+        "precision": 0.1467,
+        "F1": 0.2318,
+        "specificity": 0.8418,
+        "flagged": 0.1767,
+        "TP": 54.0,
+        "FP": 314.0,
+        "FN": 44.0,
+        "TN": 1671.0,
+        "FP per failure caught": 5.8148,
+        "flagged per 1,000 firms": 176.6683
+      },
+      {
+        "index": "recall ≥ 40%",
+        "line": 0.0875,
+        "recall": 0.4286,
+        "precision": 0.1505,
+        "F1": 0.2228,
+        "specificity": 0.8806,
+        "flagged": 0.1339,
+        "TP": 42.0,
+        "FP": 237.0,
+        "FN": 56.0,
+        "TN": 1748.0,
+        "FP per failure caught": 5.6429,
+        "flagged per 1,000 firms": 133.9414
+      },
+      {
+        "index": "recall ≥ 50%",
+        "line": 0.0775,
+        "recall": 0.5204,
+        "precision": 0.1457,
+        "F1": 0.2277,
+        "specificity": 0.8494,
+        "flagged": 0.168,
+        "TP": 51.0,
+        "FP": 299.0,
+        "FN": 47.0,
+        "TN": 1686.0,
+        "FP per failure caught": 5.8627,
+        "flagged per 1,000 firms": 168.0269
+      },
+      {
+        "index": "recall ≥ 60%",
+        "line": 0.065,
+        "recall": 0.602,
+        "precision": 0.1242,
+        "F1": 0.2059,
+        "specificity": 0.7904,
+        "flagged": 0.228,
+        "TP": 59.0,
+        "FP": 416.0,
+        "FN": 39.0,
+        "TN": 1569.0,
+        "FP per failure caught": 7.0508,
+        "flagged per 1,000 firms": 228.0365
+      }
+    ],
+    "6 ratios": [
+      {
+        "index": "max F1",
+        "line": 0.09,
+        "recall": 0.449,
+        "precision": 0.1528,
+        "F1": 0.228,
+        "specificity": 0.8771,
+        "flagged": 0.1383,
+        "TP": 44.0,
+        "FP": 244.0,
+        "FN": 54.0,
+        "TN": 1741.0,
+        "FP per failure caught": 5.5455,
+        "flagged per 1,000 firms": 138.2621
+      },
+      {
+        "index": "recall ≥ 40%",
+        "line": 0.0925,
+        "recall": 0.4286,
+        "precision": 0.1495,
+        "F1": 0.2216,
+        "specificity": 0.8796,
+        "flagged": 0.1349,
+        "TP": 42.0,
+        "FP": 239.0,
+        "FN": 56.0,
+        "TN": 1746.0,
+        "FP per failure caught": 5.6905,
+        "flagged per 1,000 firms": 134.9016
+      },
+      {
+        "index": "recall ≥ 50%",
+        "line": 0.0725,
+        "recall": 0.5204,
+        "precision": 0.122,
+        "F1": 0.1977,
+        "specificity": 0.8151,
+        "flagged": 0.2007,
+        "TP": 51.0,
+        "FP": 367.0,
+        "FN": 47.0,
+        "TN": 1618.0,
+        "FP per failure caught": 7.1961,
+        "flagged per 1,000 firms": 200.6721
+      },
+      {
+        "index": "recall ≥ 60%",
+        "line": 0.0675,
+        "recall": 0.602,
+        "precision": 0.1232,
+        "F1": 0.2045,
+        "specificity": 0.7884,
+        "flagged": 0.23,
+        "TP": 59.0,
+        "FP": 420.0,
+        "FN": 39.0,
+        "TN": 1565.0,
+        "FP per failure caught": 7.1186,
+        "flagged per 1,000 firms": 229.9568
+      }
+    ]
+  },
+  "calibration": [
+    {
+      "model": "12 ratios",
+      "data": "validation",
+      "Brier": 0.0429,
+      "Brier (constant)": 0.0448,
+      "Brier skill score": 0.0431,
+      "intercept": -0.0253,
+      "slope": 0.8888,
+      "mean predicted": 0.04809999838471413,
+      "observed rate": 0.047,
+      "BSS 95% CI": "0.010 to 0.075",
+      "intercept 95% CI": "-0.25 to 0.18",
+      "slope 95% CI": "0.68 to 1.12"
+    },
+    {
+      "model": "12 ratios",
+      "data": "training OOF",
+      "Brier": 0.0435,
+      "Brier (constant)": 0.0451,
+      "Brier skill score": 0.0352,
+      "intercept": 0.0114,
+      "slope": 0.8243,
+      "mean predicted": 0.0469,
+      "observed rate": 0.0474,
+      "BSS 95% CI": "0.014 to 0.055",
+      "intercept 95% CI": "-0.11 to 0.13",
+      "slope 95% CI": "0.71 to 0.94"
+    },
+    {
+      "model": "6 ratios",
+      "data": "validation",
+      "Brier": 0.0435,
+      "Brier (constant)": 0.0448,
+      "Brier skill score": 0.0305,
+      "intercept": -0.0401,
+      "slope": 0.8689,
+      "mean predicted": 0.04879999905824661,
+      "observed rate": 0.047,
+      "BSS 95% CI": "0.001 to 0.060",
+      "intercept 95% CI": "-0.26 to 0.18",
+      "slope 95% CI": "0.67 to 1.10"
+    },
+    {
+      "model": "6 ratios",
+      "data": "training OOF",
+      "Brier": 0.0437,
+      "Brier (constant)": 0.0451,
+      "Brier skill score": 0.0309,
+      "intercept": 0.0067,
+      "slope": 0.8404,
+      "mean predicted": 0.0471,
+      "observed rate": 0.0474,
+      "BSS 95% CI": "0.013 to 0.047",
+      "intercept 95% CI": "-0.12 to 0.13",
+      "slope 95% CI": "0.72 to 0.96"
+    }
+  ]
+}

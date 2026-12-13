@@ -931,6 +931,9 @@ def _msme_model_section():
         st.caption(f"Business model could not be loaded: {e}")
         return
     m = info["metrics"]
+    if info.get("version") == "v2":
+        _msme_v2_metrics(info, m)
+        return
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("ROC-AUC", f"{m['roc_auc']:.3f}", help=f"5-fold cross-validated: {m['cv_auc_mean']:.3f} ± {m['cv_auc_std']:.3f}")
     c2.metric("Recall (failures caught)", f"{m['recall']:.1%}")
@@ -949,7 +952,7 @@ def _msme_model_section():
     c7.metric("Unconstrained AUC (CV)", f"{m['cv_auc_unconstrained']:.3f}",
               help="Without the accounting-theory monotone constraints")
     c8.metric("Logistic baseline (CV)", f"{m['cv_auc_logistic_baseline']:.3f}")
-    size = _msme_size_rates(info)
+    size = _msme_size_rates(info, info.get("version", "v1"))
     if size:
         sm, lg = size["small"], size["large"]
         st.markdown("###### Why the business model fails Equalised Odds")
@@ -984,13 +987,66 @@ def _msme_model_section():
                "with it, 0.62 honest and constrained); Home Credit vehicle loans (12-month plans, not car finance).")
 
 
+def _msme_v2_metrics(info, m):
+    """Business v2 development candidate. Main evidence: repeated CV and validation;
+    the test results are a secondary, exploratory check."""
+    st.info("Showing the **v2 development candidate** (LENDISI_MSME_MODEL=v2): 12 ratios, line "
+            f"{info['threshold']:.4f}, grouped explanations. Main evidence is repeated cross-validation and "
+            "validation; the test split is an exploratory check (this model's test ranking was inspected "
+            "before it was chosen). Report: model/v2/msme_v2_report.md")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("ROC-AUC (5×5 CV)", f"{m['cv_auc_mean']:.3f}",
+              help=f"± {m['cv_auc_std']:.3f} across 25 folds. Validation {m['val_roc_auc']:.3f}; "
+                   f"test (exploratory) {m['roc_auc']:.3f}")
+    c2.metric("PR-AUC (5×5 CV)", f"{m['cv_pr_auc_mean']:.3f}",
+              help=f"± {m['cv_pr_auc_std']:.3f}. Guessing scores the failure rate, about 0.047. "
+                   f"Validation {m['val_pr_auc']:.3f}; test (exploratory) {m['pr_auc']:.3f}")
+    c3.metric("Failures caught at the line", f"{m['val_recall']:.0%} validation",
+              help=f"Test (exploratory) {m['recall']:.0%}. Precision {m['val_precision']:.3f} on validation, "
+                   f"{m['precision']:.3f} on test; {m['false_alarms_per_catch']:.1f} healthy firms flagged per "
+                   "failure caught on test")
+    c4.metric("Risk limit", f"{info['threshold'] * 100:.2f}%",
+              help="Highest line reaching 50% recall on the validation split. Max-F1, 40% and 60% recall "
+                   "lines are kept as comparison results")
+    c5, c6, c7, c8 = st.columns(4)
+    c5.metric("DIR, small vs large", f"{m['DIR_small_large_val']:.3f} / {m['DIR_small_large']:.3f}",
+              help="Validation / test. Pass mark 0.80")
+    c6.metric("EOD, small vs large", f"{m['EOD_small_large_val']:.3f} / {m['EOD_small_large']:.3f}",
+              delta="Unresolved", delta_color="off",
+              help=f"Validation / test. 95% CIs {m['EOD_ci_val'][0]:.3f}–{m['EOD_ci_val'][1]:.3f} and "
+                   f"{m['EOD_ci_test'][0]:.3f}–{m['EOD_ci_test'][1]:.3f}; both cross the 0.10 limit")
+    c7.metric("Failure rate in the test set", f"{m['bankrupt_rate_test']:.1%}",
+              help=f"Accuracy {m['accuracy']:.1%} against {1 - m['bankrupt_rate_test']:.1%} for predicting that "
+                   "no company fails, so accuracy is not a useful measure here")
+    c8.metric("Brier skill score (test)", f"{m['brier_skill']:.3f}",
+              help="Improvement over always predicting the failure rate. Small: the probabilities are only a "
+                   "little better than the base rate, so use the result as a ranking indicator")
+    st.markdown("###### Fairness: evaluated, equalised odds unresolved")
+    st.markdown("\n".join(f"- {line}" for line in info["fairness"]["statement"]))
+    st.caption(info["fairness"]["do_not_claim"])
+    size = _msme_size_rates(info, info.get("version", "v1"))
+    if size:
+        sm, lg = size["small"], size["large"]
+        st.dataframe(pd.DataFrame([
+            {"companies": "Smaller", "in test set": sm["n"], "failed within 3 years": f"{sm['fail']:.1%}",
+             "failures caught": f"{sm['tpr']:.0%}", "healthy firms wrongly flagged": f"{sm['fpr']:.1%}",
+             "approved": f"{sm['approve']:.1%}"},
+            {"companies": "Larger", "in test set": lg["n"], "failed within 3 years": f"{lg['fail']:.1%}",
+             "failures caught": f"{lg['tpr']:.0%}", "healthy firms wrongly flagged": f"{lg['fpr']:.1%}",
+             "approved": f"{lg['approve']:.1%}"},
+        ]), width="stretch", hide_index=True)
+        st.caption("Test split (exploratory). Size is the median of total assets on the training split; it is "
+                   "not a model input.")
+
+
 @st.cache_data(show_spinner=False)
-def _msme_size_rates(_info) -> dict:
+def _msme_size_rates(_info, version: str = "v1") -> dict:
     """Failure rate and error rates for smaller vs larger firms on the held-out set."""
     try:
         from model.predict_msme import load_bundle
-        model, info = load_bundle()
-        d = pd.read_csv(os.path.join(MODEL_DIR, "msme_X_test.csv"))
+        model, info = load_bundle(version)
+        from model.predict_msme import TEST_SAMPLE
+        d = pd.read_csv(TEST_SAMPLE[info.get("version", "v1")])
         flag = model.predict_proba(d[info["features"]])[:, 1] >= info["threshold"]
         out = {}
         for key, small in (("small", 1), ("large", 0)):
@@ -1126,7 +1182,8 @@ def _model_card_tab():
     c1.markdown(f"**Intended use.** {card['intended_use']}")
     c2.markdown(f"**Not for.** {card['not_for']}")
     # One column per model, one row per field, so long text wraps instead of running off the side
-    fields = [("Version", lambda md: version(md["file"])), ("Predicts", lambda md: md["question"]),
+    fields = [("Status", lambda md: md.get("status", "Live")),
+              ("Version", lambda md: version(md["file"])), ("Predicts", lambda md: md["question"]),
               ("Algorithm", lambda md: md["algorithm"]), ("Training data", lambda md: md["data"]),
               ("Trained", lambda md: md["trained"]), ("Decision line", lambda md: md["threshold"]),
               ("Line set", lambda md: md["threshold_set"]), ("Line approved", lambda md: md["threshold_approved"])]

@@ -1,0 +1,175 @@
+{
+  "model": "business (MSME) v2",
+  "file": "msme_v2_model.json",
+  "data": "Polish Companies Bankruptcy, 3year.arff (UCI #365, CC BY 4.0)",
+  "audit": {
+    "rows_in_file": 10503,
+    "exact_duplicates_removed": 87,
+    "observations": 10416,
+    "bankrupt": 493,
+    "bankrupt_rate": 0.0473
+  },
+  "features": [
+    "TL_TA",
+    "NP_SALES",
+    "OP_SALES",
+    "QUICK",
+    "CA_TL",
+    "CL_TA"
+  ],
+  "readable": {
+    "TL_TA": "Total liabilities ÷ total assets (debt ratio)",
+    "NP_SALES": "Net profit ÷ revenue (net margin)",
+    "OP_SALES": "Operating profit ÷ revenue (operating margin)",
+    "QUICK": "(Current assets − inventory) ÷ current liabilities (quick ratio)",
+    "CA_TL": "Current assets ÷ total liabilities",
+    "CL_TA": "Current liabilities ÷ total assets"
+  },
+  "monotone": {
+    "TL_TA": 1,
+    "NP_SALES": -1,
+    "OP_SALES": -1,
+    "QUICK": -1,
+    "CA_TL": -1,
+    "CL_TA": 1
+  },
+  "clip_quantiles": null,
+  "clip_limits": {},
+  "scale_pos_weight": 1.0,
+  "params": {
+    "n_estimators": 111,
+    "max_depth": 4,
+    "learning_rate": 0.03,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 3
+  },
+  "tuned_params_adopted": false,
+  "threshold": 0.09,
+  "per_size_lines": {
+    "larger": 0.0725,
+    "smaller": 0.095
+  },
+  "per_size_lines_adopted": false,
+  "size_median_log_total_assets": 3.9332,
+  "split": {
+    "seed": 42,
+    "train": 6249,
+    "validation": 2083,
+    "test": 2084
+  },
+  "selection": {
+    "features": "reduced (6 ratios)",
+    "clip": "none",
+    "weight": "none",
+    "reduced_set": [
+      "TL_TA",
+      "NP_SALES",
+      "OP_SALES",
+      "QUICK",
+      "CA_TL",
+      "CL_TA"
+    ],
+    "dropped": [
+      "CA_CL",
+      "INV_DAYS",
+      "NP_TA",
+      "OP_TA",
+      "SALES_TA",
+      "WC_TA"
+    ]
+  },
+  "test_metrics": {
+    "ROC-AUC": 0.7587,
+    "PR-AUC": 0.1233,
+    "recall": 0.3333,
+    "precision": 0.1231,
+    "F1": 0.1798,
+    "accuracy": 0.8556,
+    "flagged": 0.1286,
+    "Brier": 0.0437,
+    "DIR (size)": 0.9577,
+    "EOD (size)": 0.054
+  },
+  "test_ci95": {
+    "ROC-AUC": [
+      0.7166,
+      0.7994
+    ],
+    "PR-AUC": [
+      0.0917,
+      0.1793
+    ],
+    "recall": [
+      0.2521,
+      0.4272
+    ],
+    "precision": [
+      0.0886,
+      0.1648
+    ],
+    "F1": [
+      0.1325,
+      0.2333
+    ],
+    "accuracy": [
+      0.8407,
+      0.8709
+    ],
+    "flagged": [
+      0.1147,
+      0.1425
+    ],
+    "Brier": [
+      0.036,
+      0.0513
+    ],
+    "DIR (size)": [
+      0.9266,
+      0.9879
+    ],
+    "EOD (size)": [
+      0.025,
+      0.2523
+    ]
+  },
+  "medians": {
+    "TL_TA": 0.46414,
+    "NP_SALES": 0.0269095,
+    "OP_SALES": 0.035034499999999996,
+    "QUICK": 1.0736500000000002,
+    "CA_TL": 1.233,
+    "CL_TA": 0.32912
+  },
+  "p05_p95": {
+    "TL_TA": [
+      0.06921060000000002,
+      1.06426
+    ],
+    "NP_SALES": [
+      -0.19489299999999996,
+      0.20629099999999986
+    ],
+    "OP_SALES": [
+      -0.160194,
+      0.22838849999999988
+    ],
+    "QUICK": [
+      0.21898450000000003,
+      8.307474999999995
+    ],
+    "CA_TL": [
+      0.30504,
+      8.2367
+    ],
+    "CL_TA": [
+      0.05108660000000001,
+      0.9034359999999994
+    ]
+  },
+  "versions": {
+    "xgboost": "3.3.0",
+    "pandas": "3.0.5",
+    "numpy": "2.5.3"
+  }
+}

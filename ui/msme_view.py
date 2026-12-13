@@ -231,7 +231,7 @@ def _hero(res):
         head = "High failure risk, and profit does not cover the repayments."
         sub = "Both checks fail. The paths below show what would change each one."
     elif not res["health_ok"]:
-        head = f"The model sees a {risk:.1f}% risk of business failure. The limit is {limit:.1f}%."
+        head = f"The model sees a {risk:.1f}% risk of business failure. The limit is {_lim(limit)}%."
         sub = "Profit covers the repayments, but the accounts look too fragile for this loan."
     else:
         head = (f"Profit would cover repayments only {res['dscr']:.2f}×. "
@@ -246,23 +246,31 @@ def _hero(res):
 
 
 def _checks(res, form):
+    from model.predict_msme import MSME_FLAT_RATE
+
     def label(ok, title, value, rule):
         return f"{':green[✓]' if ok else ':red[✗]'} {title} **{value}**, {rule}"
     with st.container(key="ln_checks", horizontal=True, gap="small"):
         with st.popover(label(res["health_ok"], "Failure risk", f"{res['risk_pct']:.1f}%",
-                              f"limit {res['limit_pct']:.1f}%"), key="msme_chk_health"):
+                              f"limit {_lim(res['limit_pct'])}%"), key="msme_chk_health"):
             m = res["metrics"]
             st.markdown(
                 "**What it is.** An AI model's estimate of the chance the business fails within 3 years, "
                 "from 12 ratios of your annual accounts (profitability, debt and liquidity). It was trained "
-                "on 10,416 Polish companies, 2000–2013 (UCI Polish Companies Bankruptcy data).\n\n"
-                f"**Your result.** {res['risk_pct']:.1f}% against a limit of {res['limit_pct']:.1f}%, so this check "
+                "on 10,416 records of Polish companies, 2000–2013 (UCI Polish Companies Bankruptcy data).\n\n"
+                f"**Your result.** {res['risk_pct']:.1f}% against a limit of {_lim(res['limit_pct'])}%, so this check "
                 f"{'passes' if res['health_ok'] else 'does not pass'}. The average company in the data has "
                 f"about {res['shap_base']:.1f}%.\n\n"
-                "**Why this limit.** It was chosen on held-out data to balance catching companies that later "
-                "failed against flagging healthy ones.\n\n"
-                f"**How reliable.** AUC {m['roc_auc']:.2f} on unseen companies (0.5 = guessing, 1 = perfect). "
-                "Your loan amount is not an input, so asking for more money cannot change this check.")
+                + ("**Why this limit.** It was chosen on held-out data as the line that catches about half of "
+                   "companies that later failed, while keeping the number of healthy companies flagged in check.\n\n"
+                   if res.get("model_version") == "v2" else
+                   "**Why this limit.** It was chosen on held-out data to balance catching companies that later "
+                   "failed against flagging healthy ones.\n\n")
+                + (f"**How reliable.** AUC {m['cv_auc_mean']:.2f} in cross-validation and {m['val_roc_auc']:.2f} "
+                   f"on validation companies (0.5 = guessing, 1 = perfect). "
+                   if res.get("model_version") == "v2" else
+                   f"**How reliable.** AUC {m['roc_auc']:.2f} on unseen companies (0.5 = guessing, 1 = perfect). ")
+                + "Your loan amount is not an input, so asking for more money cannot change this check.")
         with st.popover(label(res["dscr_ok"], "Repayment cover", f"{res['dscr']:.2f}×",
                               f"needs {res['dscr_min']}×"), key="msme_chk_dscr"):
             annual = 12 * (res["instalment"] + form["existing_monthly"])
@@ -273,8 +281,8 @@ def _checks(res, form):
                 f"{form['existing_monthly']:,.0f} = RM {annual:,.0f} a year. Operating profit RM "
                 f"{form['operating_profit']:,.0f} ÷ RM {annual:,.0f} = **{res['dscr']:.2f}×**.\n\n"
                 f"**The limit.** {res['dscr_min']}× is a common bank benchmark (a prototype assumption; each "
-                "bank sets its own). The repayment estimate is flat and ignores interest, so a real bank's "
-                "figure will be lower.")
+                f"bank sets its own). The repayment estimate uses an indicative {MSME_FLAT_RATE:g}% a year flat "
+                "rate, so a real bank's figure may differ.")
     st.caption("Click a check to see how it was worked out.")
 
 
@@ -293,7 +301,7 @@ def _waterfall(res, top=6):
                 '<small>SHAP, in percentage points</small></div>', unsafe_allow_html=True)
     if res["health_ok"] and not res["dscr_ok"]:
         st.markdown(f'<div class="ln-wf-note">This chart explains the <b>failure risk</b>, which passes '
-                    f'({res["risk_pct"]:.1f}%, limit {res["limit_pct"]:.1f}%). The decline comes from '
+                    f'({res["risk_pct"]:.1f}%, limit {_lim(res["limit_pct"])}%). The decline comes from '
                     f'repayment cover ({res["dscr"]:.2f}×, needs {res["dscr_min"]}×), a separate check.</div>',
                     unsafe_allow_html=True)
     factors = res["shap"][:top]
@@ -312,7 +320,8 @@ def _waterfall(res, top=6):
 
     rows = [row("Average company", 0, pct(base), f"{base:.1f}%", "#A5D6A7")]
     run = base
-    for r in factors + ([{"label": "Other ratios", "value": "", "points": other}] if abs(other) > 0.005 else []):
+    other_label = "Other factors" if res.get("model_version") == "v2" else "Other ratios"
+    for r in factors + ([{"label": other_label, "value": "", "points": other}] if abs(other) > 0.005 else []):
         v = r["points"]
         a, b = pct(run), pct(run + v)
         colour = BAD if v > 0.005 else GOOD if v < -0.005 else MUTED
@@ -323,11 +332,36 @@ def _waterfall(res, top=6):
                     GOOD if res["health_ok"] else BAD, total=True))
     st.markdown("".join(rows) + f'<p class="ln-caption">Every company starts from the average risk, '
                 f'{base:.1f}%. Red factors raise it, green lower it. The dashed line is the limit, '
-                f'{res["limit_pct"]:.1f}%.</p>', unsafe_allow_html=True)
+                f'{_lim(res["limit_pct"])}%.</p>', unsafe_allow_html=True)
     from ui.shap_plain import summary_html
     st.markdown(summary_html("msme", base, res["risk_pct"],
                              [(r["label"], -r["points"], r.get("value")) for r in res["shap"]]),
                 unsafe_allow_html=True)
+    if any(r.get("group") for r in res["shap"]):
+        _group_breakdown(res)
+
+
+def _group_breakdown(res):
+    """v2: the ratios inside each grouped reason. Group bars are the sum of their ratios."""
+    with st.expander("The ratios inside each group"):
+        st.caption("Closely related ratios are shown together so the same idea is not counted as several "
+                   "reasons. Each group's bar is the sum of its ratios, in percentage points of failure risk.")
+        for g in res["shap"]:
+            if not g.get("group"):
+                continue
+            sign = "raised" if g["points"] > 0.005 else "lowered" if g["points"] < -0.005 else "barely changed"
+            st.markdown(f"**{g['label']}** {sign} the risk ({'+' if g['points'] >= 0 else '−'}{abs(g['points']):.1f})")
+            st.markdown("\n".join(f"- {html.escape(m['long'])}: {m['value']}, "
+                                   f"{'+' if m['points'] >= 0 else '−'}{abs(m['points']):.1f}" for m in g["members"]))
+            if g.get("mixed"):
+                up = [m["label"] for m in g["members"] if m["points"] > 0.05]
+                down = [m["label"] for m in g["members"] if m["points"] < -0.05]
+                st.caption(f"Mixed: {', '.join(up).lower()} raised the risk while {', '.join(down).lower()} lowered it.")
+        inv = next((r for r in res["shap_ratios"] if r["feature"] == "INV_DAYS"), None)
+        if inv:
+            st.caption("Inventory days works both ways: in the training data, companies with no inventory and "
+                       "companies whose stock sat unsold for a long time (around three months or more) failed "
+                       "more often than those turning stock over in about two to eight weeks.")
 
 
 def _paths(res):
@@ -363,19 +397,46 @@ def _limitations(res):
     with st.expander("About this business model and its limits"):
         st.markdown(
             f"""
-**Data.** Polish Companies Bankruptcy dataset (UCI ML Repository, CC BY 4.0): 10,416 Polish companies,
-2000–2013, labelled by whether they went bankrupt within 3 years. No public Malaysian SME credit dataset
+**Data.** Polish Companies Bankruptcy dataset (UCI ML Repository, CC BY 4.0): 10,416 records of Polish
+companies, 2000–2013, labelled by whether the company went bankrupt within 3 years. No public Malaysian SME credit dataset
 with outcomes was available.
 
-**How well it works.** AUC {m['roc_auc']:.2f} on unseen companies (cross-validated {m['cv_auc_mean']:.2f}).
-It flags about {m['recall']:.0%} of companies that later failed.
+{_reliability_text(res, m)}
 
-**Fairness (smaller vs larger companies).** Approval rates are similar (DIR {m['DIR_small_large']:.2f},
-passes ≥ 0.80), but error rates differ more than the 0.10 limit (Equalised Odds {m['EOD_small_large']:.2f}): smaller firms
-are flagged more often, both those that later failed and those that did not. Company size is not a model input.
-Until separate limits for smaller and larger firms are added, read the result as an indicator only.
+{_fairness_text(res, m)}
 
 **Limits.** Polish accounting standards and economic conditions differ from Malaysia (MFRS / MPERS);
 the data covers registered companies that file accounts, not necessarily micro-businesses; it predicts
 business failure, not loan default. Treat the result as a financial-health indicator, not a bank decision.
 """)
+
+
+def _reliability_text(res, m) -> str:
+    if res.get("model_version") == "v2":
+        return (f"**How well it works.** AUC {m['cv_auc_mean']:.2f} in repeated cross-validation and "
+                f"{m['val_roc_auc']:.2f} on validation companies. At this limit it caught about "
+                f"{m['val_recall']:.0%} of validation companies that later failed, and about {m['recall']:.0%} "
+                "in a later held-out check. Failure is rare (about 5%), so most companies it flags do not fail.")
+    return (f"**How well it works.** AUC {m['roc_auc']:.2f} on unseen companies (cross-validated "
+            f"{m['cv_auc_mean']:.2f}).\nIt flags about {m['recall']:.0%} of companies that later failed.")
+
+
+def _fairness_text(res, m) -> str:
+    if res.get("model_version") == "v2":
+        return ("**Fairness (smaller vs larger companies).** Fairness was evaluated, with unresolved uncertainty. "
+                f"Smaller and larger companies are flagged at similar rates (DIR {m['DIR_small_large_val']:.2f} "
+                f"on validation, {m['DIR_small_large']:.2f} on test; the pass mark is 0.80). The error-rate check "
+                f"(Equalised Odds) gave inconsistent results, {m['EOD_small_large_val']:.2f} on validation and "
+                f"{m['EOD_small_large']:.2f} on test against a 0.10 limit, and there were too few failed "
+                "companies in each size group to show that the model meets that limit. No separate limits by "
+                "company size are used. Company size is not a model input. Read the result as an indicator only.")
+    return (f"**Fairness (smaller vs larger companies).** Approval rates are similar (DIR {m['DIR_small_large']:.2f},\n"
+            f"passes ≥ 0.80), but error rates differ more than the 0.10 limit (Equalised Odds {m['EOD_small_large']:.2f}): "
+            "smaller firms\nare flagged more often, both those that later failed and those that did not. Company size "
+            "is not a model input.\nUntil separate limits for smaller and larger firms are added, read the result as an "
+            "indicator only.")
+
+
+def _lim(v) -> str:
+    """The risk limit with as many decimals as it has: 7.5, 7.75."""
+    return f"{v:.2f}".rstrip("0").rstrip(".")

@@ -1,0 +1,656 @@
+{
+  "step": "T1b and T2 (approval_v2_training_plan.md, revision 2.2)",
+  "dry_run": false,
+  "skipped_in_dry_run": [],
+  "started": "2026-12-13T00:40:45",
+  "finished": "2026-12-13T02:07:13",
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "n_jobs": 6
+  },
+  "search_budget": 30,
+  "max_trees": 3000,
+  "fits_reaching_tree_cap": 0,
+  "test_partition": "never read into memory (dropped on reading: {'cash': 76923, 'card': 14210, 'card_substituted': 9822})",
+  "chosen": {
+    "cash_D": {
+      "config": 2,
+      "n_trees": 126,
+      "cv_roc_auc": 0.6921470386116051,
+      "cv_roc_sd": 0.003539734576891449,
+      "cv_pr_auc": 0.5172088686161589,
+      "cv_pr_sd": 0.00568258922596197,
+      "best_cv_roc_auc": 0.6925188616068113,
+      "n_within_tolerance": 20,
+      "params": {
+        "max_depth": 5,
+        "learning_rate": 0.08,
+        "min_child_weight": 20,
+        "subsample": 0.7,
+        "colsample_bytree": 1.0,
+        "reg_lambda": 3,
+        "gamma": 0.5
+      }
+    },
+    "cash_D_YB1": {
+      "config": 18,
+      "n_trees": 11,
+      "cv_roc_auc": 0.6839397816458022,
+      "cv_roc_sd": 0.00404997824724946,
+      "cv_pr_auc": 0.5071612123547414,
+      "cv_pr_sd": 0.005152414784193857,
+      "best_cv_roc_auc": 0.6841161802872733,
+      "n_within_tolerance": 2,
+      "params": {
+        "max_depth": 3,
+        "learning_rate": 0.08,
+        "min_child_weight": 20,
+        "subsample": 0.85,
+        "colsample_bytree": 0.85,
+        "reg_lambda": 3,
+        "gamma": 0
+      }
+    },
+    "cash_R0": {
+      "config": 19,
+      "n_trees": 161,
+      "cv_roc_auc": 0.714902951891329,
+      "cv_roc_sd": 0.0017447212140904729,
+      "cv_pr_auc": 0.5474027049092647,
+      "cv_pr_sd": 0.005484214330256585,
+      "best_cv_roc_auc": 0.7153721778703971,
+      "n_within_tolerance": 6,
+      "params": {
+        "max_depth": 5,
+        "learning_rate": 0.08,
+        "min_child_weight": 5,
+        "subsample": 0.85,
+        "colsample_bytree": 0.5,
+        "reg_lambda": 3,
+        "gamma": 0.5
+      }
+    },
+    "cash_DT": {
+      "config": 15,
+      "n_trees": 122,
+      "cv_roc_auc": 0.7007993676589812,
+      "cv_roc_sd": 0.002788727586648459,
+      "cv_pr_auc": 0.5302917877691637,
+      "cv_pr_sd": 0.003572316694727913,
+      "best_cv_roc_auc": 0.7011967269421991,
+      "n_within_tolerance": 19,
+      "params": {
+        "max_depth": 6,
+        "learning_rate": 0.08,
+        "min_child_weight": 20,
+        "subsample": 0.85,
+        "colsample_bytree": 0.85,
+        "reg_lambda": 1,
+        "gamma": 2
+      }
+    },
+    "card_D": {
+      "config": 26,
+      "n_trees": 213,
+      "cv_roc_auc": 0.6211377741511342,
+      "cv_roc_sd": 0.00808511204778546,
+      "cv_pr_auc": 0.5030338736974598,
+      "cv_pr_sd": 0.01245182468581202,
+      "best_cv_roc_auc": 0.6214310639713572,
+      "n_within_tolerance": 2,
+      "params": {
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "min_child_weight": 5,
+        "subsample": 0.85,
+        "colsample_bytree": 0.5,
+        "reg_lambda": 3,
+        "gamma": 0
+      }
+    },
+    "card_D_SUB": {
+      "config": 19,
+      "n_trees": 97,
+      "cv_roc_auc": 0.598436085096267,
+      "cv_roc_sd": 0.007941938332784839,
+      "cv_pr_auc": 0.4804985404968126,
+      "cv_pr_sd": 0.012280418589549121,
+      "best_cv_roc_auc": 0.598436085096267,
+      "n_within_tolerance": 3,
+      "params": {
+        "max_depth": 5,
+        "learning_rate": 0.08,
+        "min_child_weight": 5,
+        "subsample": 0.85,
+        "colsample_bytree": 0.5,
+        "reg_lambda": 3,
+        "gamma": 0.5
+      }
+    },
+    "card_R0": {
+      "config": 27,
+      "n_trees": 179,
+      "cv_roc_auc": 0.6485295938865268,
+      "cv_roc_sd": 0.009520411146364642,
+      "cv_pr_auc": 0.5357181494307778,
+      "cv_pr_sd": 0.013809650166157776,
+      "best_cv_roc_auc": 0.648768076065826,
+      "n_within_tolerance": 3,
+      "params": {
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "min_child_weight": 20,
+        "subsample": 0.85,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 10,
+        "gamma": 0
+      }
+    },
+    "card_DT": {
+      "config": 20,
+      "n_trees": 133,
+      "cv_roc_auc": 0.6572489102564474,
+      "cv_roc_sd": 0.007552158547498852,
+      "cv_pr_auc": 0.550576808837284,
+      "cv_pr_sd": 0.011886253447427296,
+      "best_cv_roc_auc": 0.6574334397236047,
+      "n_within_tolerance": 4,
+      "params": {
+        "max_depth": 6,
+        "learning_rate": 0.02,
+        "min_child_weight": 5,
+        "subsample": 0.85,
+        "colsample_bytree": 1.0,
+        "reg_lambda": 10,
+        "gamma": 0
+      }
+    }
+  },
+  "lines": {
+    "cash_D": {
+      "t": 0.33872103691101074,
+      "hex": "d86cad3e"
+    },
+    "cash_D_YB1": {
+      "t": 0.23476755619049072,
+      "hex": "e866703e"
+    },
+    "cash_R0": {
+      "t": 0.34800660610198975,
+      "hex": "ec2db23e"
+    },
+    "cash_DT": {
+      "t": 0.3388022184371948,
+      "hex": "7c77ad3e"
+    },
+    "card_D": {
+      "t": 0.4471468925476074,
+      "hex": "70f0e43e"
+    },
+    "card_D_SUB": {
+      "t": 0.34322094917297363,
+      "hex": "a8baaf3e"
+    },
+    "card_R0": {
+      "t": 0.43354928493499756,
+      "hex": "2cfadd3e"
+    },
+    "card_DT": {
+      "t": 0.4304426312446594,
+      "hex": "fa62dc3e"
+    }
+  },
+  "q": {
+    "cash": 0.30461928028506663,
+    "card": 0.400339053900281
+  },
+  "fairness_groups_frozen_for_T4": {
+    "cash": {
+      "gender": [
+        "F",
+        "M"
+      ],
+      "age_band": [
+        "<25",
+        "25-34",
+        "35-44",
+        "45-54",
+        "55+"
+      ],
+      "income_type_group": [
+        "Working",
+        "Commercial associate / self-employed",
+        "State servant",
+        "Pensioner"
+      ]
+    },
+    "card": {
+      "gender": [
+        "F",
+        "M"
+      ],
+      "age_band": [
+        "25-34",
+        "35-44",
+        "45-54",
+        "55+"
+      ],
+      "income_type_group": [
+        "Working",
+        "Commercial associate / self-employed",
+        "Pensioner"
+      ]
+    }
+  },
+  "below_rule_descriptive_only": {
+    "cash": {
+      "gender": [],
+      "age_band": [],
+      "income_type_group": [
+        "Not working"
+      ]
+    },
+    "card": {
+      "gender": [],
+      "age_band": [
+        "<25"
+      ],
+      "income_type_group": [
+        "State servant",
+        "Not working"
+      ]
+    }
+  },
+  "recalibration_rule_step2": {
+    "cash_D": {
+      "validation_departures": [],
+      "out_of_fold_departures": [],
+      "rule_met": false,
+      "basis": []
+    },
+    "card_D": {
+      "validation_departures": [],
+      "out_of_fold_departures": [],
+      "rule_met": false,
+      "basis": []
+    }
+  },
+  "bootstrap": {
+    "cash": {
+      "seed": 42,
+      "replicates": 2000,
+      "procedure": "client-level bootstrap v1: draw n clients with replacement; weight = times drawn",
+      "clients": 29373,
+      "applications": 76667,
+      "sample_size": "n clients drawn = number of validation clients",
+      "population_sha256": "f4714c8b3772b0a9bb2ebcf806505645c67c81bb961475810dd70e14d51fea44",
+      "metric_code_sha256": {
+        "approval_train_utils.py": "2d7fa89c169958236b998567b40ff2dece7164371bf89e258570248c88a5fbf1",
+        "repay_train_utils.py": "57a4582501f201584ffaa2ee71c21c2c7e4c4eee487ffe080e5f8a53130b30dd"
+      }
+    },
+    "card": {
+      "seed": 42,
+      "replicates": 2000,
+      "procedure": "client-level bootstrap v1: draw n clients with replacement; weight = times drawn",
+      "clients": 11437,
+      "applications": 14404,
+      "sample_size": "n clients drawn = number of validation clients",
+      "population_sha256": "1d7585030dd38b8771a2dcf46e3c741cb428dd3f1e81fedce4aeab6adecb85cc",
+      "metric_code_sha256": {
+        "approval_train_utils.py": "2d7fa89c169958236b998567b40ff2dece7164371bf89e258570248c88a5fbf1",
+        "repay_train_utils.py": "57a4582501f201584ffaa2ee71c21c2c7e4c4eee487ffe080e5f8a53130b30dd"
+      }
+    }
+  },
+  "code_sha256": {
+    "approval_train_utils.py": "2d7fa89c169958236b998567b40ff2dece7164371bf89e258570248c88a5fbf1",
+    "repay_train_utils.py": "57a4582501f201584ffaa2ee71c21c2c7e4c4eee487ffe080e5f8a53130b30dd",
+    "approval_features.py": "ac0c6bb0ba64a3acb0f76f80c86a0cb8f885aea0a29b6d0f3c8a7e0089eaa915",
+    "repay_features.py": "8fae70792d630d817664f0d213a5b298be4721cb1fbe8a0c450e34434ce67f56"
+  },
+  "checks_passed": [
+    {
+      "check": "training plan on disk is revision 2.2, approved",
+      "detail": ""
+    },
+    {
+      "check": "T1a ran on the laptop (not a dry run) and kept 30 configurations",
+      "detail": "keep 30 configurations for every set-up"
+    },
+    {
+      "check": "search configurations: 30, identical to the repayment draw (P6), as T1a saved them",
+      "detail": ""
+    },
+    {
+      "check": "running on Windows, the T1a machine",
+      "detail": "LAPTOP-R3CTUN5K"
+    },
+    {
+      "check": "pinned versions",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_cash.parquet is the file T1a and preprocessing used (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_card.parquet is the file T1a and preprocessing used (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_card_substituted.parquet is the file T1a and preprocessing used (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "approval_v2_groups.parquet is the file preprocessing wrote (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "approval_features.py and repay_features.py unchanged since preprocessing",
+      "detail": ""
+    },
+    {
+      "check": "cash: 383,431 rows",
+      "detail": ""
+    },
+    {
+      "check": "card: 71,675 rows",
+      "detail": ""
+    },
+    {
+      "check": "card_substituted: 48,713 rows",
+      "detail": ""
+    },
+    {
+      "check": "no test row is held in memory",
+      "detail": "test rows dropped on reading: {'cash': 76923, 'card': 14210, 'card_substituted': 9822}"
+    },
+    {
+      "check": "cash train: 229,841 applications, 88,161 clients",
+      "detail": ""
+    },
+    {
+      "check": "cash validation: 76,667 applications, 29,373 clients",
+      "detail": ""
+    },
+    {
+      "check": "card train: 43,061 applications, 34,254 clients",
+      "detail": ""
+    },
+    {
+      "check": "card validation: 14,404 applications, 11,437 clients",
+      "detail": ""
+    },
+    {
+      "check": "card_substituted train: 29,067 applications, 25,698 clients",
+      "detail": ""
+    },
+    {
+      "check": "card_substituted validation: 9,824 applications, 8,637 clients",
+      "detail": ""
+    },
+    {
+      "check": "line targets q from training labels only (P4): cash 30.46%, card 40.03%",
+      "detail": "{'cash': '70,014 / 229,841', 'card': '17,239 / 43,061'}"
+    },
+    {
+      "check": "8 set-ups; card_D_YB1 absent (P2 rejected)",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: inputs = FEATURE_SETS[cash][D] (14), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: inputs = FEATURE_SETS[cash][D] (14), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: inputs = FEATURE_SETS[cash][R0] (17), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: inputs = FEATURE_SETS[cash][DT] (4), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "card_D: inputs = FEATURE_SETS[card][D] (13), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: inputs = FEATURE_SETS[card][D] (13), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: inputs = FEATURE_SETS[card][R0] (16), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: inputs = FEATURE_SETS[card][DT] (3), no never-input",
+      "detail": ""
+    },
+    {
+      "check": "training rows: cash_D_YB1 164,909; card_D_SUB 72,128",
+      "detail": "{'cash_D': 229841, 'cash_D_YB1': 164909, 'cash_R0': 229841, 'cash_DT': 229841, 'card_D': 43061, 'card_D_SUB': 72128, 'card_R0': 43061, 'card_DT': 43061}"
+    },
+    {
+      "check": "every set-up \u00d7 fold: no client in both inner-training and early-stopping sets, none in the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "folds hold training clients only, one fold per client",
+      "detail": ""
+    },
+    {
+      "check": "search complete: every set-up \u00d7 configuration \u00d7 fold exactly once",
+      "detail": "1200"
+    },
+    {
+      "check": "one n_jobs value for the whole search",
+      "detail": "6"
+    },
+    {
+      "check": "out-of-fold refits reproduce the search AUC exactly, every set-up and fold",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0, configuration #10, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0, configuration #12, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT, configuration #10, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT, configuration #12, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB, configuration #10, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB, configuration #12, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "card_DT, configuration #10, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "card_DT, configuration #12, fold 0: same AUC as the T1a timing fit",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: final model has 126 trees, fitted on 229,841 training rows",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: final model has 11 trees, fitted on 164,909 training rows",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: final model has 161 trees, fitted on 229,841 training rows",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: final model has 122 trees, fitted on 229,841 training rows",
+      "detail": ""
+    },
+    {
+      "check": "card_D: final model has 213 trees, fitted on 43,061 training rows",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: final model has 97 trees, fitted on 72,128 training rows",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: final model has 179 trees, fitted on 43,061 training rows",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: final model has 133 trees, fitted on 43,061 training rows",
+      "detail": ""
+    },
+    {
+      "check": "cash: every validation application has its fairness labels",
+      "detail": ""
+    },
+    {
+      "check": "card: every validation application has its fairness labels",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.338721, share 0.3046 (next lower 0.3046), q 0.3046"
+    },
+    {
+      "check": "cash_D: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "cash_D_YB1: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.234768, share 0.2969 (next lower 0.3050), q 0.3046"
+    },
+    {
+      "check": "cash_D_YB1: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "cash_R0: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.348007, share 0.3046 (next lower 0.3046), q 0.3046"
+    },
+    {
+      "check": "cash_R0: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "cash_DT: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.338802, share 0.3046 (next lower 0.3046), q 0.3046"
+    },
+    {
+      "check": "cash_DT: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "card_D: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.447147, share 0.4003 (next lower 0.4004), q 0.4003"
+    },
+    {
+      "check": "card_D: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "card_D_SUB: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.343221, share 0.4003 (next lower 0.4004), q 0.4003"
+    },
+    {
+      "check": "card_D_SUB: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "card_R0: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.433549, share 0.4003 (next lower 0.4004), q 0.4003"
+    },
+    {
+      "check": "card_R0: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "card_DT: share marked at t \u2264 q, and > q at the next lower value",
+      "detail": "t=0.430443, share 0.4003 (next lower 0.4004), q 0.4003"
+    },
+    {
+      "check": "card_DT: marked exactly when p \u2265 t",
+      "detail": ""
+    },
+    {
+      "check": "cash: groups meeting the 1,000-application rule = the preprocessing report (frozen here for T4)",
+      "detail": "{'gender': ['F', 'M'], 'age_band': ['<25', '25-34', '35-44', '45-54', '55+'], 'income_type_group': ['Working', 'Commercial associate / self-employed', 'State servant', 'Pensioner']}"
+    },
+    {
+      "check": "card: groups meeting the 1,000-application rule = the preprocessing report (frozen here for T4)",
+      "detail": "{'gender': ['F', 'M'], 'age_band': ['25-34', '35-44', '45-54', '55+'], 'income_type_group': ['Working', 'Commercial associate / self-employed', 'Pensioner']}"
+    },
+    {
+      "check": "cash: the two kinds of blank tenure do not overlap",
+      "detail": ""
+    },
+    {
+      "check": "card: the two kinds of blank tenure do not overlap",
+      "detail": ""
+    },
+    {
+      "check": "cash: replicate 0 keeps every drawn client's applications together (R2)",
+      "detail": ""
+    },
+    {
+      "check": "card: replicate 0 keeps every drawn client's applications together (R2)",
+      "detail": ""
+    },
+    {
+      "check": "no fairness metric computed with a group below 1,000 validation applications",
+      "detail": ""
+    },
+    {
+      "check": "cash: job-not-started rows in train + validation match the plan's counts",
+      "detail": "39122"
+    },
+    {
+      "check": "card: job-not-started rows in train + validation match the plan's counts",
+      "detail": "5197"
+    },
+    {
+      "check": "prepare(): tenure is blank only for pensioner / not working; never for a working type (P3)",
+      "detail": ""
+    },
+    {
+      "check": "cash_D: SHAP values sum to the model margin",
+      "detail": ""
+    },
+    {
+      "check": "card_D: SHAP values sum to the model margin",
+      "detail": ""
+    },
+    {
+      "check": "cash: ROC-AUC intervals reproduced exactly by a second run (same seed, population, procedure, replicates, sample size and metric code)",
+      "detail": ""
+    },
+    {
+      "check": "card: ROC-AUC intervals reproduced exactly by a second run (same seed, population, procedure, replicates, sample size and metric code)",
+      "detail": ""
+    }
+  ]
+}

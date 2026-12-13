@@ -51,6 +51,10 @@ SUBJECT = {
     "Current assets ÷ liabilities": "Your current assets of {v} of all liabilities",
     "Short-term debt ÷ assets": "Your short-term debt of {v} of assets",
     "Inventory days": "Your inventory days of {v} (how long stock sits before it sells)",
+    # business v2 grouped reasons (model/predict_msme.GROUP_LABELS)
+    "Profitability": "Your profitability (profit against revenue and against what the business owns)",
+    "Liquidity": "Your liquidity (cash and short-term assets against short-term debts)",
+    "Borrowing level": "Your borrowing level (how much of the business is funded by debt)",
 }
 
 # Facts the model uses but an applicant should never be told to change

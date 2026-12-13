@@ -1,0 +1,153 @@
+{
+  "approved_thresholds": {
+    "D1": 0.09870988875627518,
+    "R0": 0.1252477914094925,
+    "R1": 0.1001490131020546,
+    "R2": 0.10114698112010956,
+    "R3": 0.10311567783355713,
+    "R4": 0.09994437545537949
+  },
+  "requested_thresholds": [
+    0.05,
+    0.08,
+    0.1,
+    0.12,
+    0.15,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6
+  ],
+  "sufficiency_rule": {
+    "min_flagged": 100,
+    "min_tp": 30
+  },
+  "concentration": {
+    "D1": {
+      "share below 10%": 0.7471139149946343,
+      "share 10\u201320%": 0.20953790120646484,
+      "share below 20%": 0.9566518162010992,
+      "share 30% or more": 0.0039673506552632435,
+      "median": 0.06542748212814331,
+      "90th percentile": 0.1527542769908905,
+      "99th percentile": 0.26462700963020325,
+      "maximum": 0.4700010418891907,
+      "applicants \u2265 40%": 5,
+      "applicants \u2265 60%": 0
+    },
+    "R0": {
+      "share below 10%": 0.7389515788104452,
+      "share 10\u201320%": 0.17885597216350688,
+      "share below 20%": 0.9178075509739521,
+      "share 30% or more": 0.02757633898084615,
+      "median": 0.0538528710603714,
+      "90th percentile": 0.18198911845684052,
+      "99th percentile": 0.39665487408638,
+      "maximum": 0.8291580677032471,
+      "applicants \u2265 40%": 587,
+      "applicants \u2265 60%": 52
+    },
+    "R1": {
+      "share below 10%": 0.7458781828233229,
+      "share 10\u201320%": 0.2081233130629898,
+      "share below 20%": 0.9540014958863127,
+      "share 30% or more": 0.004764072713082501,
+      "median": 0.06495591253042221,
+      "90th percentile": 0.15454179048538208,
+      "99th percentile": 0.27204692363739014,
+      "maximum": 0.5322483777999878,
+      "applicants \u2265 40%": 14,
+      "applicants \u2265 60%": 0
+    },
+    "R2": {
+      "share below 10%": 0.7471139149946343,
+      "share 10\u201320%": 0.20587948359402947,
+      "share below 20%": 0.9529933985886638,
+      "share 30% or more": 0.0077233260706968876,
+      "median": 0.06367712467908859,
+      "90th percentile": 0.15578074753284454,
+      "99th percentile": 0.28544843196868896,
+      "maximum": 0.7996838688850403,
+      "applicants \u2265 40%": 99,
+      "applicants \u2265 60%": 6
+    },
+    "R3": {
+      "share below 10%": 0.7445774121166792,
+      "share 10\u201320%": 0.20591200286169556,
+      "share below 20%": 0.9504894149783747,
+      "share 30% or more": 0.008731423368345745,
+      "median": 0.06371279805898666,
+      "90th percentile": 0.15731728076934814,
+      "99th percentile": 0.2920081615447998,
+      "maximum": 0.6186432242393494,
+      "applicants \u2265 40%": 98,
+      "applicants \u2265 60%": 1
+    },
+    "R4": {
+      "share below 10%": 0.7470976553608013,
+      "share 10\u201320%": 0.208887515853143,
+      "share below 20%": 0.9559851712139442,
+      "share 30% or more": 0.003869792852264967,
+      "median": 0.06513917446136475,
+      "90th percentile": 0.15357452630996704,
+      "99th percentile": 0.2661306858062744,
+      "maximum": 0.4768635630607605,
+      "applicants \u2265 40%": 8,
+      "applicants \u2265 60%": 0
+    }
+  },
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 42
+  },
+  "test_partition_loaded": false,
+  "models_retrained": false,
+  "approved_thresholds_changed": false,
+  "checks_passed": [
+    {
+      "check": "T2 was the real run and never loaded the test partition",
+      "detail": "run d3450ef0ae8ea82a"
+    },
+    {
+      "check": "predictions cover exactly the validation applicants",
+      "detail": "61,502 applicants"
+    },
+    {
+      "check": "D1: approved threshold reproduces its T2 recall",
+      "detail": "0.0987 \u2192 recall 0.5001"
+    },
+    {
+      "check": "R0: approved threshold reproduces its T2 recall",
+      "detail": "0.1252 \u2192 recall 0.5001"
+    },
+    {
+      "check": "R1: approved threshold reproduces its T2 recall",
+      "detail": "0.1001 \u2192 recall 0.5001"
+    },
+    {
+      "check": "R2: approved threshold reproduces its T2 recall",
+      "detail": "0.1011 \u2192 recall 0.5001"
+    },
+    {
+      "check": "R3: approved threshold reproduces its T2 recall",
+      "detail": "0.1031 \u2192 recall 0.5001"
+    },
+    {
+      "check": "R4: approved threshold reproduces its T2 recall",
+      "detail": "0.0999 \u2192 recall 0.5001"
+    },
+    {
+      "check": "group table: validation rows only",
+      "detail": ""
+    },
+    {
+      "check": "updated predictions written to a new file only",
+      "detail": ""
+    },
+    {
+      "check": "confusion counts add up for every row",
+      "detail": ""
+    }
+  ]
+}

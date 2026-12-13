@@ -1,0 +1,231 @@
+{
+  "choice": "12 ratios",
+  "criteria": {
+    "(a) CV PR-AUC diff > −0.005 and CI includes 0": false,
+    "(b) validation PR-AUC diff > −0.010": false,
+    "(c) ≤ 2 fewer validation failures caught at 10/15/20% flagged": false,
+    "explanations at least as stable (top-reason agreement)": true,
+    "fewer firms with an unconstrained ratio in the top 3": true
+  },
+  "features": [
+    "NP_TA",
+    "TL_TA",
+    "WC_TA",
+    "CA_CL",
+    "SALES_TA",
+    "OP_TA",
+    "NP_SALES",
+    "OP_SALES",
+    "QUICK",
+    "CA_TL",
+    "CL_TA",
+    "INV_DAYS"
+  ],
+  "cv": [
+    {
+      "model": "12 ratios",
+      "CV PR-AUC": 0.14493980495459663,
+      "CV ROC-AUC": 0.7236260907453962,
+      "PR-AUC diff vs 12": NaN,
+      "PR-AUC 95% CI": NaN,
+      "folds better than 12 (PR-AUC)": NaN,
+      "ROC-AUC diff vs 12": NaN,
+      "ROC-AUC 95% CI": NaN,
+      "folds better than 12 (ROC-AUC)": NaN
+    },
+    {
+      "model": "11 ratios",
+      "CV PR-AUC": 0.13112378915362585,
+      "CV ROC-AUC": 0.715964621979091,
+      "PR-AUC diff vs 12": -0.013816015800970798,
+      "PR-AUC 95% CI": "-0.0280 to +0.0003",
+      "folds better than 12 (PR-AUC)": "2 / 25",
+      "ROC-AUC diff vs 12": -0.007661468766305152,
+      "ROC-AUC 95% CI": "-0.0143 to -0.0011",
+      "folds better than 12 (ROC-AUC)": "3 / 25"
+    },
+    {
+      "model": "6 ratios",
+      "CV PR-AUC": 0.13152702460108234,
+      "CV ROC-AUC": 0.7214503962503759,
+      "PR-AUC diff vs 12": -0.013412780353514285,
+      "PR-AUC 95% CI": "-0.0317 to +0.0049",
+      "folds better than 12 (PR-AUC)": "7 / 25",
+      "ROC-AUC diff vs 12": -0.0021756944950203972,
+      "ROC-AUC 95% CI": "-0.0105 to +0.0062",
+      "folds better than 12 (ROC-AUC)": "11 / 25"
+    }
+  ],
+  "validation": [
+    {
+      "model": "12 ratios",
+      "val PR-AUC": 0.1445293610077583,
+      "val ROC-AUC": 0.7343468873695574,
+      "PR-AUC diff vs 12": NaN,
+      "PR-AUC diff 95% CI": NaN,
+      "ROC-AUC diff vs 12": NaN,
+      "ROC-AUC diff 95% CI": NaN
+    },
+    {
+      "model": "11 ratios",
+      "val PR-AUC": 0.132445850917838,
+      "val ROC-AUC": 0.7237135660309464,
+      "PR-AUC diff vs 12": -0.012083510089920285,
+      "PR-AUC diff 95% CI": "-0.0384 to +0.0062",
+      "ROC-AUC diff vs 12": -0.010633321338611057,
+      "ROC-AUC diff 95% CI": "-0.0220 to +0.0008"
+    },
+    {
+      "model": "6 ratios",
+      "val PR-AUC": 0.12536333924969295,
+      "val ROC-AUC": 0.7319667917544852,
+      "PR-AUC diff vs 12": -0.019166021758065338,
+      "PR-AUC diff 95% CI": "-0.0421 to -0.0034",
+      "ROC-AUC diff vs 12": -0.002380095615072242,
+      "ROC-AUC diff 95% CI": "-0.0158 to +0.0106"
+    }
+  ],
+  "recall_at_share": [
+    {
+      "data": "validation",
+      "flagged": "10.0%",
+      "caught 12 ratios": 35,
+      "recall 12 ratios": 0.357,
+      "caught 11 ratios": 29,
+      "recall 11 ratios": 0.296,
+      "caught 6 ratios": 32,
+      "recall 6 ratios": 0.327
+    },
+    {
+      "data": "validation",
+      "flagged": "15.0%",
+      "caught 12 ratios": 44,
+      "recall 12 ratios": 0.449,
+      "caught 11 ratios": 42,
+      "recall 11 ratios": 0.429,
+      "caught 6 ratios": 45,
+      "recall 6 ratios": 0.459
+    },
+    {
+      "data": "validation",
+      "flagged": "16.8%",
+      "caught 12 ratios": 51,
+      "recall 12 ratios": 0.52,
+      "caught 11 ratios": 44,
+      "recall 11 ratios": 0.449,
+      "caught 6 ratios": 45,
+      "recall 6 ratios": 0.459
+    },
+    {
+      "data": "validation",
+      "flagged": "20.0%",
+      "caught 12 ratios": 56,
+      "recall 12 ratios": 0.571,
+      "caught 11 ratios": 50,
+      "recall 11 ratios": 0.51,
+      "caught 6 ratios": 51,
+      "recall 6 ratios": 0.52
+    },
+    {
+      "data": "training OOF",
+      "flagged": "10.0%",
+      "caught 12 ratios": 87,
+      "recall 12 ratios": 0.294,
+      "caught 11 ratios": 76,
+      "recall 11 ratios": 0.257,
+      "caught 6 ratios": 84,
+      "recall 6 ratios": 0.284
+    },
+    {
+      "data": "training OOF",
+      "flagged": "15.0%",
+      "caught 12 ratios": 112,
+      "recall 12 ratios": 0.378,
+      "caught 11 ratios": 107,
+      "recall 11 ratios": 0.361,
+      "caught 6 ratios": 107,
+      "recall 6 ratios": 0.361
+    },
+    {
+      "data": "training OOF",
+      "flagged": "16.8%",
+      "caught 12 ratios": 121,
+      "recall 12 ratios": 0.409,
+      "caught 11 ratios": 115,
+      "recall 11 ratios": 0.389,
+      "caught 6 ratios": 113,
+      "recall 6 ratios": 0.382
+    },
+    {
+      "data": "training OOF",
+      "flagged": "20.0%",
+      "caught 12 ratios": 129,
+      "recall 12 ratios": 0.436,
+      "caught 11 ratios": 121,
+      "recall 11 ratios": 0.409,
+      "caught 6 ratios": 123,
+      "recall 6 ratios": 0.416
+    }
+  ],
+  "explanation_stability": [
+    {
+      "index": "12 ratios",
+      "top-reason agreement": 0.747364378300528,
+      "top-3 agreement (Jaccard)": 0.6821046567450793,
+      "importance stability (Spearman)": 0.8746386946386948,
+      "firms with an unconstrained ratio in top 3": 0.3912626020163226
+    },
+    {
+      "index": "11 ratios",
+      "top-reason agreement": 0.7472107537205953,
+      "top-3 agreement (Jaccard)": 0.6896841094575132,
+      "importance stability (Spearman)": 0.8365151515151514,
+      "firms with an unconstrained ratio in top 3": 0.1613058089294287
+    },
+    {
+      "index": "6 ratios",
+      "top-reason agreement": 0.8325492078732597,
+      "top-3 agreement (Jaccard)": 0.8321113778204513,
+      "importance stability (Spearman)": 0.9121904761904763,
+      "firms with an unconstrained ratio in top 3": 0.0
+    }
+  ],
+  "grouping": {
+    "12 ratios": {
+      "ungrouped top 3 repeat a group": 0.4589534325492079,
+      "top reason is Profitability (grouped)": 0.6980316850696111,
+      "top reason is Liquidity (grouped)": 0.2256361017762842,
+      "top reason is Leverage (grouped)": 0.0600096015362458,
+      "Profitability: members pull opposite ways": 0.29236677868458955,
+      "Liquidity: members pull opposite ways": 0.29668746999519924,
+      "Leverage: members pull opposite ways": 0.2059274399591211
+    },
+    "11 ratios": {
+      "ungrouped top 3 repeat a group": 0.57081132981277,
+      "top reason is Profitability (grouped)": 0.6821891502640423,
+      "top reason is Liquidity (grouped)": 0.2328372539606337,
+      "top reason is Leverage (grouped)": 0.07489198271723475,
+      "Profitability: members pull opposite ways": 0.2938070091214594,
+      "Liquidity: members pull opposite ways": 0.32021123379740757,
+      "Leverage: members pull opposite ways": 0.15921375921375922
+    }
+  },
+  "groups": {
+    "Profitability": [
+      "NP_TA",
+      "NP_SALES",
+      "OP_TA",
+      "OP_SALES"
+    ],
+    "Liquidity": [
+      "WC_TA",
+      "CA_CL",
+      "QUICK",
+      "CA_TL"
+    ],
+    "Leverage": [
+      "TL_TA",
+      "CL_TA"
+    ]
+  }
+}

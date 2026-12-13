@@ -1,0 +1,496 @@
+{
+  "removed": [],
+  "excluded_from_features": [
+    {
+      "file": "bureau",
+      "records": 251103,
+      "reason": "applicant not in application_train (no outcome)"
+    },
+    {
+      "file": "bureau",
+      "records": 337,
+      "reason": "same credit reported twice (identical fields and history): counted once in account-level counts; row kept"
+    },
+    {
+      "file": "bureau_balance",
+      "records": 3120184,
+      "reason": "rows for credits not in bureau.csv"
+    },
+    {
+      "file": "bureau_balance",
+      "records": 9478129,
+      "reason": "rows for applicants outside application_train"
+    },
+    {
+      "file": "bureau_balance",
+      "records": 345670,
+      "reason": "rows in month 0 (may overlap the application)"
+    },
+    {
+      "file": "bureau_balance",
+      "records": 10394527,
+      "reason": "rows older than 12 months"
+    },
+    {
+      "file": "bureau_balance",
+      "records": 2090783,
+      "reason": "window rows with status C: kept, but not observed repayment"
+    },
+    {
+      "file": "bureau_balance",
+      "records": 702200,
+      "reason": "window rows with status X: kept, but not observed repayment"
+    },
+    {
+      "file": "installments_payments",
+      "records": 2013809,
+      "reason": "applicant not in application_train (no outcome)"
+    },
+    {
+      "file": "installments_payments",
+      "records": 290,
+      "reason": "amount due 0: nothing owed, no lateness possible"
+    },
+    {
+      "file": "installments (consolidated)",
+      "records": 8149281,
+      "reason": "instalments due more than 12 months before the application"
+    },
+    {
+      "file": "installments (consolidated)",
+      "records": 1848,
+      "reason": "unsettled and due in the last 30 days: outcome not yet known (pending)"
+    }
+  ],
+  "missing_before": [
+    {
+      "file": "bureau",
+      "column": "SK_ID_CURR",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "SK_ID_BUREAU",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "CREDIT_ACTIVE",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "CREDIT_CURRENCY",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "DAYS_CREDIT",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "CREDIT_DAY_OVERDUE",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "DAYS_CREDIT_ENDDATE",
+      "rows": 1716428,
+      "missing": 105553,
+      "missing %": 6.15
+    },
+    {
+      "file": "bureau",
+      "column": "DAYS_ENDDATE_FACT",
+      "rows": 1716428,
+      "missing": 633653,
+      "missing %": 36.917
+    },
+    {
+      "file": "bureau",
+      "column": "AMT_CREDIT_MAX_OVERDUE",
+      "rows": 1716428,
+      "missing": 1124488,
+      "missing %": 65.513
+    },
+    {
+      "file": "bureau",
+      "column": "CNT_CREDIT_PROLONG",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "AMT_CREDIT_SUM",
+      "rows": 1716428,
+      "missing": 13,
+      "missing %": 0.001
+    },
+    {
+      "file": "bureau",
+      "column": "AMT_CREDIT_SUM_DEBT",
+      "rows": 1716428,
+      "missing": 257669,
+      "missing %": 15.012
+    },
+    {
+      "file": "bureau",
+      "column": "AMT_CREDIT_SUM_LIMIT",
+      "rows": 1716428,
+      "missing": 591780,
+      "missing %": 34.477
+    },
+    {
+      "file": "bureau",
+      "column": "AMT_CREDIT_SUM_OVERDUE",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "CREDIT_TYPE",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "DAYS_CREDIT_UPDATE",
+      "rows": 1716428,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau",
+      "column": "AMT_ANNUITY",
+      "rows": 1716428,
+      "missing": 1226791,
+      "missing %": 71.473
+    },
+    {
+      "file": "bureau_balance",
+      "column": "SK_ID_BUREAU",
+      "rows": 27299925,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau_balance",
+      "column": "MONTHS_BALANCE",
+      "rows": 27299925,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "bureau_balance",
+      "column": "STATUS",
+      "rows": 27299925,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "installments_payments",
+      "column": "SK_ID_PREV",
+      "rows": 13605401,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "installments_payments",
+      "column": "SK_ID_CURR",
+      "rows": 13605401,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "installments_payments",
+      "column": "NUM_INSTALMENT_VERSION",
+      "rows": 13605401,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "installments_payments",
+      "column": "NUM_INSTALMENT_NUMBER",
+      "rows": 13605401,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "installments_payments",
+      "column": "DAYS_INSTALMENT",
+      "rows": 13605401,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "installments_payments",
+      "column": "DAYS_ENTRY_PAYMENT",
+      "rows": 13605401,
+      "missing": 2905,
+      "missing %": 0.021
+    },
+    {
+      "file": "installments_payments",
+      "column": "AMT_INSTALMENT",
+      "rows": 13605401,
+      "missing": 0,
+      "missing %": 0.0
+    },
+    {
+      "file": "installments_payments",
+      "column": "AMT_PAYMENT",
+      "rows": 13605401,
+      "missing": 2905,
+      "missing %": 0.021
+    }
+  ],
+  "missing_after": [
+    {
+      "file": "applicant history table",
+      "column": "b_usable_account_months",
+      "rows": 307511,
+      "missing": 234739,
+      "missing %": 76.335,
+      "structural (no usable history)": 234739,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "b_usable_months",
+      "rows": 307511,
+      "missing": 234739,
+      "missing %": 76.335,
+      "structural (no usable history)": 234739,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "b_delinquent_months",
+      "rows": 307511,
+      "missing": 234739,
+      "missing %": 76.335,
+      "structural (no usable history)": 234739,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "b_delinquent_account_months",
+      "rows": 307511,
+      "missing": 234739,
+      "missing %": 76.335,
+      "structural (no usable history)": 234739,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "b_delinquent_accounts",
+      "rows": 307511,
+      "missing": 234739,
+      "missing %": 76.335,
+      "structural (no usable history)": 234739,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "b_worst_status",
+      "rows": 307511,
+      "missing": 234739,
+      "missing %": 76.335,
+      "structural (no usable history)": 234739,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_observed",
+      "rows": 307511,
+      "missing": 90012,
+      "missing %": 29.271,
+      "structural (no usable history)": 90012,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_late",
+      "rows": 307511,
+      "missing": 90012,
+      "missing %": 29.271,
+      "structural (no usable history)": 90012,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_unpaid_overdue",
+      "rows": 307511,
+      "missing": 90012,
+      "missing %": 29.271,
+      "structural (no usable history)": 90012,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_max_days_late",
+      "rows": 307511,
+      "missing": 90012,
+      "missing %": 29.271,
+      "structural (no usable history)": 90012,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_late_rate",
+      "rows": 307511,
+      "missing": 90012,
+      "missing %": 29.271,
+      "structural (no usable history)": 90012,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_observed_matured",
+      "rows": 307511,
+      "missing": 91486,
+      "missing %": 29.75,
+      "structural (no usable history)": 91486,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_late_matured",
+      "rows": 307511,
+      "missing": 91486,
+      "missing %": 29.75,
+      "structural (no usable history)": 91486,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_unpaid_overdue_matured",
+      "rows": 307511,
+      "missing": 91486,
+      "missing %": 29.75,
+      "structural (no usable history)": 91486,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_max_days_late_matured",
+      "rows": 307511,
+      "missing": 91486,
+      "missing %": 29.75,
+      "structural (no usable history)": 91486,
+      "genuinely missing": 0
+    },
+    {
+      "file": "applicant history table",
+      "column": "i_late_rate_matured",
+      "rows": 307511,
+      "missing": 91486,
+      "missing %": 29.75,
+      "structural (no usable history)": 91486,
+      "genuinely missing": 0
+    }
+  ],
+  "bureau_duplicates": {
+    "rows identical to another row except SK_ID_BUREAU": 4002,
+    "groups of such rows": 1943,
+    "of those rows, with a monthly history": 1801,
+    "rows collapsed onto another credit (identical history)": 750,
+    "  of which in application_train": 337,
+    "credits counted after collapsing (rows in such groups)": 3252,
+    "  of which rows with no monthly history (kept separate)": 2201,
+    "collapsed pairs whose month-by-month histories differ (must be 0)": 0
+  },
+  "version_check": {
+    "instalments with more than one version": 89607,
+    "same late / on-time verdict": "99.99%",
+    "same days late": "99.98%",
+    "late under the per-version rule only": 0,
+    "late under the alternative only": 11,
+    "instalments whose days late changed after adopting the consolidated rule": 15
+  },
+  "original_rows": {
+    "application_train (applicants)": 307511,
+    "bureau": 1716428,
+    "bureau_balance": 27299925,
+    "installments_payments": 13605401
+  },
+  "outputs": {
+    "repay_history_applicants.parquet": "307,511 rows, 5.2 MB",
+    "repay_instalments_consolidated.parquet": "10,953,086 rows, 94.2 MB",
+    "repay_bureau_balance_window.parquet": "3,961,415 rows, 11.7 MB",
+    "repay_bureau_clean.parquet": "1,465,325 rows, 37.0 MB"
+  },
+  "original_file_bytes": {
+    "application_train": {
+      "file": "application_train.csv",
+      "bytes": 166133370,
+      "modified": 1783837351.2111068
+    },
+    "bureau": {
+      "file": "bureau.csv",
+      "bytes": 170016717,
+      "modified": 1796969401.3585951
+    },
+    "bureau_balance": {
+      "file": "bureau_balance.csv",
+      "bytes": 375592889,
+      "modified": 1796969248.3046238
+    },
+    "installments_payments": {
+      "file": "installments_payments.csv",
+      "bytes": 723118349,
+      "modified": 1796969280.8349142
+    }
+  },
+  "policy": {
+    "window_days": [
+      -365,
+      -1
+    ],
+    "window_months": [
+      -12,
+      -1
+    ],
+    "settle_tolerance": 1.0,
+    "pending_days": 30
+  },
+  "applicant_groups": {
+    "bureau": {
+      "no_monthly_status": 171260,
+      "clean": 57661,
+      "no_bureau_record": 44020,
+      "unusable_window": 17007,
+      "delinquent": 15111,
+      "no_status_in_window": 2452
+    },
+    "instalments": {
+      "clean": 155316,
+      "none_due_in_window": 74135,
+      "late": 62183,
+      "no_instalment_record": 15868,
+      "pending_only": 9
+    },
+    "instalments_matured": {
+      "clean": 156249,
+      "none_due_in_window": 75618,
+      "late": 59776,
+      "no_instalment_record": 15868
+    }
+  }
+}

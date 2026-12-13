@@ -1,0 +1,712 @@
+{
+  "step": "T4 single test run (repay_v2_training_plan.md, revision 4, section 11)",
+  "smoke_test": false,
+  "rerun_reason": null,
+  "started": "2026-12-12T16:19:44",
+  "finished": "2026-12-12T16:24:03",
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6"
+  },
+  "test_partition_loaded": true,
+  "test_applicants": 61503,
+  "test_defaulters": 4965,
+  "bootstrap_resamples": 2000,
+  "models": {
+    "D1": {
+      "role": "primary (closed)",
+      "threshold": 0.09870988875627518,
+      "threshold_float32_hex": "6928ca3d",
+      "roc_auc": 0.693397993389433,
+      "roc_ci": [
+        0.6853474149997005,
+        0.701180550530695
+      ],
+      "recall": 0.5067472306143,
+      "precision": 0.15977646535848097,
+      "share_flagged": 0.2560362909126384,
+      "validation_reproduction_max_abs_diff": 0.0
+    },
+    "R0": {
+      "role": "research set-up",
+      "threshold": 0.1252477914094925,
+      "threshold_float32_hex": "f540003e",
+      "roc_auc": 0.7608473756138738,
+      "roc_ci": [
+        0.7535925558953264,
+        0.7675624803905416
+      ],
+      "recall": 0.5117824773413897,
+      "precision": 0.2195627754255595,
+      "share_flagged": 0.1881696827797018,
+      "validation_reproduction_max_abs_diff": 0.0
+    },
+    "R1": {
+      "role": "research set-up",
+      "threshold": 0.1001490131020546,
+      "threshold_float32_hex": "ed1acd3d",
+      "roc_auc": 0.6936099532483869,
+      "roc_ci": [
+        0.6859754438927569,
+        0.7011311369131753
+      ],
+      "recall": 0.49425981873111785,
+      "precision": 0.16000521614396557,
+      "share_flagged": 0.24936994943336097,
+      "validation_reproduction_max_abs_diff": 0.0
+    },
+    "R2": {
+      "role": "research set-up",
+      "threshold": 0.10114698112010956,
+      "threshold_float32_hex": "2626cf3d",
+      "roc_auc": 0.7009353778120051,
+      "roc_ci": [
+        0.6933259102517879,
+        0.7085313705667048
+      ],
+      "recall": 0.505337361530715,
+      "precision": 0.16467576791808874,
+      "share_flagged": 0.2477277531177341,
+      "validation_reproduction_max_abs_diff": 0.0
+    },
+    "R3": {
+      "role": "research set-up",
+      "threshold": 0.10311567783355713,
+      "threshold_float32_hex": "502ed33d",
+      "roc_auc": 0.7028702972525105,
+      "roc_ci": [
+        0.6956041637751215,
+        0.7104162658285103
+      ],
+      "recall": 0.4936555891238671,
+      "precision": 0.16637252240021722,
+      "share_flagged": 0.23953303090906133,
+      "validation_reproduction_max_abs_diff": 0.0
+    },
+    "R4": {
+      "role": "research set-up",
+      "threshold": 0.09994437545537949,
+      "threshold_float32_hex": "a3afcc3d",
+      "roc_auc": 0.6948608279463906,
+      "roc_ci": [
+        0.6872849470433431,
+        0.7024963746050324
+      ],
+      "recall": 0.4998992950654582,
+      "precision": 0.1603669961878917,
+      "share_flagged": 0.25164626115799227,
+      "validation_reproduction_max_abs_diff": 0.0
+    },
+    "D1_AgeRemoved": {
+      "role": "sensitivity (experimental)",
+      "threshold": 0.09807533770799637,
+      "threshold_float32_hex": "b9dbc83d",
+      "roc_auc": 0.6914907963940302,
+      "roc_ci": [
+        0.6839112389260135,
+        0.6991565134627633
+      ],
+      "recall": 0.5035246727089627,
+      "precision": 0.1593879502709595,
+      "share_flagged": 0.25502821000601594,
+      "validation_reproduction_max_abs_diff": 0.0
+    }
+  },
+  "category_scope": {
+    "D1": "full",
+    "D1_AgeRemoved": "sensitivity",
+    "R0-R4": "none"
+  },
+  "frozen_sha256": {
+    "repay_v2_D1_model.json": "9a553809c1d2003ebfacf7383b8ffbaecd4e4495f9d627ac5235080f0576029f",
+    "repay_v2_D1_info.json": "297ef9faea3c97e05263993eb1dd083a17cc07d5f906d82fe09ea12daca97af7",
+    "categories/repay_v2_D1_categories.json": "bf1937953b3de9c6822c23d4070841a3d862f901611229b1769736e33f62d78d",
+    "categories/repay_v2_D1_reference.npy": "14ed4d71996477737aeb5454ae91ca1f8c95f0ca841430e274f00ae98a6a6658",
+    "fairness/age_removed_experiment/repay_v2_D1_AgeRemoved_model.json": "e762c4860cf3660177bfb287c6f7be410438c286a5a84e6282a41417cae58aef",
+    "fairness/age_removed_experiment/repay_v2_D1_AgeRemoved_info.json": "e912ba900ad4ac448890173305ef062e990e9fb1e989a91343adbad767e1717d",
+    "categories/repay_v2_D1_AgeRemoved_categories.json": "1ae0a9d25e5644700d51d0d3ca398dbcb482d45b19b31f4e925c28ef11915582",
+    "categories/repay_v2_D1_AgeRemoved_reference.npy": "528f1aad9b6712cb3b5203660f9701affaa371ea12a7b10207820790fa1a9f69",
+    "repay_features.py": "8fae70792d630d817664f0d213a5b298be4721cb1fbe8a0c450e34434ce67f56",
+    "repay_train_utils.py": "57a4582501f201584ffaa2ee71c21c2c7e4c4eee487ffe080e5f8a53130b30dd",
+    "repay_feature_dictionary.md": "a7867b4ec779a3dff149efc64f6beeeb8aec9832da18e1ebc2c184bb6a06d523",
+    "repay_v2_R0_model.json": "af93d98a2c7f333631e2c4d2f1a7b9e9581de9c4da0a1223edf9ea976b8f3865",
+    "repay_v2_R1_model.json": "cef9e61f2d62d047e5a1d7cdb189236f85942514a295a9a22ec4b0572cc880a9",
+    "repay_v2_R2_model.json": "4eafa51acb967ba5baebab615b783b8acf3e7978008c13d279e16e6a48574a9c",
+    "repay_v2_R3_model.json": "e656fb2f24d014c5c8e43df66783eefe21dd4acc97383de636ed0ba1a4fc09f8",
+    "repay_v2_R4_model.json": "3dba654726a2ac410f4b30ac163c531f98075be5c6ae416840d5a9dfd737d96e",
+    "repay_v2_R0_info.json": "16f50667156a363badafbb85861a2f81bc77c31a221a0d731d4e1427d10df488",
+    "repay_v2_R1_info.json": "2f7e7891309b9a771dc3d873af870691af75d4ede4211220d1c66e5212479f30",
+    "repay_v2_R2_info.json": "5e09c4e06cbb4835637df6c82504604b0102da7d33a58637f58b90ea56f262e9",
+    "repay_v2_R3_info.json": "aafc0526694796a91c8c954fe552fd268502d80d62ace490863b4e4e9fe428b4",
+    "repay_v2_R4_info.json": "a69eccb842fcb09279364906c06d9f324f69aacb5ca7cfddce1a26b377367f31",
+    "repay_v2_split.json": "2da32db1d98d7ac070c7bca0f8e75c590cc50ff1bffe6fd05f55dfb5cd84ed3f",
+    "repay_v2_validation_predictions.parquet": "b9bcd4946c054344b9c6ed6d1c084f91618380bbd7fc11eb3c0d748d6f5d0151",
+    "fairness/age_removed_experiment/ar_validation_predictions.parquet": "c0392e4f7fdc2152c998aadc77bfd686c71e53f46d93d6715d3ebe3ed95bce41",
+    "../../data/processed/repay_v2_features.parquet": "9592f8da125eaf99ae5d558e4abb5e059db8bc885ac550bc557ca6316087080d",
+    "../../data/processed/repay_v2_groups.parquet": "464a3aa5750994d52f369bf2b09ac6d9220cbcabadf6ba3b792381d8066c1eb0"
+  },
+  "nothing_fitted_or_rechosen": true,
+  "checks_passed": [
+    {
+      "check": "same machine as T1a/T2",
+      "detail": "LAPTOP-R3CTUN5K"
+    },
+    {
+      "check": "Windows, xgboost 3.3.0, scikit-learn 1.9.0",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_categories.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_reference.npy",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_AgeRemoved_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_AgeRemoved_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_AgeRemoved_categories.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_D1_AgeRemoved_reference.npy",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_features.py",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_train_utils.py",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_feature_dictionary.md",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R0_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R1_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R2_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R3_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R4_model.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R0_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R1_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R2_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R3_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_R4_info.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_split.json",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_validation_predictions.parquet",
+      "detail": ""
+    },
+    {
+      "check": "frozen: ar_validation_predictions.parquet",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_features.parquet",
+      "detail": ""
+    },
+    {
+      "check": "frozen: repay_v2_groups.parquet",
+      "detail": ""
+    },
+    {
+      "check": "D1: saved inputs are the defined inputs",
+      "detail": "16 inputs"
+    },
+    {
+      "check": "D1: saved clip limits cover exactly the clipped ratios",
+      "detail": ""
+    },
+    {
+      "check": "D1: model has the saved number of trees",
+      "detail": "561"
+    },
+    {
+      "check": "D1: threshold float32 hex matches the saved value",
+      "detail": "0.098710"
+    },
+    {
+      "check": "R0: saved inputs are the defined inputs",
+      "detail": "19 inputs"
+    },
+    {
+      "check": "R0: saved clip limits cover exactly the clipped ratios",
+      "detail": ""
+    },
+    {
+      "check": "R0: model has the saved number of trees",
+      "detail": "589"
+    },
+    {
+      "check": "R0: threshold float32 hex matches the saved value",
+      "detail": "0.125248"
+    },
+    {
+      "check": "R1: saved inputs are the defined inputs",
+      "detail": "29 inputs"
+    },
+    {
+      "check": "R1: saved clip limits cover exactly the clipped ratios",
+      "detail": ""
+    },
+    {
+      "check": "R1: model has the saved number of trees",
+      "detail": "573"
+    },
+    {
+      "check": "R1: threshold float32 hex matches the saved value",
+      "detail": "0.100149"
+    },
+    {
+      "check": "R2: saved inputs are the defined inputs",
+      "detail": "28 inputs"
+    },
+    {
+      "check": "R2: saved clip limits cover exactly the clipped ratios",
+      "detail": ""
+    },
+    {
+      "check": "R2: model has the saved number of trees",
+      "detail": "217"
+    },
+    {
+      "check": "R2: threshold float32 hex matches the saved value",
+      "detail": "0.101147"
+    },
+    {
+      "check": "R3: saved inputs are the defined inputs",
+      "detail": "41 inputs"
+    },
+    {
+      "check": "R3: saved clip limits cover exactly the clipped ratios",
+      "detail": ""
+    },
+    {
+      "check": "R3: model has the saved number of trees",
+      "detail": "545"
+    },
+    {
+      "check": "R3: threshold float32 hex matches the saved value",
+      "detail": "0.103116"
+    },
+    {
+      "check": "R4: saved inputs are the defined inputs",
+      "detail": "21 inputs"
+    },
+    {
+      "check": "R4: saved clip limits cover exactly the clipped ratios",
+      "detail": ""
+    },
+    {
+      "check": "R4: model has the saved number of trees",
+      "detail": "527"
+    },
+    {
+      "check": "R4: threshold float32 hex matches the saved value",
+      "detail": "0.099944"
+    },
+    {
+      "check": "D1_AgeRemoved: saved inputs are the defined inputs",
+      "detail": "15 inputs"
+    },
+    {
+      "check": "D1_AgeRemoved: saved clip limits cover exactly the clipped ratios",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: model has the saved number of trees",
+      "detail": "442"
+    },
+    {
+      "check": "D1_AgeRemoved: threshold float32 hex matches the saved value",
+      "detail": "0.098075"
+    },
+    {
+      "check": "D1: reference distribution SHA-256 matches its categories file",
+      "detail": ""
+    },
+    {
+      "check": "D1: categories file uses the model's frozen threshold",
+      "detail": ""
+    },
+    {
+      "check": "D1: m float32 hex matches",
+      "detail": "0.080729"
+    },
+    {
+      "check": "D1_AgeRemoved: reference distribution SHA-256 matches its categories file",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: categories file uses the model's frozen threshold",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: m float32 hex matches",
+      "detail": "0.080729"
+    },
+    {
+      "check": "m is the same for D1 and D1_AgeRemoved",
+      "detail": ""
+    },
+    {
+      "check": "validation: only validation rows read",
+      "detail": "61,502"
+    },
+    {
+      "check": "D1: frozen path reproduces the saved validation predictions",
+      "detail": "max |diff| 0.0e+00"
+    },
+    {
+      "check": "D1: identical flags at the frozen threshold on validation",
+      "detail": ""
+    },
+    {
+      "check": "D1: identical categories on validation",
+      "detail": ""
+    },
+    {
+      "check": "R0: frozen path reproduces the saved validation predictions",
+      "detail": "max |diff| 0.0e+00"
+    },
+    {
+      "check": "R0: identical flags at the frozen threshold on validation",
+      "detail": ""
+    },
+    {
+      "check": "R1: frozen path reproduces the saved validation predictions",
+      "detail": "max |diff| 0.0e+00"
+    },
+    {
+      "check": "R1: identical flags at the frozen threshold on validation",
+      "detail": ""
+    },
+    {
+      "check": "R2: frozen path reproduces the saved validation predictions",
+      "detail": "max |diff| 0.0e+00"
+    },
+    {
+      "check": "R2: identical flags at the frozen threshold on validation",
+      "detail": ""
+    },
+    {
+      "check": "R3: frozen path reproduces the saved validation predictions",
+      "detail": "max |diff| 0.0e+00"
+    },
+    {
+      "check": "R3: identical flags at the frozen threshold on validation",
+      "detail": ""
+    },
+    {
+      "check": "R4: frozen path reproduces the saved validation predictions",
+      "detail": "max |diff| 0.0e+00"
+    },
+    {
+      "check": "R4: identical flags at the frozen threshold on validation",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: frozen path reproduces the saved validation predictions",
+      "detail": "max |diff| 0.0e+00"
+    },
+    {
+      "check": "D1_AgeRemoved: identical flags at the frozen threshold on validation",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: identical categories on validation",
+      "detail": ""
+    },
+    {
+      "check": "test: only test rows read; ids equal the split's test list",
+      "detail": "61,503 applicants"
+    },
+    {
+      "check": "test: group table covers the same applicants",
+      "detail": ""
+    },
+    {
+      "check": "test: labels are 0/1",
+      "detail": ""
+    },
+    {
+      "check": "test predictions are 32-bit and within (0, 1)",
+      "detail": ""
+    },
+    {
+      "check": "fairness groups identical to T2 (D1 info)",
+      "detail": ""
+    },
+    {
+      "check": "D1: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "D1: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R0: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R0: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R0: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R0: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R1: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R1: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R1: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R1: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R2: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R2: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R2: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R2: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R3: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R3: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R3: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R3: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R4: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R4: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R4: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R4: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1_AgeRemoved: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_model.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_info.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_categories.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_reference.npy",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_AgeRemoved_model.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_AgeRemoved_info.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_AgeRemoved_categories.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_D1_AgeRemoved_reference.npy",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_features.py",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_train_utils.py",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_feature_dictionary.md",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R0_model.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R1_model.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R2_model.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R3_model.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R4_model.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R0_info.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R1_info.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R2_info.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R3_info.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_R4_info.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_split.json",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_validation_predictions.parquet",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: ar_validation_predictions.parquet",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_features.parquet",
+      "detail": ""
+    },
+    {
+      "check": "unchanged at end: repay_v2_groups.parquet",
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "set": "card_D",
+  "product": "card",
+  "feature_set": "D",
+  "features": [
+    "LOAN_INCOME_RATIO",
+    "AGE_YEARS",
+    "YEARS_EMPLOYED",
+    "CNT_CHILDREN",
+    "emp_Working",
+    "emp_Commercial associate / self-employed",
+    "emp_State servant",
+    "emp_Pensioner",
+    "emp_Not working",
+    "edu_Lower secondary",
+    "edu_Secondary",
+    "edu_Incomplete higher",
+    "edu_Higher education"
+  ],
+  "trained_on": {
+    "datasets": [
+      "card"
+    ],
+    "years_back_ge1_only": false,
+    "rows": 43061
+  },
+  "configuration_index": 26,
+  "params": {
+    "max_depth": 4,
+    "learning_rate": 0.05,
+    "min_child_weight": 5,
+    "subsample": 0.85,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 3,
+    "gamma": 0
+  },
+  "n_trees": 213,
+  "xgboost_fixed": {
+    "objective": "binary:logistic",
+    "tree_method": "hist",
+    "random_state": 42,
+    "n_jobs": 6,
+    "scale_pos_weight": 1.0,
+    "monotone_constraints": null
+  },
+  "clip_limits": {
+    "LOAN_INCOME_RATIO": [
+      0.125,
+      7.391304347826087
+    ]
+  },
+  "line": {
+    "rule": "P4: lowest distinct validation p with share(p >= t) <= q",
+    "q": 0.400339053900281,
+    "t": 0.4471468925476074,
+    "t_float32_hex": "70f0e43e",
+    "share_less_likely": 0.4003054707025826,
+    "share_next_lower": 0.4003748958622605,
+    "tied_at_t": 1,
+    "tied_refused": 1,
+    "recall_of_refusals": 0.49982758620689655,
+    "precision": 0.5027748872702047,
+    "f1": 0.5012969047207332,
+    "specificity": 0.6667828916782892,
+    "false_less_likely_per_refusal_caught": 0.9889617109348051,
+    "context_youden_t": 0.4274519681930542,
+    "context_share_at_0.5": 0.15891419050263816,
+    "context_recall_at_0.5": 0.21344827586206896
+  },
+  "cv": {
+    "cv_roc_auc": 0.6211377741511342,
+    "cv_roc_sd": 0.00808511204778546,
+    "cv_pr_auc": 0.5030338736974598,
+    "cv_pr_sd": 0.01245182468581202,
+    "best_cv_roc_auc": 0.6214310639713572,
+    "n_within_tolerance": 2
+  },
+  "validation": {
+    "product": "card",
+    "role": "deployment candidate",
+    "inputs": 13,
+    "training_rows": 43061,
+    "config": 26,
+    "trees": 213,
+    "cv_roc_auc": 0.6211377741511342,
+    "cv_roc_sd": 0.00808511204778546,
+    "cv_pr_auc": 0.5030338736974598,
+    "cv_pr_sd": 0.01245182468581202,
+    "roc_auc": 0.6241045063242437,
+    "roc_auc_ci": [
+      0.6145313699915357,
+      0.6346531889713722
+    ],
+    "pr_auc": 0.5099447170215028,
+    "pr_auc_ci": [
+      0.4938658478231923,
+      0.527049856437157
+    ],
+    "brier": 0.22950144348483997,
+    "brier_ci": [
+      0.2272547883352474,
+      0.23180019088073994
+    ],
+    "share_less_likely": 0.4003054707025826,
+    "share_less_likely_ci": [
+      0.3912007850079386,
+      0.40941323466240337
+    ],
+    "recall_of_refusals": 0.49982758620689655,
+    "recall_of_refusals_ci": [
+      0.48438472409757405,
+      0.5165305616697108
+    ],
+    "precision": 0.5027748872702047,
+    "precision_ci": [
+      0.4881874839864379,
+      0.5180049237501123
+    ],
+    "brier_skill": 0.045835506861803155,
+    "client_weighted_roc_auc": 0.6048012557912665,
+    "client_weighted_brier": 0.2160716971765561,
+    "client_weighted_share_less_likely": 0.374428691542008,
+    "roc_auc_yb0": 0.6012926416495105,
+    "roc_auc_yb0_ci": [
+      0.5886311929003164,
+      0.6150833397700416
+    ],
+    "share_less_likely_yb0": 0.32963298595378343,
+    "roc_auc_yb_ge1": 0.6122764035113812,
+    "roc_auc_yb_ge1_ci": [
+      0.5958505804568627,
+      0.6292668098266366
+    ],
+    "share_less_likely_yb_ge1": 0.5121951219512195,
+    "line_t": 0.4471468925476074,
+    "line_t_stability_ci": [
+      0.4449792504310608,
+      0.4492191970348358
+    ],
+    "line_t_stability_range": [
+      0.44337785243988037,
+      0.4515458643436432
+    ],
+    "cv_diff_roc_vs_D": NaN,
+    "cv_folds_beating_D": NaN,
+    "diff_roc_auc_vs_D": NaN,
+    "diff_roc_auc_vs_D_ci": NaN,
+    "diff_pr_auc_vs_D": NaN,
+    "diff_pr_auc_vs_D_ci": NaN
+  },
+  "model_file": "approval_v2_card_D_model.json",
+  "model_sha256": "84ad3f103266a99f4faf7baf53eb332d6d5cdb18e152f6b38fafc04dfd6a83fa"
+}

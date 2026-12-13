@@ -1,0 +1,230 @@
+{
+  "set": "R1",
+  "role": "research only (never deployed)",
+  "status": "T2 result, not closed: awaiting review (plan section 10)",
+  "features": [
+    "AGE_YEARS",
+    "YEARS_EMPLOYED",
+    "CNT_CHILDREN",
+    "IS_REVOLVING",
+    "ANNUITY_INCOME_RATIO",
+    "LOAN_INCOME_RATIO",
+    "ANNUITY_CREDIT_RATIO",
+    "emp_Working",
+    "emp_Commercial associate / self-employed",
+    "emp_State servant",
+    "emp_Pensioner",
+    "emp_Not working",
+    "edu_Lower secondary",
+    "edu_Secondary",
+    "edu_Incomplete higher",
+    "edu_Higher education",
+    "bstate_no_bureau_record",
+    "bstate_no_monthly_status",
+    "bstate_no_status_in_window",
+    "bstate_unusable_window",
+    "bstate_clean",
+    "bstate_delinquent",
+    "bureau_available",
+    "b_usable_months",
+    "b_usable_account_months",
+    "b_delinquent_months",
+    "b_delinquent_accounts",
+    "b_delinquent_account_months",
+    "b_worst_status"
+  ],
+  "monotone_constraints": {
+    "b_delinquent_months": 1,
+    "b_delinquent_accounts": 1,
+    "b_delinquent_account_months": 1,
+    "b_worst_status": 1
+  },
+  "config_index": 21,
+  "params": {
+    "max_depth": 3,
+    "learning_rate": 0.08,
+    "min_child_weight": 1,
+    "subsample": 1.0,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 10,
+    "gamma": 0
+  },
+  "n_trees": 573,
+  "selection": {
+    "config": 21,
+    "n_trees": 573,
+    "cv_roc_auc": 0.6876623452020154,
+    "cv_roc_sd": 0.005472566638366769,
+    "cv_pr_auc": 0.1700335796620967,
+    "cv_pr_sd": 0.004087887881560213,
+    "within_tie_band": 4,
+    "best_mean_roc_auc": 0.6880443252769899
+  },
+  "clip_columns": [
+    "ANNUITY_INCOME_RATIO",
+    "LOAN_INCOME_RATIO",
+    "ANNUITY_CREDIT_RATIO"
+  ],
+  "clip_limits": {
+    "ANNUITY_INCOME_RATIO": [
+      0.03915,
+      0.4796079999999997
+    ],
+    "LOAN_INCOME_RATIO": [
+      0.597050081081081,
+      12.978273809523824
+    ],
+    "ANNUITY_CREDIT_RATIO": [
+      0.02645906842516416,
+      0.11508191455187922
+    ]
+  },
+  "threshold": 0.1001490131020546,
+  "threshold_float32_hex": "ed1acd3d",
+  "threshold_rule": "highest distinct validation probability with recall >= 0.50; flag if p >= threshold (float32)",
+  "validation": {
+    "inputs": 29,
+    "config": 21,
+    "trees": 573,
+    "cv_roc_auc": 0.6876623452020154,
+    "cv_roc_sd": 0.005472566638366769,
+    "cv_pr_auc": 0.1700335796620967,
+    "cv_pr_sd": 0.004087887881560213,
+    "val_roc_auc": 0.6950139719925322,
+    "val_roc_ci": [
+      0.6877174063503338,
+      0.7023633428786166
+    ],
+    "val_pr_auc": 0.16599856636205712,
+    "val_pr_ci": [
+      0.15883381930093685,
+      0.17347541176615752
+    ],
+    "threshold": 0.1001490131020546,
+    "recall": 0.5001007049345418,
+    "recall_ci": [
+      0.48634524437646126,
+      0.514117917725081
+    ],
+    "precision": 0.1593300821355236,
+    "precision_ci": [
+      0.15366419726334132,
+      0.16467312483448154
+    ],
+    "f1": 0.24166626113192857,
+    "f1_ci": [
+      0.23411990295631446,
+      0.24915481115346497
+    ],
+    "specificity": 0.768275642499602,
+    "share_flagged": 0.2533901336541901,
+    "false_alarms_per_default_caught": 5.276278695126862,
+    "threshold_bootstrap_range": [
+      0.09799100458621979,
+      0.10212298482656479
+    ],
+    "delta_roc_vs_D1": 0.003508479621959215,
+    "delta_roc_ci": [
+      0.0012823311647813863,
+      0.0056646232313268645
+    ],
+    "delta_pr_vs_D1": 0.000861035396846177,
+    "delta_pr_ci": [
+      -0.0013788784382520653,
+      0.0029278935474127015
+    ],
+    "cv_delta_roc_vs_D1": 0.002762287778983552,
+    "folds_better_than_D1": 5.0
+  },
+  "calibration": {
+    "validation": {
+      "brier": 0.0712481444599674,
+      "brier_skill": 0.03993635725921563,
+      "intercept": -0.002359401105532452,
+      "slope": 1.0292800279520962,
+      "mean_predicted": 0.08089739222948261,
+      "observed_rate": 0.08072908198107379
+    },
+    "out_of_fold": {
+      "brier": 0.0712655642775176,
+      "brier_skill": 0.0397016264655945,
+      "intercept": 0.0006147747010577586,
+      "slope": 1.0034615000237035,
+      "mean_predicted": 0.08068526917778458,
+      "observed_rate": 0.08072908198107379
+    },
+    "step2_rule": {
+      "validation_departures": [],
+      "out_of_fold_departures": [],
+      "rule_met": false,
+      "basis": []
+    }
+  },
+  "fairness": [
+    {
+      "attribute": "gender",
+      "groups": "F, M",
+      "DIR": 0.8727294511645511,
+      "DIR_ci": [
+        0.8639880181071303,
+        0.8816102935028237
+      ],
+      "DIR vs reference \u2265 0.80": "within",
+      "EOD": 0.10272324833372021,
+      "EOD_ci": [
+        0.08689179784896417,
+        0.1306732816360773
+      ],
+      "EOD vs reference \u2264 0.10": "outside"
+    },
+    {
+      "attribute": "age_band",
+      "groups": "<25, 25-34, 35-44, 45-54, 55+",
+      "DIR": 0.42312195990587337,
+      "DIR_ci": [
+        0.4031322467657275,
+        0.44444046586515895
+      ],
+      "DIR vs reference \u2265 0.80": "outside",
+      "EOD": 0.6369549929676511,
+      "EOD_ci": [
+        0.5797744739579118,
+        0.6883348824815865
+      ],
+      "EOD vs reference \u2264 0.10": "outside"
+    },
+    {
+      "attribute": "income_type_group",
+      "groups": "Commercial associate / self-employed, Pensioner, State servant, Working",
+      "DIR": 0.6896265047490149,
+      "DIR_ci": [
+        0.6830106262499194,
+        0.6959797476975121
+      ],
+      "DIR vs reference \u2265 0.80": "outside",
+      "EOD": 0.4341837409120951,
+      "EOD_ci": [
+        0.39819514986782456,
+        0.4691478444396593
+      ],
+      "EOD vs reference \u2264 0.10": "outside"
+    }
+  ],
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "n_jobs": 6
+  },
+  "data_sha256": {
+    "repay_v2_features.parquet": "9592f8da125eaf99ae5d558e4abb5e059db8bc885ac550bc557ca6316087080d",
+    "repay_v2_cv_folds.json": "4aea71700f69663775cc4709aff9be33d0abab7c7b21b7e69b2223a0d035e9b9",
+    "repay_v2_split.json": "2da32db1d98d7ac070c7bca0f8e75c590cc50ff1bffe6fd05f55dfb5cd84ed3f"
+  },
+  "run_id": "d3450ef0ae8ea82a",
+  "created": "2026-12-11T21:39:58"
+}

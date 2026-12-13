@@ -1,0 +1,47 @@
+attribute,group,applicants,defaulters,reliable,TPR 95% CI width
+Age band,<25,2430,288,True,0.09514818746713094
+Age band,25-34,14536,1572,True,0.04660161737832169
+Age band,35-44,16865,1415,True,0.051936049212821134
+Age band,45-54,14100,979,True,0.06015875298709761
+Age band,55+,13571,711,True,0.0521543224013119
+Income type,Working,31761,3026,True,0.03503277418697803
+Income type,Commercial associate / self-employed,14352,1090,True,0.059147318826095585
+Income type,State servant,4360,271,True,0.11205840780230059
+Income type,Pensioner,11018,575,True,0.06067206191379376
+Income type,Not working,11,3,False,0.7308547295973515
+Gender,F,40529,2845,True,0.03658981524477678
+Gender,M,20972,2120,True,0.042252467367333235
+age × gender,<25 / F,1321,157,True,
+age × gender,<25 / M,1109,131,True,
+age × gender,25-34 / F,8510,856,True,
+age × gender,25-34 / M,6026,716,True,
+age × gender,35-44 / F,10600,772,True,
+age × gender,35-44 / M,6264,643,True,
+age × gender,45-54 / F,9701,573,True,
+age × gender,45-54 / M,4399,406,True,
+age × gender,55+ / F,10397,487,True,
+age × gender,55+ / M,3174,224,True,
+age × income type,<25 / Working,1522,199,True,
+age × income type,<25 / Commercial associate / self-employed,743,73,False,
+age × income type,<25 / State servant,156,12,False,
+age × income type,<25 / Pensioner,8,3,False,
+age × income type,<25 / Not working,1,1,False,
+age × income type,25-34 / Working,9146,1082,True,
+age × income type,25-34 / Commercial associate / self-employed,4175,387,True,
+age × income type,25-34 / State servant,1156,93,False,
+age × income type,25-34 / Pensioner,56,9,False,
+age × income type,25-34 / Not working,3,1,False,
+age × income type,35-44 / Working,10506,984,True,
+age × income type,35-44 / Commercial associate / self-employed,4734,323,True,
+age × income type,35-44 / State servant,1422,91,False,
+age × income type,35-44 / Pensioner,200,17,False,
+age × income type,35-44 / Not working,3,0,False,
+age × income type,45-54 / Working,8259,612,True,
+age × income type,45-54 / Commercial associate / self-employed,3536,234,True,
+age × income type,45-54 / State servant,1192,57,False,
+age × income type,45-54 / Pensioner,1109,75,False,
+age × income type,45-54 / Not working,4,1,False,
+age × income type,55+ / Working,2328,149,True,
+age × income type,55+ / Commercial associate / self-employed,1164,73,False,
+age × income type,55+ / State servant,434,18,False,
+age × income type,55+ / Pensioner,9645,471,True,

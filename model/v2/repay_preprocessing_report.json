@@ -1,0 +1,472 @@
+{
+  "specification": "repay_feature_dictionary.md, revision 3",
+  "applicants": 307511,
+  "removed": 0,
+  "partitions": {
+    "train": 184506,
+    "validation": 61502,
+    "test": 61503
+  },
+  "default_rate_by_partition": {
+    "train": 0.0807,
+    "validation": 0.0807,
+    "test": 0.0807
+  },
+  "cv_fold_sizes": {
+    "0": 36902,
+    "1": 36901,
+    "2": 36901,
+    "3": 36901,
+    "4": 36901
+  },
+  "feature_sets": {
+    "D1": [
+      "AGE_YEARS",
+      "YEARS_EMPLOYED",
+      "CNT_CHILDREN",
+      "IS_REVOLVING",
+      "ANNUITY_INCOME_RATIO",
+      "LOAN_INCOME_RATIO",
+      "ANNUITY_CREDIT_RATIO",
+      "emp_Working",
+      "emp_Commercial associate / self-employed",
+      "emp_State servant",
+      "emp_Pensioner",
+      "emp_Not working",
+      "edu_Lower secondary",
+      "edu_Secondary",
+      "edu_Incomplete higher",
+      "edu_Higher education"
+    ],
+    "R0": [
+      "AGE_YEARS",
+      "YEARS_EMPLOYED",
+      "CNT_CHILDREN",
+      "IS_REVOLVING",
+      "ANNUITY_INCOME_RATIO",
+      "LOAN_INCOME_RATIO",
+      "ANNUITY_CREDIT_RATIO",
+      "emp_Working",
+      "emp_Commercial associate / self-employed",
+      "emp_State servant",
+      "emp_Pensioner",
+      "emp_Not working",
+      "edu_Lower secondary",
+      "edu_Secondary",
+      "edu_Incomplete higher",
+      "edu_Higher education",
+      "EXT_SOURCE_1",
+      "EXT_SOURCE_2",
+      "EXT_SOURCE_3"
+    ],
+    "R1": [
+      "AGE_YEARS",
+      "YEARS_EMPLOYED",
+      "CNT_CHILDREN",
+      "IS_REVOLVING",
+      "ANNUITY_INCOME_RATIO",
+      "LOAN_INCOME_RATIO",
+      "ANNUITY_CREDIT_RATIO",
+      "emp_Working",
+      "emp_Commercial associate / self-employed",
+      "emp_State servant",
+      "emp_Pensioner",
+      "emp_Not working",
+      "edu_Lower secondary",
+      "edu_Secondary",
+      "edu_Incomplete higher",
+      "edu_Higher education",
+      "bstate_no_bureau_record",
+      "bstate_no_monthly_status",
+      "bstate_no_status_in_window",
+      "bstate_unusable_window",
+      "bstate_clean",
+      "bstate_delinquent",
+      "bureau_available",
+      "b_usable_months",
+      "b_usable_account_months",
+      "b_delinquent_months",
+      "b_delinquent_accounts",
+      "b_delinquent_account_months",
+      "b_worst_status"
+    ],
+    "R2": [
+      "AGE_YEARS",
+      "YEARS_EMPLOYED",
+      "CNT_CHILDREN",
+      "IS_REVOLVING",
+      "ANNUITY_INCOME_RATIO",
+      "LOAN_INCOME_RATIO",
+      "ANNUITY_CREDIT_RATIO",
+      "emp_Working",
+      "emp_Commercial associate / self-employed",
+      "emp_State servant",
+      "emp_Pensioner",
+      "emp_Not working",
+      "edu_Lower secondary",
+      "edu_Secondary",
+      "edu_Incomplete higher",
+      "edu_Higher education",
+      "istate_no_instalment_record",
+      "istate_none_due_in_window",
+      "istate_pending_only",
+      "istate_clean",
+      "istate_late",
+      "inst_available",
+      "i_observed",
+      "i_late",
+      "i_late_rate",
+      "i_max_days_late",
+      "i_avg_days_late",
+      "i_unpaid_overdue"
+    ],
+    "R3": [
+      "AGE_YEARS",
+      "YEARS_EMPLOYED",
+      "CNT_CHILDREN",
+      "IS_REVOLVING",
+      "ANNUITY_INCOME_RATIO",
+      "LOAN_INCOME_RATIO",
+      "ANNUITY_CREDIT_RATIO",
+      "emp_Working",
+      "emp_Commercial associate / self-employed",
+      "emp_State servant",
+      "emp_Pensioner",
+      "emp_Not working",
+      "edu_Lower secondary",
+      "edu_Secondary",
+      "edu_Incomplete higher",
+      "edu_Higher education",
+      "bstate_no_bureau_record",
+      "bstate_no_monthly_status",
+      "bstate_no_status_in_window",
+      "bstate_unusable_window",
+      "bstate_clean",
+      "bstate_delinquent",
+      "bureau_available",
+      "b_usable_months",
+      "b_usable_account_months",
+      "b_delinquent_months",
+      "b_delinquent_accounts",
+      "b_delinquent_account_months",
+      "b_worst_status",
+      "istate_no_instalment_record",
+      "istate_none_due_in_window",
+      "istate_pending_only",
+      "istate_clean",
+      "istate_late",
+      "inst_available",
+      "i_observed",
+      "i_late",
+      "i_late_rate",
+      "i_max_days_late",
+      "i_avg_days_late",
+      "i_unpaid_overdue"
+    ],
+    "R4": [
+      "AGE_YEARS",
+      "YEARS_EMPLOYED",
+      "CNT_CHILDREN",
+      "IS_REVOLVING",
+      "ANNUITY_INCOME_RATIO",
+      "LOAN_INCOME_RATIO",
+      "ANNUITY_CREDIT_RATIO",
+      "emp_Working",
+      "emp_Commercial associate / self-employed",
+      "emp_State servant",
+      "emp_Pensioner",
+      "emp_Not working",
+      "edu_Lower secondary",
+      "edu_Secondary",
+      "edu_Incomplete higher",
+      "edu_Higher education",
+      "proxy_never_borrowed",
+      "proxy_on_time",
+      "proxy_late_1_2",
+      "proxy_late_3plus",
+      "proxy_no_usable_record"
+    ]
+  },
+  "deployable": [
+    "D1"
+  ],
+  "monotone_nonzero": {
+    "b_delinquent_months": 1,
+    "b_delinquent_accounts": 1,
+    "b_delinquent_account_months": 1,
+    "b_worst_status": 1,
+    "i_late": 1,
+    "i_late_rate": 1,
+    "i_max_days_late": 1,
+    "i_avg_days_late": 1,
+    "i_unpaid_overdue": 1
+  },
+  "clip_columns": [
+    "ANNUITY_INCOME_RATIO",
+    "LOAN_INCOME_RATIO",
+    "ANNUITY_CREDIT_RATIO"
+  ],
+  "clip_quantiles": [
+    0.01,
+    0.99
+  ],
+  "years_employed_missing": 55407,
+  "ratio_missing (AMT_ANNUITY missing)": 12,
+  "gender_missing (XNA kept)": 4,
+  "missing_share_train_by_set": {
+    "D1": {
+      "YEARS_EMPLOYED": 0.1796
+    },
+    "R0": {
+      "YEARS_EMPLOYED": 0.1796,
+      "EXT_SOURCE_1": 0.5629,
+      "EXT_SOURCE_2": 0.0021,
+      "EXT_SOURCE_3": 0.1984
+    },
+    "R1": {
+      "YEARS_EMPLOYED": 0.1796,
+      "b_usable_months": 0.7633,
+      "b_usable_account_months": 0.7633,
+      "b_delinquent_months": 0.7633,
+      "b_delinquent_accounts": 0.7633,
+      "b_delinquent_account_months": 0.7633,
+      "b_worst_status": 0.7633
+    },
+    "R2": {
+      "YEARS_EMPLOYED": 0.1796,
+      "i_observed": 0.2932,
+      "i_late": 0.2932,
+      "i_late_rate": 0.2932,
+      "i_max_days_late": 0.2932,
+      "i_avg_days_late": 0.2933,
+      "i_unpaid_overdue": 0.2932
+    },
+    "R3": {
+      "YEARS_EMPLOYED": 0.1796,
+      "b_usable_months": 0.7633,
+      "b_usable_account_months": 0.7633,
+      "b_delinquent_months": 0.7633,
+      "b_delinquent_accounts": 0.7633,
+      "b_delinquent_account_months": 0.7633,
+      "b_worst_status": 0.7633,
+      "i_observed": 0.2932,
+      "i_late": 0.2932,
+      "i_late_rate": 0.2932,
+      "i_max_days_late": 0.2932,
+      "i_avg_days_late": 0.2933,
+      "i_unpaid_overdue": 0.2932
+    },
+    "R4": {
+      "YEARS_EMPLOYED": 0.1796
+    }
+  },
+  "instalment_mismatch": [
+    {
+      "term (years)": 1,
+      "form estimate 1 \u00f7 months": 0.0833,
+      "share of training cash loans below it": 0.872,
+      "below the training minimum": false,
+      "capped by the learned clip": false
+    },
+    {
+      "term (years)": 2,
+      "form estimate 1 \u00f7 months": 0.0417,
+      "share of training cash loans below it": 0.3618,
+      "below the training minimum": false,
+      "capped by the learned clip": false
+    },
+    {
+      "term (years)": 3,
+      "form estimate 1 \u00f7 months": 0.0278,
+      "share of training cash loans below it": 0.0459,
+      "below the training minimum": false,
+      "capped by the learned clip": false
+    },
+    {
+      "term (years)": 4,
+      "form estimate 1 \u00f7 months": 0.0208,
+      "share of training cash loans below it": 0.0,
+      "below the training minimum": true,
+      "capped by the learned clip": true
+    },
+    {
+      "term (years)": 5,
+      "form estimate 1 \u00f7 months": 0.0167,
+      "share of training cash loans below it": 0.0,
+      "below the training minimum": true,
+      "capped by the learned clip": true
+    },
+    {
+      "term (years)": 7,
+      "form estimate 1 \u00f7 months": 0.0119,
+      "share of training cash loans below it": 0.0,
+      "below the training minimum": true,
+      "capped by the learned clip": true
+    },
+    {
+      "term (years)": 10,
+      "form estimate 1 \u00f7 months": 0.0083,
+      "share of training cash loans below it": 0.0,
+      "below the training minimum": true,
+      "capped by the learned clip": true
+    }
+  ],
+  "outputs": {
+    "repay_v2_features.parquet": "13.0 MB",
+    "repay_v2_groups.parquet": "2.0 MB"
+  },
+  "checks_passed": [
+    {
+      "check": "every applicant is in exactly one partition",
+      "detail": "307,511 applicants"
+    },
+    {
+      "check": "split settings are the agreed ones",
+      "detail": ""
+    },
+    {
+      "check": "partition sizes match the split file",
+      "detail": "184,506 / 61,502 / 61,503"
+    },
+    {
+      "check": "default rate is the same in every partition (stratified)",
+      "detail": ""
+    },
+    {
+      "check": "folds only in the training partition",
+      "detail": ""
+    },
+    {
+      "check": "folds are equal in size (\u00b11)",
+      "detail": ""
+    },
+    {
+      "check": "default rate equal across folds (stratified)",
+      "detail": ""
+    },
+    {
+      "check": "folds do not depend on row order",
+      "detail": ""
+    },
+    {
+      "check": "no applicant removed",
+      "detail": ""
+    },
+    {
+      "check": "XNA-gender applicants kept, gender missing in the group table",
+      "detail": "4 applicants"
+    },
+    {
+      "check": "gender is never a model input",
+      "detail": ""
+    },
+    {
+      "check": "exactly one employment level per applicant",
+      "detail": ""
+    },
+    {
+      "check": "exactly one education level per applicant",
+      "detail": ""
+    },
+    {
+      "check": "every form option maps to a training group",
+      "detail": ""
+    },
+    {
+      "check": "YEARS_EMPLOYED missing exactly for pensioners and people not working",
+      "detail": ""
+    },
+    {
+      "check": "no 365243 placeholder survives as a value",
+      "detail": ""
+    },
+    {
+      "check": "no negative tenure",
+      "detail": ""
+    },
+    {
+      "check": "ANNUITY_INCOME_RATIO = this loan's annuity \u00f7 income",
+      "detail": ""
+    },
+    {
+      "check": "ratios missing only where AMT_ANNUITY is missing",
+      "detail": "12 applicants"
+    },
+    {
+      "check": "no infinite values",
+      "detail": ""
+    },
+    {
+      "check": "copied history columns equal the reviewed table",
+      "detail": "11 columns"
+    },
+    {
+      "check": "bureau counts missing exactly when no usable bureau history",
+      "detail": ""
+    },
+    {
+      "check": "instalment counts missing exactly when no usable instalment history",
+      "detail": ""
+    },
+    {
+      "check": "paid instalments used + unpaid overdue = observed, for every applicant with history",
+      "detail": ""
+    },
+    {
+      "check": "i_avg_days_late missing only without history or when every observed instalment is unpaid",
+      "detail": "34 applicants with history but no paid instalment"
+    },
+    {
+      "check": "0 \u2264 i_avg_days_late",
+      "detail": ""
+    },
+    {
+      "check": "proxy follows the bureau state and delinquent months",
+      "detail": ""
+    },
+    {
+      "check": "D1 has no external score, record-derived, proxy, gender or target column",
+      "detail": ""
+    },
+    {
+      "check": "every research set = D1 + its block, nothing else",
+      "detail": ""
+    },
+    {
+      "check": "only D1 is marked deployable",
+      "detail": ""
+    },
+    {
+      "check": "no group-table column is a model input",
+      "detail": ""
+    },
+    {
+      "check": "no ratio, age or tenure has a monotone constraint (decision 10; decision 8 open)",
+      "detail": ""
+    },
+    {
+      "check": "all inputs identical with a shuffled target",
+      "detail": "49 columns"
+    },
+    {
+      "check": "group labels identical with a shuffled target",
+      "detail": ""
+    },
+    {
+      "check": "live prepare() reproduces the training D1 row",
+      "detail": "5,000 applicants, largest difference 0.0e+00"
+    },
+    {
+      "check": "clip limits stable across folds (relative spread < 2%)",
+      "detail": ""
+    },
+    {
+      "check": "original inputs unchanged",
+      "detail": ""
+    },
+    {
+      "check": "saved features read back identically",
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "step": "T1a timing check (repay_v2_training_plan.md, revision 3)",
+  "started": "2026-12-11T19:42:58",
+  "finished": "2026-12-11T19:43:37",
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "physical_cores": 6,
+    "logical_processors": 12,
+    "ram_gb": 16.4,
+    "python": "3.12.4",
+    "executable": "c:\\KULSUM\\Side projects\\creditlens\\.venv\\Scripts\\python.exe",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "n_jobs": 6,
+    "n_jobs_basis": "physical cores (psutil)"
+  },
+  "n_jobs_for_whole_run": 6,
+  "data_fingerprints": {
+    "repay_v2_features.parquet": {
+      "bytes": 12999170,
+      "sha256": "9592f8da125eaf99ae5d558e4abb5e059db8bc885ac550bc557ca6316087080d"
+    },
+    "repay_v2_cv_folds.json": {
+      "bytes": 1476164,
+      "sha256": "4aea71700f69663775cc4709aff9be33d0abab7c7b21b7e69b2223a0d035e9b9"
+    },
+    "repay_v2_split.json": {
+      "bytes": 2460179,
+      "sha256": "2da32db1d98d7ac070c7bca0f8e75c590cc50ff1bffe6fd05f55dfb5cd84ed3f"
+    }
+  },
+  "settings": {
+    "seed": 42,
+    "timing_fold": 0,
+    "inner_early_stopping_share": 0.1,
+    "early_stopping_rounds": 100,
+    "max_trees": 3000
+  },
+  "timed_configurations": {
+    "slowest": {
+      "index": 10,
+      "max_depth": 6,
+      "learning_rate": 0.02,
+      "min_child_weight": 5,
+      "subsample": 0.7,
+      "colsample_bytree": 0.85,
+      "reg_lambda": 3,
+      "gamma": 0
+    },
+    "median": {
+      "index": 12,
+      "max_depth": 5,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "subsample": 0.7,
+      "colsample_bytree": 1.0,
+      "reg_lambda": 10,
+      "gamma": 0.5
+    }
+  },
+  "timings": [
+    {
+      "set": "D1",
+      "inputs": 16,
+      "monotone_constrained": 0,
+      "fit_seconds": 10.3,
+      "best_iteration": 507,
+      "trees_grown": 608,
+      "hit_tree_cap": false,
+      "fold0_roc_auc_sanity_only": 0.6864,
+      "configuration": "slowest",
+      "config_index": 10
+    },
+    {
+      "set": "D1",
+      "inputs": 16,
+      "monotone_constrained": 0,
+      "fit_seconds": 6.85,
+      "best_iteration": 436,
+      "trees_grown": 537,
+      "hit_tree_cap": false,
+      "fold0_roc_auc_sanity_only": 0.6851,
+      "configuration": "median",
+      "config_index": 12
+    },
+    {
+      "set": "R3",
+      "inputs": 41,
+      "monotone_constrained": 9,
+      "fit_seconds": 12.11,
+      "best_iteration": 508,
+      "trees_grown": 609,
+      "hit_tree_cap": false,
+      "fold0_roc_auc_sanity_only": 0.7022,
+      "configuration": "slowest",
+      "config_index": 10
+    },
+    {
+      "set": "R3",
+      "inputs": 41,
+      "monotone_constrained": 9,
+      "fit_seconds": 6.25,
+      "best_iteration": 380,
+      "trees_grown": 481,
+      "hit_tree_cap": false,
+      "fold0_roc_auc_sanity_only": 0.7003,
+      "configuration": "median",
+      "config_index": 12
+    }
+  ],
+  "estimated_seconds_per_fold_fit": {
+    "D1": 8.57,
+    "R0": 8.65,
+    "R1": 8.89,
+    "R2": 8.87,
+    "R3": 9.18,
+    "R4": 8.7
+  },
+  "projected_hours": {
+    "30 configurations": 2.22,
+    "20 configurations": 1.49
+  },
+  "time_limit_hours": 10,
+  "rule_outcome": "keep 30 configurations for every set-up",
+  "search_budget": 30,
+  "note": "The four timing models were discarded; fold-0 AUC is a sanity check only and was not used for any decision.",
+  "checks_passed": [
+    {
+      "check": "running on Windows (the agreed machine, not the cloud workspace)",
+      "detail": "Windows-11-10.0.26300-SP0"
+    },
+    {
+      "check": "pinned versions: xgboost 3.3.0, scikit-learn 1.9.0",
+      "detail": "xgboost 3.3.0, scikit-learn 1.9.0"
+    },
+    {
+      "check": "preprocessing report present and all its checks passed",
+      "detail": "38 checks"
+    },
+    {
+      "check": "one row per applicant",
+      "detail": "307,511 rows"
+    },
+    {
+      "check": "training partition = the training ids in repay_v2_split.json",
+      "detail": "184,506 applicants"
+    },
+    {
+      "check": "no validation or test applicant in the training rows",
+      "detail": ""
+    },
+    {
+      "check": "saved folds: seed 42, 5 folds, stratified on TARGET",
+      "detail": ""
+    },
+    {
+      "check": "saved folds cover exactly the training applicants, once each",
+      "detail": ""
+    },
+    {
+      "check": "cv_fold column agrees with repay_v2_cv_folds.json for every training applicant",
+      "detail": ""
+    },
+    {
+      "check": "validation and test rows carry no fold",
+      "detail": ""
+    },
+    {
+      "check": "D1: 16 input columns, all present",
+      "detail": ""
+    },
+    {
+      "check": "R3: 41 input columns, all present",
+      "detail": ""
+    },
+    {
+      "check": "R3 = D1 + bureau block + instalment block",
+      "detail": ""
+    },
+    {
+      "check": "fold sizes equal (\u00b11) and default rate equal",
+      "detail": ""
+    },
+    {
+      "check": "30 distinct configurations",
+      "detail": ""
+    },
+    {
+      "check": "the two timed configurations differ",
+      "detail": "slowest #10, median #12"
+    },
+    {
+      "check": "inner-training and early-stopping applicants do not overlap",
+      "detail": "132,843 / 14,761"
+    },
+    {
+      "check": "neither overlaps the scored fold",
+      "detail": ""
+    },
+    {
+      "check": "fit applicants are all training-partition applicants outside fold 0",
+      "detail": ""
+    },
+    {
+      "check": "exactly four timing fits",
+      "detail": ""
+    }
+  ]
+}

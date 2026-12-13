@@ -1,0 +1,370 @@
+{
+  "D1": {
+    "validation_roc_auc": 0.691505492370573,
+    "threshold": 0.09870988875627518,
+    "age": {
+      "<25": {
+        "applicants": 2430,
+        "defaulters": 288,
+        "observed_default_rate": 0.11851851851851852,
+        "selection_rate": 0.6094650205761317,
+        "TPR": 0.78125,
+        "FPR": 0.5863678804855276
+      },
+      "25-34": {
+        "applicants": 14536,
+        "defaulters": 1572,
+        "observed_default_rate": 0.1081452944413869,
+        "selection_rate": 0.4395982388552559,
+        "TPR": 0.6653944020356234,
+        "FPR": 0.41221845109534094
+      },
+      "35-44": {
+        "applicants": 16865,
+        "defaulters": 1415,
+        "observed_default_rate": 0.083901571301512,
+        "selection_rate": 0.2825378001778832,
+        "TPR": 0.5307420494699646,
+        "FPR": 0.25980582524271845
+      },
+      "45-54": {
+        "applicants": 14100,
+        "defaulters": 979,
+        "observed_default_rate": 0.06943262411347517,
+        "selection_rate": 0.1802836879432624,
+        "TPR": 0.36363636363636365,
+        "FPR": 0.16660315524731348
+      },
+      "55+": {
+        "applicants": 13571,
+        "defaulters": 711,
+        "observed_default_rate": 0.05239112814088866,
+        "selection_rate": 0.05393854542775035,
+        "TPR": 0.14767932489451477,
+        "FPR": 0.04875583203732504
+      }
+    },
+    "income": {
+      "Working": {
+        "applicants": 31761,
+        "defaulters": 3026,
+        "observed_default_rate": 0.0952740782720947,
+        "selection_rate": 0.3564434369194925,
+        "TPR": 0.5895571711830799,
+        "FPR": 0.33189490168783714
+      },
+      "Commercial associate / self-employed": {
+        "applicants": 14352,
+        "defaulters": 1090,
+        "observed_default_rate": 0.07594760312151616,
+        "selection_rate": 0.23690078037904125,
+        "TPR": 0.4688073394495413,
+        "FPR": 0.21784044638817673
+      },
+      "State servant": {
+        "applicants": 4360,
+        "defaulters": 271,
+        "observed_default_rate": 0.0621559633027523,
+        "selection_rate": 0.12798165137614678,
+        "TPR": 0.33948339483394835,
+        "FPR": 0.11396429444852042
+      },
+      "Pensioner": {
+        "applicants": 11018,
+        "defaulters": 575,
+        "observed_default_rate": 0.05218732982392449,
+        "selection_rate": 0.05717916137229987,
+        "TPR": 0.16521739130434782,
+        "FPR": 0.05123048932299148
+      },
+      "Not working": {
+        "applicants": 11,
+        "defaulters": 3,
+        "observed_default_rate": 0.2727272727272727,
+        "selection_rate": 0.09090909090909091,
+        "TPR": 0.3333333333333333,
+        "FPR": 0.0
+      }
+    },
+    "gender": {
+      "F": {
+        "applicants": 40529,
+        "defaulters": 2845,
+        "observed_default_rate": 0.07019664931283773,
+        "selection_rate": 0.22349428804066224,
+        "TPR": 0.4576449912126538,
+        "FPR": 0.20581679227258254
+      },
+      "M": {
+        "applicants": 20972,
+        "defaulters": 2120,
+        "observed_default_rate": 0.10108716383749762,
+        "selection_rate": 0.32672134274270453,
+        "TPR": 0.5570754716981132,
+        "FPR": 0.30081688945469975
+      }
+    },
+    "calibration_obs_over_pred": {
+      "age_band": {
+        "<25": 0.9440104679886976,
+        "25-34": 1.0153314330472347,
+        "35-44": 0.9991862891156126,
+        "45-54": 0.9908440102344045,
+        "55+": 1.0007651363843806
+      },
+      "income_type_group": {
+        "Working": 1.0020172287790452,
+        "Commercial associate / self-employed": 0.9953772163201599,
+        "State servant": 1.0625700835334992,
+        "Pensioner": 0.9627086271129887,
+        "Not working": 4.200985667704484
+      },
+      "gender": {
+        "F": 0.9218047746859036,
+        "M": 1.12668967544256
+      }
+    },
+    "within_group_auc": {
+      "age_band": {
+        "<25": 0.653048487913684,
+        "25-34": 0.6771929047202941,
+        "35-44": 0.6956330119958375,
+        "45-54": 0.6735878025067068,
+        "55+": 0.6375241429393249
+      },
+      "income_type_group": {
+        "Working": 0.6834673534661782,
+        "Commercial associate / self-employed": 0.683824689151179,
+        "State servant": 0.708811959726347,
+        "Pensioner": 0.643924659330777,
+        "Not working": 0.9166666666666666
+      },
+      "gender": {
+        "F": 0.6868033665954737,
+        "M": 0.6847535069598741
+      }
+    },
+    "gap_decomposition": {
+      "<25 \u2212 55+": {
+        "total gap (log-odds)": 0.9474842548370361,
+        "AGE_YEARS": 0.4891297221183777,
+        "YEARS_EMPLOYED": 0.26894375681877136,
+        "CNT_CHILDREN": -0.019778288900852203,
+        "IS_REVOLVING": -0.07805847376585007,
+        "ANNUITY_INCOME_RATIO": -0.00376825500279665,
+        "LOAN_INCOME_RATIO": -0.013712424784898758,
+        "ANNUITY_CREDIT_RATIO": 0.32882919907569885,
+        "Employment type": 0.009478170424699783,
+        "Education": -0.0335804745554924
+      },
+      "25-34 \u2212 55+": {
+        "total gap (log-odds)": 0.7144355773925781,
+        "AGE_YEARS": 0.39259517192840576,
+        "YEARS_EMPLOYED": 0.1572568416595459,
+        "CNT_CHILDREN": -0.02631859853863716,
+        "IS_REVOLVING": -0.01097828522324562,
+        "ANNUITY_INCOME_RATIO": -0.0021170652471482754,
+        "LOAN_INCOME_RATIO": -0.010302641429007053,
+        "ANNUITY_CREDIT_RATIO": 0.28094208240509033,
+        "Employment type": 0.009365148842334747,
+        "Education": -0.07600811868906021
+      },
+      "Working \u2212 Pensioner": {
+        "total gap (log-odds)": 0.5314180850982666,
+        "AGE_YEARS": 0.2536855936050415,
+        "YEARS_EMPLOYED": 0.07539317011833191,
+        "CNT_CHILDREN": -0.018460769206285477,
+        "IS_REVOLVING": -0.01421000249683857,
+        "ANNUITY_INCOME_RATIO": -0.0015971693210303783,
+        "LOAN_INCOME_RATIO": -0.00565803237259388,
+        "ANNUITY_CREDIT_RATIO": 0.19546690583229065,
+        "Employment type": 0.06885182112455368,
+        "Education": -0.02205398678779602
+      },
+      "Commercial associate / self-employed \u2212 Pensioner": {
+        "total gap (log-odds)": 0.28890156745910645,
+        "AGE_YEARS": 0.25344517827033997,
+        "YEARS_EMPLOYED": 0.08738294243812561,
+        "CNT_CHILDREN": -0.016431115567684174,
+        "IS_REVOLVING": -0.02087811566889286,
+        "ANNUITY_INCOME_RATIO": -0.004277205094695091,
+        "LOAN_INCOME_RATIO": -0.0075666578486561775,
+        "ANNUITY_CREDIT_RATIO": 0.15756390988826752,
+        "Employment type": -0.07633225619792938,
+        "Education": -0.08400557935237885
+      },
+      "M \u2212 F": {
+        "total gap (log-odds)": 0.17379522323608398,
+        "AGE_YEARS": 0.04953158646821976,
+        "YEARS_EMPLOYED": 0.045621104538440704,
+        "CNT_CHILDREN": -0.0041231634095311165,
+        "IS_REVOLVING": 0.004091072827577591,
+        "ANNUITY_INCOME_RATIO": -0.004947107285261154,
+        "LOAN_INCOME_RATIO": -0.011832501739263535,
+        "ANNUITY_CREDIT_RATIO": 0.07706200331449509,
+        "Employment type": 0.008147954940795898,
+        "Education": 0.01024431362748146
+      }
+    }
+  },
+  "setups": {
+    "D1": {
+      "age_band|DIR": 0.41280085721328114,
+      "age_band|EOD": 0.6335706751054853,
+      "age_band|FPR range": 0.5376120484482025,
+      "age_band|TPR range": 0.6335706751054853,
+      "age_band|selection range": 0.5555264751483814,
+      "income_type_group|DIR": 0.6825862737794601,
+      "income_type_group|EOD": 0.4243397798787321,
+      "income_type_group|FPR range": 0.2806644123648457,
+      "income_type_group|TPR range": 0.4243397798787321,
+      "income_type_group|selection range": 0.2992642755471926,
+      "gender|DIR": 0.8670620793740565,
+      "gender|EOD": 0.09943048048545944,
+      "gender|FPR range": 0.09500009718211722,
+      "gender|TPR range": 0.09943048048545944,
+      "gender|selection range": 0.10322705470204219
+    },
+    "R0": {
+      "age_band|DIR": 0.6622085593825916,
+      "age_band|EOD": 0.4126670182841069,
+      "age_band|FPR range": 0.28427546238816936,
+      "age_band|TPR range": 0.4126670182841069,
+      "age_band|selection range": 0.31277630556321234,
+      "income_type_group|DIR": 0.8153546693481881,
+      "income_type_group|EOD": 0.2761631081352912,
+      "income_type_group|FPR range": 0.14845557064766196,
+      "income_type_group|TPR range": 0.2761631081352912,
+      "income_type_group|selection range": 0.17008218014024679,
+      "gender|DIR": 0.9030584287246797,
+      "gender|EOD": 0.10025367244752464,
+      "gender|FPR range": 0.06811437729359085,
+      "gender|TPR range": 0.10025367244752464,
+      "gender|selection range": 0.08114063812017791
+    },
+    "R1": {
+      "age_band|DIR": 0.42312195990587337,
+      "age_band|EOD": 0.6369549929676511,
+      "age_band|FPR range": 0.5239969912278026,
+      "age_band|TPR range": 0.6369549929676511,
+      "age_band|selection range": 0.5442317844908336,
+      "income_type_group|DIR": 0.6896265047490149,
+      "income_type_group|EOD": 0.4341837409120951,
+      "income_type_group|FPR range": 0.27215462043813343,
+      "income_type_group|TPR range": 0.4341837409120951,
+      "income_type_group|selection range": 0.2922040539334243,
+      "gender|DIR": 0.8727294511645511,
+      "gender|EOD": 0.10272324833372021,
+      "gender|FPR range": 0.0902017554806491,
+      "gender|TPR range": 0.10272324833372021,
+      "gender|selection range": 0.09933188582898467
+    },
+    "R2": {
+      "age_band|DIR": 0.4562666286859244,
+      "age_band|EOD": 0.6042106188466949,
+      "age_band|FPR range": 0.48984154574219524,
+      "age_band|TPR range": 0.6042106188466949,
+      "age_band|selection range": 0.5105187987093031,
+      "income_type_group|DIR": 0.7010298255644979,
+      "income_type_group|EOD": 0.41357452800367833,
+      "income_type_group|FPR range": 0.26047684246985064,
+      "income_type_group|TPR range": 0.41357452800367833,
+      "income_type_group|selection range": 0.28019295890551776,
+      "gender|DIR": 0.8885836744369878,
+      "gender|EOD": 0.08214344928209039,
+      "gender|FPR range": 0.07847956516824453,
+      "gender|TPR range": 0.08214344928209039,
+      "gender|selection range": 0.08702673686368467
+    },
+    "R3": {
+      "age_band|DIR": 0.4773423215225272,
+      "age_band|EOD": 0.5922116736990155,
+      "age_band|FPR range": 0.4677433337254031,
+      "age_band|TPR range": 0.5922116736990155,
+      "age_band|selection range": 0.49069202575208026,
+      "income_type_group|DIR": 0.7161724791365469,
+      "income_type_group|EOD": 0.3704434035460789,
+      "income_type_group|FPR range": 0.24611076117618857,
+      "income_type_group|TPR range": 0.3704434035460789,
+      "income_type_group|selection range": 0.2645072594142255,
+      "gender|DIR": 0.8963201355731282,
+      "gender|EOD": 0.0733901106621665,
+      "gender|FPR range": 0.0733901106621665,
+      "gender|TPR range": 0.06897237788904731,
+      "gender|selection range": 0.08145964427804486
+    }
+  },
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 42
+  },
+  "reliability_rule": {
+    "min_applicants": 1000,
+    "min_defaulters": 100
+  },
+  "test_partition_loaded": false,
+  "models_retrained": false,
+  "mitigation_applied": false,
+  "checks_passed": [
+    {
+      "check": "T2 was the real run (not the smoke test) and never loaded the test partition",
+      "detail": "run d3450ef0ae8ea82a"
+    },
+    {
+      "check": "features file identical to the one T1a/T2 used (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "only validation rows loaded",
+      "detail": "61,502 applicants"
+    },
+    {
+      "check": "predictions, features and groups cover the same applicants",
+      "detail": ""
+    },
+    {
+      "check": "labels agree",
+      "detail": ""
+    },
+    {
+      "check": "D1: saved threshold reproduces \u224850% recall",
+      "detail": "t = 0.098710, recall 0.5001"
+    },
+    {
+      "check": "R0: saved threshold reproduces \u224850% recall",
+      "detail": "t = 0.125248, recall 0.5001"
+    },
+    {
+      "check": "R1: saved threshold reproduces \u224850% recall",
+      "detail": "t = 0.100149, recall 0.5001"
+    },
+    {
+      "check": "R2: saved threshold reproduces \u224850% recall",
+      "detail": "t = 0.101147, recall 0.5001"
+    },
+    {
+      "check": "R3: saved threshold reproduces \u224850% recall",
+      "detail": "t = 0.103116, recall 0.5001"
+    },
+    {
+      "check": "re-scoring the saved D1 model reproduces the T2 validation predictions",
+      "detail": "max difference 1.5e-08"
+    },
+    {
+      "check": "group FPRs recomputed here equal the T2 fairness table",
+      "detail": ""
+    },
+    {
+      "check": "SHAP values add up to the model's log-odds for every applicant",
+      "detail": ""
+    },
+    {
+      "check": "SHAP importance on the T2 sample matches the stored T2 table",
+      "detail": ""
+    },
+    {
+      "check": "DIR and EOD for gender and age reproduce the T2 fairness table for all set-ups",
+      "detail": ""
+    }
+  ]
+}

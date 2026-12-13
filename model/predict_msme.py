@@ -23,6 +23,16 @@
 # converted to percentage points of risk that add up to the applicant's risk.
 # Recourse: single changes the owner controls; every health option is
 # re-scored with the model before it is shown.
+#
+# Model version (switch, default v1):
+#   LENDISI_MSME_MODEL=v1  the live model (model/msme_model.json, msme_features.pkl)
+#   LENDISI_MSME_MODEL=v2  the v2 development candidate (model/v2/msme_v2_candidate_*):
+#                          same 12 ratios built by the shared prepare() in
+#                          model/v2/msme_features.py, line 0.0775, and grouped
+#                          explanations (profitability, liquidity, leverage).
+#   Set it as an environment variable, or as a top-level key in
+#   .streamlit/secrets.toml (Streamlit exposes those as environment variables).
+#   v1 stays the default until v2's integration checks pass.
 # ============================================================
 
 import functools
@@ -36,8 +46,24 @@ import pandas as pd
 from model.train_msme_model import READABLE, ratios_from_accounts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(HERE, "msme_model.json")
-INFO_PATH = os.path.join(HERE, "msme_features.pkl")
+V2_DIR = os.path.join(HERE, "v2")
+PATHS = {
+    "v1": (os.path.join(HERE, "msme_model.json"), os.path.join(HERE, "msme_features.pkl")),
+    "v2": (os.path.join(V2_DIR, "msme_v2_candidate_model.json"), os.path.join(V2_DIR, "msme_v2_candidate_info.json")),
+}
+TEST_SAMPLE = {"v1": os.path.join(HERE, "msme_X_test.csv"),
+               "v2": os.path.join(V2_DIR, "msme_v2_candidate_X_test.csv")}
+GROUP_LABELS = {"Profitability": "Profitability", "Liquidity": "Liquidity", "Leverage": "Borrowing level"}
+
+
+def model_version() -> str:
+    """'v1' (default, live) or 'v2' (development candidate), from LENDISI_MSME_MODEL."""
+    v = os.environ.get("LENDISI_MSME_MODEL", "v1").strip().lower()
+    return v if v in PATHS else "v1"
+
+
+# Kept for code that reads these names; they always point at the selected version
+MODEL_PATH, INFO_PATH = PATHS[model_version()]
 
 DSCR_MIN = 1.25
 MAX_TERM_YEARS = 7
@@ -57,25 +83,55 @@ SHORT_LABELS = {
 PERCENT = {"NP_TA", "TL_TA", "WC_TA", "OP_TA", "NP_SALES", "OP_SALES", "CL_TA"}
 
 
-def available() -> bool:
-    return os.path.exists(MODEL_PATH) and os.path.exists(INFO_PATH)
+def available(version: str = None) -> bool:
+    m, i = PATHS[version or model_version()]
+    return os.path.exists(m) and os.path.exists(i)
 
 
-@functools.lru_cache(maxsize=2)
-def _bundle(stamp):
+def _v2_info(raw: dict) -> dict:
+    """The v2 candidate's JSON in the shape the app reads (features, threshold, metrics).
+    Main evidence is cross-validation and validation; the test numbers are exploratory."""
+    dev, val = raw["development_evidence"], raw["development_evidence"]["validation_at_line"]
+    t, fair = raw["test_exploratory"], raw["fairness"]
+    m = {
+        "roc_auc": t["at_line"]["ROC-AUC"], "pr_auc": t["at_line"]["PR-AUC"],
+        "cv_auc_mean": dev["cv_5x5_roc_auc_mean"], "cv_auc_std": dev["cv_5x5_roc_auc_sd"],
+        "cv_pr_auc_mean": dev["cv_5x5_pr_auc_mean"], "cv_pr_auc_std": dev["cv_5x5_pr_auc_sd"],
+        "val_roc_auc": val["ROC-AUC"], "val_pr_auc": val["PR-AUC"], "val_recall": val["recall"],
+        "val_precision": val["precision"], "val_flagged": val["flagged"],
+        "recall": t["at_line"]["recall"], "precision": t["at_line"]["precision"], "f1": t["at_line"]["F1"],
+        "accuracy": t["accuracy"], "approval_rate": t["approval_rate"], "bankrupt_rate_test": t["bankrupt_rate"],
+        "false_alarms_per_catch": t["at_line"]["false alarms per failure caught"],
+        "brier_skill": t["at_line"]["Brier skill score"],
+        "DIR_small_large": fair["test"]["DIR"], "EOD_small_large": fair["test"]["EOD"],
+        "DIR_small_large_val": fair["validation"]["DIR"], "EOD_small_large_val": fair["validation"]["EOD"],
+        "EOD_ci_val": fair["validation"]["EOD_ci95"], "EOD_ci_test": fair["test"]["EOD_ci95"],
+    }
+    return {**raw, "version": "v2", "metrics": m, "fairness_result": fair["result"]}
+
+
+@functools.lru_cache(maxsize=4)
+def _bundle(version, stamp):
     from xgboost import XGBClassifier
+    model_path, info_path = PATHS[version]
     model = XGBClassifier()
-    model.load_model(MODEL_PATH)
-    info = joblib.load(INFO_PATH)
+    model.load_model(model_path)
+    if version == "v2":
+        from model.v2.msme_features import load_info
+        info = _v2_info(load_info(info_path))
+    else:
+        info = {**joblib.load(info_path), "version": "v1"}
     return model, info
 
 
-def load_bundle():
-    return _bundle((os.path.getmtime(MODEL_PATH), os.path.getmtime(INFO_PATH)))
+def load_bundle(version: str = None):
+    version = version or model_version()
+    model_path, info_path = PATHS[version]
+    return _bundle(version, (os.path.getmtime(model_path), os.path.getmtime(info_path)))
 
 
-def risk_limit_pct() -> float:
-    _, info = load_bundle()
+def risk_limit_pct(version: str = None) -> float:
+    _, info = load_bundle(version)
     return info["threshold"] * 100
 
 
@@ -108,23 +164,46 @@ def validate(f: dict) -> list:
     return errors
 
 
-def _ratio_frame(acc: dict, features) -> pd.DataFrame:
-    r = ratios_from_accounts(acc["revenue"], acc["operating_profit"], acc["net_profit"], acc["total_assets"],
-                             acc["total_liabilities"], acc["current_assets"], acc["current_liabilities"],
-                             acc["inventory"])
-    return pd.DataFrame([r])[features]
+ACCOUNT_KEYS = ("revenue", "operating_profit", "net_profit", "total_assets", "total_liabilities",
+                "current_assets", "current_liabilities", "inventory")
 
 
-def _p_bankrupt(acc: dict) -> float:
-    model, info = load_bundle()
-    return float(model.predict_proba(_ratio_frame(acc, info["features"]))[0, 1])
+def _ratio_frame(acc: dict, info: dict) -> pd.DataFrame:
+    """The model's input row. v2 uses the shared prepare() that training used; v1 its own ratios."""
+    if info.get("version") == "v2":
+        from model.v2.msme_features import prepare
+        return prepare({k: acc[k] for k in ACCOUNT_KEYS}, info)
+    r = ratios_from_accounts(*(acc[k] for k in ACCOUNT_KEYS))
+    return pd.DataFrame([r])[info["features"]]
 
 
-def _shap_points(X: pd.DataFrame):
+def _p_bankrupt(acc: dict, version: str = None) -> float:
+    model, info = load_bundle(version)
+    return float(model.predict_proba(_ratio_frame(acc, info))[0, 1])
+
+
+def _grouped(rows: list, info: dict) -> list:
+    """Per-ratio SHAP rows → grouped reasons (TreeSHAP values add up). Each group keeps its
+    ratios underneath, and says whether they pulled in opposite directions."""
+    from model.v2.msme_features import group_contributions
+    by_name = {r["feature"]: r for r in rows}
+    out = []
+    for g in group_contributions({r["feature"]: r["points"] for r in rows}, info["explanation_groups"], tol=0.05):
+        members = [by_name[f] for f, _ in g["members"]]
+        if g["name"] in info["explanation_groups"]:
+            out.append({"feature": g["name"], "label": GROUP_LABELS.get(g["name"], g["name"]), "value": "",
+                        "long": "; ".join(m["long"] for m in members), "points": g["value"],
+                        "members": members, "mixed": g["mixed"], "group": True})
+        else:                       # a ratio shown on its own (revenue ÷ assets, inventory days)
+            out.append({**members[0], "members": [members[0]], "mixed": False, "group": False})
+    return out
+
+
+def _shap_points(X: pd.DataFrame, version: str = None):
     """TreeSHAP in percentage points of failure risk (positive = raised the
     risk). base + sum(points) = the applicant's risk %."""
     import xgboost as xgb
-    model, info = load_bundle()
+    model, info = load_bundle(version)
     booster = model.get_booster()
     # Use the same trees as predict_proba (training stopped early at best_iteration)
     best = getattr(model, "best_iteration", None)
@@ -152,7 +231,7 @@ def dscr_of(acc: dict, loan: float, term_years: float, existing_monthly: float):
     return (acc["operating_profit"] / annual_service if annual_service > 0 else float("inf")), instal
 
 
-def _health_options(acc: dict, thr: float) -> list:
+def _health_options(acc: dict, thr: float, version: str = None) -> list:
     """Smallest single change that brings the failure risk under the limit,
     each verified with the model. Holding everything else the same."""
     opts = []
@@ -162,7 +241,7 @@ def _health_options(acc: dict, thr: float) -> list:
             a = apply(dict(acc), x)
             if a is None:
                 continue
-            if _p_bankrupt(a) < thr:
+            if _p_bankrupt(a, version) < thr:
                 return x, a
         return None, None
 
@@ -253,13 +332,14 @@ def _dscr_options(acc: dict, loan: float, years: float, existing: float) -> list
     return opts
 
 
-def assess(f: dict) -> dict:
-    """Full MSME assessment for the form values f (all RM, per year except monthly repayments)."""
-    model, info = load_bundle()
+def assess(f: dict, version: str = None) -> dict:
+    """Full MSME assessment for the form values f (all RM, per year except monthly repayments).
+    version: 'v1' or 'v2'; None = the switch (LENDISI_MSME_MODEL, default v1)."""
+    version = version or model_version()
+    model, info = load_bundle(version)
     thr = info["threshold"]
-    acc = {k: float(f[k]) for k in ("revenue", "operating_profit", "net_profit", "total_assets", "total_liabilities",
-                                     "current_assets", "current_liabilities", "inventory")}
-    X = _ratio_frame(acc, info["features"])
+    acc = {k: float(f[k]) for k in ACCOUNT_KEYS}
+    X = _ratio_frame(acc, info)
     p = float(model.predict_proba(X)[0, 1])
     health_ok = p < thr
 
@@ -267,10 +347,11 @@ def assess(f: dict) -> dict:
     dscr, instal = dscr_of(acc, loan, years, existing)
     dscr_ok = dscr >= DSCR_MIN
 
-    base, factors = _shap_points(X)
+    base, ratio_factors = _shap_points(X, version)
+    factors = _grouped(ratio_factors, info) if version == "v2" else ratio_factors
     options = []
     if not health_ok:
-        options += _health_options(acc, thr)
+        options += _health_options(acc, thr, version)
     if not dscr_ok:
         options += _dscr_options(acc, loan, years, existing)
     for i, o in enumerate(options):
@@ -281,7 +362,7 @@ def assess(f: dict) -> dict:
         "approved": health_ok and dscr_ok, "health_ok": health_ok, "dscr_ok": dscr_ok,
         "p_bankrupt": p, "risk_pct": p * 100, "limit_pct": thr * 100, "threshold": thr,
         "dscr": dscr, "dscr_min": DSCR_MIN, "instalment": instal, "decline_reasons": reasons,
-        "shap_base": base, "shap": factors, "options": options,
+        "shap_base": base, "shap": factors, "shap_ratios": ratio_factors, "options": options,
         "ratios": {c: float(X.iloc[0][c]) for c in info["features"]},
-        "metrics": info["metrics"],
+        "metrics": info["metrics"], "model_version": version,
     }

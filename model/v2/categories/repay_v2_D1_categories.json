@@ -1,0 +1,18 @@
+{
+  "model": "D1",
+  "status": "candidate (not closed)",
+  "rule": "Low: p < m; Moderate: m <= p < t; Elevated: p >= t (float32 comparisons)",
+  "m": 0.08072908222675323,
+  "m_float32_hex": "4a55a53d",
+  "m_source": "training labels only: 14895 defaulters / 184506 (repay_v2_features.parquet, partition == train)",
+  "t": 0.09870988875627518,
+  "t_float32_hex": "6928ca3d",
+  "t_source": "read unchanged from repay_v2_D1_info.json",
+  "reference_file": "repay_v2_D1_reference.npy",
+  "reference_sha256": "14ed4d71996477737aeb5454ae91ca1f8c95f0ca841430e274f00ae98a6a6658",
+  "reference_population": "this model's own validation predictions (61,502); ranks are not comparable across models",
+  "rank_rule": "share of reference values strictly below p (searchsorted, side=left)",
+  "display_rule": "round(rank*10) as 'about k in 10'; rank < 0.10 'lower than most'; rank > 0.90 'higher than most'",
+  "meaning": "research-defined relative categories for Home Credit borrowers; not financial risk standards; not calibrated to Malaysian applicants",
+  "run_id": "d001319f1b4848d2"
+}

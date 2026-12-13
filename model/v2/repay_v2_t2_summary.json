@@ -1,0 +1,342 @@
+{
+  "step": "T1b + T2 (repay_v2_training_plan.md, revision 3)",
+  "smoke_test": false,
+  "started": "2026-12-11T19:59:00",
+  "finished": "2026-12-11T21:39:58",
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "n_jobs": 6
+  },
+  "run_id": "d3450ef0ae8ea82a",
+  "budget": 30,
+  "bootstrap_resamples": 2000,
+  "test_partition_loaded": false,
+  "checks_passed": [
+    {
+      "check": "same machine as T1a",
+      "detail": "LAPTOP-R3CTUN5K"
+    },
+    {
+      "check": "Windows, xgboost 3.3.0, scikit-learn 1.9.0",
+      "detail": ""
+    },
+    {
+      "check": "n_jobs fixed by T1a",
+      "detail": "6"
+    },
+    {
+      "check": "data files identical to T1a (SHA-256)",
+      "detail": ""
+    },
+    {
+      "check": "30 saved configurations; budget from T1a rule",
+      "detail": "budget 30 (keep 30 configurations for every set-up)"
+    },
+    {
+      "check": "only train and validation rows loaded",
+      "detail": "246,008 rows"
+    },
+    {
+      "check": "training rows = split training ids",
+      "detail": "184,506"
+    },
+    {
+      "check": "validation rows = split validation ids",
+      "detail": "61,502"
+    },
+    {
+      "check": "folds = saved folds for every training applicant",
+      "detail": ""
+    },
+    {
+      "check": "group table aligned",
+      "detail": ""
+    },
+    {
+      "check": "D1: columns present",
+      "detail": "16 inputs"
+    },
+    {
+      "check": "R0: columns present",
+      "detail": "19 inputs"
+    },
+    {
+      "check": "R1: columns present",
+      "detail": "29 inputs"
+    },
+    {
+      "check": "R2: columns present",
+      "detail": "28 inputs"
+    },
+    {
+      "check": "R3: columns present",
+      "detail": "41 inputs"
+    },
+    {
+      "check": "R4: columns present",
+      "detail": "21 inputs"
+    },
+    {
+      "check": "fold 0: inner / early-stopping / scored applicants disjoint, all training-partition",
+      "detail": "132,843 / 14,761 / 36,902"
+    },
+    {
+      "check": "fold 1: inner / early-stopping / scored applicants disjoint, all training-partition",
+      "detail": "132,844 / 14,761 / 36,901"
+    },
+    {
+      "check": "fold 2: inner / early-stopping / scored applicants disjoint, all training-partition",
+      "detail": "132,844 / 14,761 / 36,901"
+    },
+    {
+      "check": "fold 3: inner / early-stopping / scored applicants disjoint, all training-partition",
+      "detail": "132,844 / 14,761 / 36,901"
+    },
+    {
+      "check": "fold 4: inner / early-stopping / scored applicants disjoint, all training-partition",
+      "detail": "132,844 / 14,761 / 36,901"
+    },
+    {
+      "check": "saved fits come from this exact run set-up (same data, configurations, settings)",
+      "detail": ""
+    },
+    {
+      "check": "no fit saved twice",
+      "detail": ""
+    },
+    {
+      "check": "search complete: every set-up \u00d7 configuration \u00d7 fold saved once",
+      "detail": "900 fits"
+    },
+    {
+      "check": "D1: final model has the chosen number of trees",
+      "detail": "561"
+    },
+    {
+      "check": "D1: out-of-fold refits reproduce the saved fold AUCs",
+      "detail": "max diff 0.0e+00"
+    },
+    {
+      "check": "R0: final model has the chosen number of trees",
+      "detail": "589"
+    },
+    {
+      "check": "R0: out-of-fold refits reproduce the saved fold AUCs",
+      "detail": "max diff 0.0e+00"
+    },
+    {
+      "check": "R1: final model has the chosen number of trees",
+      "detail": "573"
+    },
+    {
+      "check": "R1: out-of-fold refits reproduce the saved fold AUCs",
+      "detail": "max diff 0.0e+00"
+    },
+    {
+      "check": "R2: final model has the chosen number of trees",
+      "detail": "217"
+    },
+    {
+      "check": "R2: out-of-fold refits reproduce the saved fold AUCs",
+      "detail": "max diff 0.0e+00"
+    },
+    {
+      "check": "R3: final model has the chosen number of trees",
+      "detail": "545"
+    },
+    {
+      "check": "R3: out-of-fold refits reproduce the saved fold AUCs",
+      "detail": "max diff 0.0e+00"
+    },
+    {
+      "check": "R4: final model has the chosen number of trees",
+      "detail": "527"
+    },
+    {
+      "check": "R4: out-of-fold refits reproduce the saved fold AUCs",
+      "detail": "max diff 0.0e+00"
+    },
+    {
+      "check": "predictions are 32-bit",
+      "detail": ""
+    },
+    {
+      "check": "D1: recall at t \u2265 0.50 and at the next higher distinct value < 0.50",
+      "detail": "t = 0.098710: 0.5001; next 0.098711: 0.4999"
+    },
+    {
+      "check": "D1: t = score of the 2,483th highest-scored defaulter",
+      "detail": ""
+    },
+    {
+      "check": "D1: everyone at or above t flagged, nobody below",
+      "detail": ""
+    },
+    {
+      "check": "R0: recall at t \u2265 0.50 and at the next higher distinct value < 0.50",
+      "detail": "t = 0.125248: 0.5001; next 0.125278: 0.4999"
+    },
+    {
+      "check": "R0: t = score of the 2,483th highest-scored defaulter",
+      "detail": ""
+    },
+    {
+      "check": "R0: everyone at or above t flagged, nobody below",
+      "detail": ""
+    },
+    {
+      "check": "R1: recall at t \u2265 0.50 and at the next higher distinct value < 0.50",
+      "detail": "t = 0.100149: 0.5001; next 0.100151: 0.4999"
+    },
+    {
+      "check": "R1: t = score of the 2,483th highest-scored defaulter",
+      "detail": ""
+    },
+    {
+      "check": "R1: everyone at or above t flagged, nobody below",
+      "detail": ""
+    },
+    {
+      "check": "R2: recall at t \u2265 0.50 and at the next higher distinct value < 0.50",
+      "detail": "t = 0.101147: 0.5001; next 0.101150: 0.4999"
+    },
+    {
+      "check": "R2: t = score of the 2,483th highest-scored defaulter",
+      "detail": ""
+    },
+    {
+      "check": "R2: everyone at or above t flagged, nobody below",
+      "detail": ""
+    },
+    {
+      "check": "R3: recall at t \u2265 0.50 and at the next higher distinct value < 0.50",
+      "detail": "t = 0.103116: 0.5001; next 0.103118: 0.4999"
+    },
+    {
+      "check": "R3: t = score of the 2,483th highest-scored defaulter",
+      "detail": ""
+    },
+    {
+      "check": "R3: everyone at or above t flagged, nobody below",
+      "detail": ""
+    },
+    {
+      "check": "R4: recall at t \u2265 0.50 and at the next higher distinct value < 0.50",
+      "detail": "t = 0.099944: 0.5001; next 0.099946: 0.4999"
+    },
+    {
+      "check": "R4: t = score of the 2,483th highest-scored defaulter",
+      "detail": ""
+    },
+    {
+      "check": "R4: everyone at or above t flagged, nobody below",
+      "detail": ""
+    },
+    {
+      "check": "D1: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "D1: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "D1: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R0: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R0: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R0: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R0: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R1: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R1: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R1: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R1: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R2: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R2: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R2: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R2: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R3: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R3: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R3: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R3: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R4: AUC / PR-AUC agree with scikit-learn",
+      "detail": ""
+    },
+    {
+      "check": "R4: DIR / EOD by gender agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R4: DIR / EOD by age_band agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "R4: DIR / EOD by income_type_group agree with fairlearn",
+      "detail": ""
+    },
+    {
+      "check": "SHAP values add up to the model output (log-odds)",
+      "detail": ""
+    }
+  ]
+}

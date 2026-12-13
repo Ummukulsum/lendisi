@@ -1,0 +1,163 @@
+{
+  "set": "cash_R0",
+  "product": "cash",
+  "feature_set": "R0",
+  "features": [
+    "LOAN_INCOME_RATIO",
+    "TERM_MONTHS",
+    "AGE_YEARS",
+    "YEARS_EMPLOYED",
+    "CNT_CHILDREN",
+    "emp_Working",
+    "emp_Commercial associate / self-employed",
+    "emp_State servant",
+    "emp_Pensioner",
+    "emp_Not working",
+    "edu_Lower secondary",
+    "edu_Secondary",
+    "edu_Incomplete higher",
+    "edu_Higher education",
+    "EXT_SOURCE_1",
+    "EXT_SOURCE_2",
+    "EXT_SOURCE_3"
+  ],
+  "trained_on": {
+    "datasets": [
+      "cash"
+    ],
+    "years_back_ge1_only": false,
+    "rows": 229841
+  },
+  "configuration_index": 19,
+  "params": {
+    "max_depth": 5,
+    "learning_rate": 0.08,
+    "min_child_weight": 5,
+    "subsample": 0.85,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 3,
+    "gamma": 0.5
+  },
+  "n_trees": 161,
+  "xgboost_fixed": {
+    "objective": "binary:logistic",
+    "tree_method": "hist",
+    "random_state": 42,
+    "n_jobs": 6,
+    "scale_pos_weight": 1.0,
+    "monotone_constraints": null
+  },
+  "clip_limits": {
+    "LOAN_INCOME_RATIO": [
+      0.2235294117647059,
+      12.5
+    ]
+  },
+  "line": {
+    "rule": "P4: lowest distinct validation p with share(p >= t) <= q",
+    "q": 0.30461928028506663,
+    "t": 0.34800660610198975,
+    "t_float32_hex": "ec2db23e",
+    "share_less_likely": 0.3046160668866657,
+    "share_next_lower": 0.30462911030821604,
+    "tied_at_t": 1,
+    "tied_refused": 1,
+    "recall_of_refusals": 0.519341667718988,
+    "precision": 0.5283035026119722,
+    "f1": 0.5237842542081467,
+    "specificity": 0.7917973917973918,
+    "false_less_likely_per_refusal_caught": 0.892851353541903,
+    "context_youden_t": 0.30675017833709717,
+    "context_share_at_0.5": 0.14380372259251048,
+    "context_recall_at_0.5": 0.298312076440628
+  },
+  "cv": {
+    "cv_roc_auc": 0.714902951891329,
+    "cv_roc_sd": 0.0017447212140904729,
+    "cv_pr_auc": 0.5474027049092647,
+    "cv_pr_sd": 0.005484214330256585,
+    "best_cv_roc_auc": 0.7153721778703971,
+    "n_within_tolerance": 6
+  },
+  "validation": {
+    "product": "cash",
+    "role": "research reference",
+    "inputs": 17,
+    "training_rows": 229841,
+    "config": 19,
+    "trees": 161,
+    "cv_roc_auc": 0.714902951891329,
+    "cv_roc_sd": 0.0017447212140904729,
+    "cv_pr_auc": 0.5474027049092647,
+    "cv_pr_sd": 0.005484214330256585,
+    "roc_auc": 0.7144134263341234,
+    "roc_auc_ci": [
+      0.708393717276753,
+      0.7199816824478873
+    ],
+    "pr_auc": 0.5512541440127388,
+    "pr_auc_ci": [
+      0.540891683691779,
+      0.5619379567263644
+    ],
+    "brier": 0.1847968099595547,
+    "brier_ci": [
+      0.1827437342857898,
+      0.18700207204361344
+    ],
+    "share_less_likely": 0.3046160668866657,
+    "share_less_likely_ci": [
+      0.2991842445179465,
+      0.30982917512904257
+    ],
+    "recall_of_refusals": 0.519341667718988,
+    "recall_of_refusals_ci": [
+      0.5087696863523335,
+      0.5294993062527203
+    ],
+    "precision": 0.5283035026119722,
+    "precision_ci": [
+      0.5190477133911219,
+      0.5377795444876524
+    ],
+    "brier_skill": 0.13586409641164876,
+    "client_weighted_roc_auc": 0.6994866017939727,
+    "client_weighted_brier": 0.15898525789570897,
+    "client_weighted_share_less_likely": 0.28331759517625027,
+    "roc_auc_yb0": 0.7281338437172465,
+    "roc_auc_yb0_ci": [
+      0.7195351192775059,
+      0.7364335934556592
+    ],
+    "share_less_likely_yb0": 0.5017227913814489,
+    "roc_auc_yb_ge1": 0.6588682265814225,
+    "roc_auc_yb_ge1_ci": [
+      0.650434110237896,
+      0.6672234900846878
+    ],
+    "share_less_likely_yb_ge1": 0.2264663023679417,
+    "line_t": 0.34800660610198975,
+    "line_t_stability_ci": [
+      0.344594556838274,
+      0.3513706922531128
+    ],
+    "line_t_stability_range": [
+      0.3426901400089264,
+      0.355165958404541
+    ],
+    "cv_diff_roc_vs_D": 0.022755913279723927,
+    "cv_folds_beating_D": 5.0,
+    "diff_roc_auc_vs_D": 0.02476095040181414,
+    "diff_roc_auc_vs_D_ci": [
+      0.021223396894612216,
+      0.028222321561042842
+    ],
+    "diff_pr_auc_vs_D": 0.03372623336309721,
+    "diff_pr_auc_vs_D_ci": [
+      0.02892390145947551,
+      0.03842571409089641
+    ]
+  },
+  "model_file": "approval_v2_cash_R0_model.json",
+  "model_sha256": "3960da199b440c72fb4881ad4d45e8743842b2861018bdd4bff98a60f2b37998"
+}

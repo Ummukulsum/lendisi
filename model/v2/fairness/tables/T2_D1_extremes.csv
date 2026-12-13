@@ -1,0 +1,4 @@
+attribute,highest FPR (repayers flagged),lowest FPR,highest FNR (defaulters missed),lowest FNR,FPR range,FNR range,groups left out (unreliable)
+Age band,<25 (0.586),55+ (0.049),55+ (0.852),<25 (0.219),0.5376120484482025,0.6335706751054853,none
+Income type,Working (0.332),Pensioner (0.051),Pensioner (0.835),Working (0.410),0.2806644123648457,0.42433977987873217,Not working
+Gender,M (0.301),F (0.206),F (0.542),M (0.443),0.09500009718211722,0.09943048048545944,none

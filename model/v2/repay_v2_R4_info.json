@@ -1,0 +1,217 @@
+{
+  "set": "R4",
+  "role": "research only (never deployed)",
+  "status": "T2 result, not closed: awaiting review (plan section 10)",
+  "features": [
+    "AGE_YEARS",
+    "YEARS_EMPLOYED",
+    "CNT_CHILDREN",
+    "IS_REVOLVING",
+    "ANNUITY_INCOME_RATIO",
+    "LOAN_INCOME_RATIO",
+    "ANNUITY_CREDIT_RATIO",
+    "emp_Working",
+    "emp_Commercial associate / self-employed",
+    "emp_State servant",
+    "emp_Pensioner",
+    "emp_Not working",
+    "edu_Lower secondary",
+    "edu_Secondary",
+    "edu_Incomplete higher",
+    "edu_Higher education",
+    "proxy_never_borrowed",
+    "proxy_on_time",
+    "proxy_late_1_2",
+    "proxy_late_3plus",
+    "proxy_no_usable_record"
+  ],
+  "monotone_constraints": {},
+  "config_index": 21,
+  "params": {
+    "max_depth": 3,
+    "learning_rate": 0.08,
+    "min_child_weight": 1,
+    "subsample": 1.0,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 10,
+    "gamma": 0
+  },
+  "n_trees": 527,
+  "selection": {
+    "config": 21,
+    "n_trees": 527,
+    "cv_roc_auc": 0.6874667916694964,
+    "cv_roc_sd": 0.005465459050982423,
+    "cv_pr_auc": 0.1700264652856267,
+    "cv_pr_sd": 0.0038665116447534277,
+    "within_tie_band": 1,
+    "best_mean_roc_auc": 0.6874667916694964
+  },
+  "clip_columns": [
+    "ANNUITY_INCOME_RATIO",
+    "LOAN_INCOME_RATIO",
+    "ANNUITY_CREDIT_RATIO"
+  ],
+  "clip_limits": {
+    "ANNUITY_INCOME_RATIO": [
+      0.03915,
+      0.4796079999999997
+    ],
+    "LOAN_INCOME_RATIO": [
+      0.597050081081081,
+      12.978273809523824
+    ],
+    "ANNUITY_CREDIT_RATIO": [
+      0.02645906842516416,
+      0.11508191455187922
+    ]
+  },
+  "threshold": 0.09994437545537949,
+  "threshold_float32_hex": "a3afcc3d",
+  "threshold_rule": "highest distinct validation probability with recall >= 0.50; flag if p >= threshold (float32)",
+  "validation": {
+    "inputs": 21,
+    "config": 21,
+    "trees": 527,
+    "cv_roc_auc": 0.6874667916694964,
+    "cv_roc_sd": 0.005465459050982423,
+    "cv_pr_auc": 0.1700264652856267,
+    "cv_pr_sd": 0.0038665116447534277,
+    "val_roc_auc": 0.6956764386451664,
+    "val_roc_ci": [
+      0.688292143385689,
+      0.7031025574120234
+    ],
+    "val_pr_auc": 0.16660688359101788,
+    "val_pr_ci": [
+      0.1592875384510777,
+      0.1742751442353708
+    ],
+    "threshold": 0.09994437545537949,
+    "recall": 0.5001007049345418,
+    "recall_ci": [
+      0.4862625528503664,
+      0.5139948293958998
+    ],
+    "precision": 0.15945286411507834,
+    "precision_ci": [
+      0.15378545217148354,
+      0.16482469580612097
+    ],
+    "f1": 0.24180746944539125,
+    "f1_ci": [
+      0.23414423682300609,
+      0.24907660145898539
+    ],
+    "specificity": 0.7684878928843059,
+    "share_flagged": 0.25319501804819355,
+    "false_alarms_per_default_caught": 5.271445831655256,
+    "threshold_bootstrap_range": [
+      0.09776873886585236,
+      0.10266458243131638
+    ],
+    "delta_roc_vs_D1": 0.004170946274593357,
+    "delta_roc_ci": [
+      0.002421775543267654,
+      0.005946267052013255
+    ],
+    "delta_pr_vs_D1": 0.0014693526258069411,
+    "delta_pr_ci": [
+      -0.0004187279215197244,
+      0.003286646833573745
+    ],
+    "cv_delta_roc_vs_D1": 0.0025667342464645417,
+    "folds_better_than_D1": 5.0
+  },
+  "calibration": {
+    "validation": {
+      "brier": 0.0712239822442064,
+      "brier_skill": 0.04026194138573602,
+      "intercept": -0.0009171299593547705,
+      "slope": 1.0499996196937817,
+      "mean_predicted": 0.08079457254245123,
+      "observed_rate": 0.08072908198107379
+    },
+    "out_of_fold": {
+      "brier": 0.0712767716928637,
+      "brier_skill": 0.03955060734664839,
+      "intercept": 0.0004992937360941186,
+      "slope": 1.0151284527394835,
+      "mean_predicted": 0.08069345713231611,
+      "observed_rate": 0.08072908198107379
+    },
+    "step2_rule": {
+      "validation_departures": [],
+      "out_of_fold_departures": [],
+      "rule_met": false,
+      "basis": []
+    }
+  },
+  "fairness": [
+    {
+      "attribute": "gender",
+      "groups": "F, M",
+      "DIR": 0.8677084253291425,
+      "DIR_ci": [
+        0.8591742083299978,
+        0.8768170470467402
+      ],
+      "DIR vs reference \u2265 0.80": "within",
+      "EOD": 0.10436963225785056,
+      "EOD_ci": [
+        0.09078084017392726,
+        0.1323573344111797
+      ],
+      "EOD vs reference \u2264 0.10": "outside"
+    },
+    {
+      "attribute": "age_band",
+      "groups": "<25, 25-34, 35-44, 45-54, 55+",
+      "DIR": 0.4216399791932516,
+      "DIR_ci": [
+        0.4016122989656851,
+        0.4418046216836663
+      ],
+      "DIR vs reference \u2265 0.80": "outside",
+      "EOD": 0.6551511954992968,
+      "EOD_ci": [
+        0.5995480533475567,
+        0.7032857542431383
+      ],
+      "EOD vs reference \u2264 0.10": "outside"
+    },
+    {
+      "attribute": "income_type_group",
+      "groups": "Commercial associate / self-employed, Pensioner, State servant, Working",
+      "DIR": 0.68796112127595,
+      "DIR_ci": [
+        0.681479158513711,
+        0.6943467808656275
+      ],
+      "DIR vs reference \u2265 0.80": "outside",
+      "EOD": 0.4361665565102445,
+      "EOD_ci": [
+        0.40071774744766536,
+        0.4705539493328729
+      ],
+      "EOD vs reference \u2264 0.10": "outside"
+    }
+  ],
+  "environment": {
+    "machine": "LAPTOP-R3CTUN5K",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "xgboost": "3.3.0",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "n_jobs": 6
+  },
+  "data_sha256": {
+    "repay_v2_features.parquet": "9592f8da125eaf99ae5d558e4abb5e059db8bc885ac550bc557ca6316087080d",
+    "repay_v2_cv_folds.json": "4aea71700f69663775cc4709aff9be33d0abab7c7b21b7e69b2223a0d035e9b9",
+    "repay_v2_split.json": "2da32db1d98d7ac070c7bca0f8e75c590cc50ff1bffe6fd05f55dfb5cd84ed3f"
+  },
+  "run_id": "d3450ef0ae8ea82a",
+  "created": "2026-12-11T21:39:58"
+}

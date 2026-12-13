@@ -38,6 +38,19 @@
       "trained": "2026-11-15",
       "threshold": "Flag if failure risk >= 7.5%; loan judged separately by DSCR >= 1.25",
       "threshold_set": "2026-11-15",
+      "threshold_approved": "Pending",
+      "status": "Live (v1)"
+    },
+    {
+      "name": "Business (MSME) model v2",
+      "status": "Development candidate, not deployed (switch: LENDISI_MSME_MODEL=v2)",
+      "file": "v2/msme_v2_candidate_model.json",
+      "question": "Will this company fail within 3 years?",
+      "algorithm": "XGBoost classifier; monotone constraints on 10 ratios, inventory days and revenue ÷ assets unconstrained",
+      "data": "UCI Polish Companies Bankruptcy, 3-year file (10,416 unique observations after removing 87 duplicates, CC BY 4.0); fixed stratified 60/20/20 split, seed 42",
+      "trained": "2026-12-11",
+      "threshold": "Flag if failure risk >= 7.75% (highest line reaching 50% recall on validation); DSCR >= 1.25 unchanged",
+      "threshold_set": "2026-12-11",
       "threshold_approved": "Pending"
     }
   ],
@@ -55,7 +68,7 @@
   ],
   "known_limits": [
     "Trained on Home Credit (international lender) and Polish company data, not Malaysian borrowers.",
-    "The business model fails Equalised Odds for smaller vs larger firms (0.139 > 0.10); mitigation plan on the Business (MSME) section.",
+    "Business model v1 (live) fails Equalised Odds for smaller vs larger firms (0.139 > 0.10). Business model v2 (candidate): fairness was evaluated with unresolved uncertainty in equalised odds (validation 0.161, test 0.025; both 95% intervals cross 0.10); flag rates are similar (DIR 0.954 / 0.973); no size-specific thresholds. It must not be described as having passed fairness testing.",
     "The car check reuses the repayment model; most car inputs fall outside its training range.",
     "Cost of errors uses assumed loan size, loss and margin, not real figures."
   ]
