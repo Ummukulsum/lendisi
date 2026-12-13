@@ -175,3 +175,40 @@ def test_v1_path_still_works(monkeypatch):
     from model.predict import predict as predict_any
     r = predict_any({**BASE, "late_payments": "none"})
     assert r["model_version"] == "v1" and "approved" in r
+
+
+# ── Business checks in the audit log ──────────────────────────
+def test_audit_log_records_msme(tmp_path, monkeypatch):
+    from storage import audit_log
+    from model.predict_msme import assess
+    db = (tmp_path / "m.db").as_posix()
+    monkeypatch.setattr(audit_log, "_database_url", lambda: f"sqlite:///{db}")
+    monkeypatch.setattr(audit_log, "_engine", None)
+    form = dict(revenue=600000, operating_profit=90000, net_profit=60000, total_assets=400000,
+                total_liabilities=150000, current_assets=180000, inventory=30000, current_liabilities=80000,
+                loan_amount=400000, term_years=5, existing_monthly=2000)        # persona BF3
+    res = assess(form)
+    pid = audit_log.log_msme_decision(form, res)
+    row = audit_log.load_predictions().set_index("prediction_id").loc[pid]
+    assert row["loan_type"] == "msme" and row["model_set"] == res["model_version"]
+    assert row["model_version"].startswith(f"msme-{res['model_version']}")
+    assert row["decision"] == "Declined" and row["decline_reason"] == "dsr"
+    # no account figures or loan amount anywhere in the row
+    stored = {str(v) for v in row.to_dict().values()}
+    assert not any(str(form[k]) in stored for k in form if form[k] not in (0, 5))
+
+
+# ── Live Monitoring counts each row by the outcome the applicant saw ──
+def test_live_monitoring_outcome_matches_result_screen():
+    import pandas as pd
+    from ui.analyst_view import _outcome_labels
+    rows = pd.DataFrame([
+        dict(loan_type="personal", model_set="v2", decision="Declined", dsr_ok=0, approval_ok=0, rule_failed=None),
+        dict(loan_type="personal", model_set="v2", decision="Declined", dsr_ok=1, approval_ok=0, rule_failed=None),
+        dict(loan_type="credit_line", model_set="v2", decision="Declined", dsr_ok=1, approval_ok=0,
+             rule_failed="card_limit"),
+        dict(loan_type="msme", model_set="v2", decision="Declined", dsr_ok=0, approval_ok=None, rule_failed=None),
+        dict(loan_type="personal", model_set="v1", decision="Declined", dsr_ok=0, approval_ok=0, rule_failed=None),
+    ])
+    assert list(_outcome_labels(rows)) == ["Not eligible", "Needs improvement", "Not eligible",
+                                           "Not eligible", "Needs improvement"]

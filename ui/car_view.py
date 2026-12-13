@@ -281,6 +281,8 @@ def render_result(go_to):
         _hero(res)
         _checks(res, form)
         st.markdown(OUTCOME_CSS + legend_html(outcomes.car(res["outcome"])), unsafe_allow_html=True)
+        from ui.outcome import data_note_html
+        st.markdown(data_note_html("car"), unsafe_allow_html=True)
     _income_sensitivity(res, form)
     st.divider()
     left, right = st.columns([5, 7], gap="large")

@@ -20,6 +20,9 @@ def render(go_to):
     head = page_head()
     with head:
         step_nav("recourse", go_to)
+    # Below the title (added to head later): where the estimates come from
+    from ui.outcome import data_note_html, data_note_kind
+    st.markdown(data_note_html(data_note_kind()), unsafe_allow_html=True)
 
     prediction      = st.session_state.get("prediction", 0)
     counterfactuals = st.session_state.get("counterfactuals", [])

@@ -117,6 +117,8 @@ def render(go_to):
             _hero(score, applied_score, moved, approved, _dsr(profile), repay, card_fails, outcome, paths)
             _checks(score, _dsr(profile), repay, profile, points, exact)
         st.markdown(OUTCOME_CSS + legend_html(outcome), unsafe_allow_html=True)
+        from ui.outcome import data_note_html
+        st.markdown(data_note_html("card" if loan_type == "credit_line" else "personal"), unsafe_allow_html=True)
     if V2:
         _repay_panel(rep, approved)
         with st.expander("Details: the approval model's estimate", expanded=False):

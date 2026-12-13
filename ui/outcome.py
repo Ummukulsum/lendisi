@@ -58,3 +58,39 @@ def legend_html(outcome: str) -> str:
         f'<span>{html.escape(MEANING[o])}</span></div>' for o in ORDER)
     return (f'<div class="ln-legend-h">Possible outcomes, the same for every loan type</div>'
             f'<div class="ln-legend" role="list" aria-label="Possible outcomes">{cells}</div>')
+
+
+# ── Where the estimates come from (every result and recourse screen) ──
+def data_note_html(kind: str) -> str:
+    """One short reminder beside the outcome: the models learned from international
+    benchmark data, the rules are Malaysian, so a local bank may decide differently.
+    kind: 'personal', 'card', 'car' or 'msme'. Limits are read from the policy code."""
+    if kind == "msme":
+        from model.predict_msme import DSCR_MIN
+        body = ("The failure-risk estimate comes from a model trained on the accounts of Polish companies "
+                f"(2000–2013), paired with a repayment-cover rule (profit at least {DSCR_MIN:g}× the repayments). "
+                "It has not been tested on Malaysian businesses")
+    elif kind == "car":
+        from model.car_policy import policy
+        body = ("The repayment-risk estimate comes from a model trained on international benchmark data "
+                "(Home Credit's past loans), paired with Malaysian hire-purchase law, BNM guidance and common "
+                f"bank practice for the deposit, tenure, interest cap and DSR (usual limit {policy('dsr_ok_pct')}%). "
+                "The model has not been tested on Malaysian applicants")
+    else:
+        from model.predict import DSR_LIMIT
+        rules = f"the {DSR_LIMIT:.0%} DSR limit" + (" and BNM's credit card rules" if kind == "card" else "")
+        body = ("The approval and repayment estimates come from models trained on international benchmark data "
+                f"(Home Credit's past loan applications), paired with Malaysian rules ({rules}). The models have "
+                "not been tested on Malaysian applicants")
+    return (f'<div class="ln-data-note"><b>Why a Malaysian bank may decide differently.</b> {html.escape(body)}, '
+            'so a local bank\'s own assessment may differ.</div>')
+
+
+def data_note_kind() -> str:
+    """The product of the current application, from session state."""
+    import streamlit as st
+    ss = st.session_state
+    if ss.get("app_kind") in ("msme", "car"):
+        return ss.app_kind
+    from model.card_policy import CARD_TYPE
+    return "card" if (ss.get("form_data") or {}).get("loan_type") == CARD_TYPE else "personal"

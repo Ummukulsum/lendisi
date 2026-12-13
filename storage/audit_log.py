@@ -77,7 +77,7 @@ prediction_log = Table(
     Column("rule_failed", String(80)),                # rule ids that decided it, e.g. 'card_limit', 'age_end'
     Column("range_flags", Integer),                   # car only: model inputs outside / at the edge of training data
     # v2 models (added 13 Dec 2026; NULL on older rows)
-    Column("model_set", String(4)),                   # 'v1' / 'v2' (personal and card checks)
+    Column("model_set", String(4)),                   # 'v1' / 'v2' (personal, card and business checks)
     Column("repay_category", String(10)),             # v2 only: Lower / Moderate / Elevated (advisory)
     CheckConstraint("model_approved IN (0, 1)", name="ck_model_approved"),
     CheckConstraint("dsr_ok IN (0, 1)", name="ck_dsr_ok"),
@@ -211,6 +211,17 @@ def _v2_version() -> str:
     return "v2-" + hashlib.sha256(joined.encode()).hexdigest()[:8]
 
 
+def _msme_version(version: str) -> str:
+    """Short id of the business model file that made the check ('msme-v2-<md5>'),
+    so v1 and v2 business rows can be told apart."""
+    try:
+        from model.predict_msme import PATHS
+        with open(PATHS[version][0], "rb") as f:
+            return f"msme-{version}-" + hashlib.md5(f.read()).hexdigest()[:6]
+    except (KeyError, OSError):
+        return f"msme-{version}"
+
+
 def log_prediction(form_data: dict, result: dict) -> int:
     """Insert one assessment; returns its prediction_id.
     v2: the repayment assessment is advisory, so it never makes the decision
@@ -292,6 +303,7 @@ def log_car_decision(form: dict, res: dict) -> int:
         "outcome_band":   res["outcome"],
         "rule_failed":    ",".join(reasons + [f for f in flags if f == "enquiries"]) or None,
         "range_flags":    len(res.get("range_flags", [])),
+        "model_set":      "v1",          # the car check keeps the v1 repayment model (Section 4.5.12)
     }
     return _insert(row)
 
@@ -325,13 +337,14 @@ def log_msme_decision(form: dict, res: dict) -> int:
         "decision":       "Approved" if res["approved"] else "Declined",
         "decline_reason": reason,
         "threshold":      float(res["threshold"]),
-        "model_version":  model_version(),
+        "model_version":  _msme_version(res.get("model_version", "v1")),
         "approval_chance": None,
         "approval_ok":    None,
         "loan_type":      "msme",
         "outcome_band":   None,
         "rule_failed":    None,
         "range_flags":    None,
+        "model_set":      res.get("model_version", "v1"),
     }
     return _insert(row)
 

@@ -937,6 +937,10 @@ def _outcome_labels(df: pd.DataFrame) -> pd.Series:
             return outcomes.LABEL[outcomes.car(band)] if band in outcomes.CAR else "Unknown"
         if r.get("decision") == "Approved":
             return outcomes.LABEL[outcomes.ELIGIBLE]
+        if r.get("model_set") == "v2" and r.get("loan_type") != "msme":
+            # v2: a failed hard rule (BNM card rule, DSR) leads, as on the result screen
+            card_ok = not isinstance(r.get("rule_failed"), str) or not r.get("rule_failed")
+            return outcomes.LABEL[outcomes.personal_v2(card_ok, r.get("dsr_ok") == 1, r.get("approval_ok") == 1)]
         # below the approval line -> Needs improvement; any other failed check -> Not eligible
         below = r.get("approval_ok") == 0
         return outcomes.LABEL[outcomes.IMPROVE if below else outcomes.NOT_ELIGIBLE]

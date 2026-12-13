@@ -268,6 +268,14 @@ hr { border-color: var(--ln-rule) !important; }
 .st-key-ln_steps button:disabled p { color: var(--ln-sage-deep); }
 .st-key-ln_steps [class*="_active"] button { border-bottom-color: var(--ln-ink) !important; cursor: default; }
 .st-key-ln_steps [class*="_active"] button p { color: var(--ln-ink); }
+/* Sample profile picker at the top of the applicant form (ui/samples.py) */
+.st-key-ln_samples { margin: 4px 0 18px; }
+.ln-sample-h { font-size: 15px; font-weight: 700; color: var(--ln-ink); margin: 0 0 2px; }
+.st-key-ln_samples .ln-caption { margin: 0 0 4px; }
+/* International-data reminder beside each result */
+.ln-data-note { font-size: 13px; color: var(--ln-muted); border-left: 3px solid var(--ln-rule);
+  padding: 6px 0 6px 12px; margin: 10px 0 14px; }
+.ln-data-note b { color: var(--ln-ink); font-weight: 600; }
 /* Clickable check chips on the result screen (popovers) */
 .st-key-ln_checks { margin: 18px 0 4px; }
 .st-key-ln_checks [data-testid="stPopover"] button { min-height: 0; padding: 7px 14px; border-radius: var(--ln-r-btn);

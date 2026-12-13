@@ -37,8 +37,11 @@ TERMS = [1, 2, 3, 4, 5, 6, 7]
 
 def _prev(key):
     """The previous answer, or None (an empty field: no example values)."""
-    v = (st.session_state.get("msme_form") or {}).get(key)
-    return None if v is None else int(v)
+    for src in ("msme_draft", "msme_form"):        # a loaded sample (ui/samples.py), else the last check
+        v = (st.session_state.get(src) or {}).get(key)
+        if v is not None:
+            return int(v)
+    return None
 
 
 # ── Form ──────────────────────────────────────────────────────
@@ -167,6 +170,7 @@ def _store(form, res):
     from agents.decision_context import build_msme_decision
     ss = st.session_state
     ss.msme_form, ss.msme_result, ss.app_kind = form, res, "msme"
+    ss.msme_draft = None                                  # the submitted figures take over from a sample
     ss.car_result = None
     ss.prediction = 0 if res["approved"] else 1
     ss.approved = res["approved"]
@@ -195,6 +199,8 @@ def render_result(go_to):
         _hero(res)
         _checks(res, form)
         st.markdown(OUTCOME_CSS + legend_html(outcomes.business(res["approved"])), unsafe_allow_html=True)
+        from ui.outcome import data_note_html
+        st.markdown(data_note_html("msme"), unsafe_allow_html=True)
 
     st.divider()
     left, right = st.columns([5, 7], gap="large")

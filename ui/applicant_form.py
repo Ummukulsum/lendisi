@@ -11,6 +11,8 @@
 #   - Fields start empty (no example values) and nothing is checked until
 #     the applicant presses the button: pressing Enter in a field only
 #     confirms that field (an st.form would submit the whole page on Enter)
+#   - "Try a sample profile" (ui/samples.py) fills the fields with a made-up
+#     applicant for demos and testing; the fields stay editable
 #   - Demo mode if model .pkl files are not yet present
 # ============================================================
 
@@ -40,6 +42,9 @@ def render(go_to):
             '</div></div>',
             unsafe_allow_html=True,
         )
+    # Sample profiles for demos and UAT (fills the form only; ui/samples.py)
+    from ui.samples import picker as sample_picker
+    sample_picker()
     st.markdown('<div class="ln-h2 ln-form-h">Loan type</div>', unsafe_allow_html=True)
 
     # ── Loan type ────────────────────────────────────────────
@@ -67,7 +72,8 @@ def render(go_to):
     # submit. (Loan amount and term are above, outside the form.)
     # Re-opening the form (Profile step / Edit application) shows the
     # applicant's previous answers instead of the defaults.
-    prev = st.session_state.get("form_data") or {}
+    # A loaded sample profile (ui/samples.py) comes first, until the form is submitted.
+    prev = st.session_state.get("form_prefill") or st.session_state.get("form_data") or {}
 
     def _prev(field, lo=None, hi=None):
         """The applicant's previous answer, or None (an empty field)."""
@@ -273,6 +279,7 @@ def render(go_to):
         # Store form data in session state so result/recourse/chat
         # screens can access it without re-collecting from the user
         st.session_state.app_kind = "personal"
+        st.session_state.form_prefill = None      # the submitted answers take over from a sample
         st.session_state.msme_result = None
         st.session_state.car_result = None
         st.session_state.form_data = {
