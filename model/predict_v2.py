@@ -259,7 +259,7 @@ def repayment_v2(form: dict, instal_m: float, explain: bool = True) -> dict:
 def _factor_text(i: dict) -> str:
     up = i["value"] > 0
     if i["changeable"]:
-        return f"{i['label']} {'raised' if up else 'lowered'} the estimate."
+        return f"{i['label']} {'raised' if up else 'lowered'} your predicted repayment risk."
     # Fixed circumstances: a pattern in past borrowers, never a judgement of the person
     return (f"{i['label']}: in the data the model learned from, applicants like you on this factor had "
             f"repayment difficulty {'more' if up else 'less'} often.")

@@ -33,8 +33,8 @@ def render(go_to):
         st.markdown(
             '<div class="ln-hero"><div>'
             '<h1 class="ln-headline">See where you stand before you apply</h1>'
-            '<p class="ln-sub">Whether it\'s for a car, personal use, credit card, or business, we\'ll score your '
-            'profile out of 100, explain the key factors behind it, and show how to boost your approval chances.</p>'
+            '<p class="ln-sub">Whether it\'s for a car, personal use, credit card, or business, we\'ll assess your '
+            'application, explain the key factors behind the result, and show what could improve it.</p>'
             '<p class="ln-sub ln-sub-note">This is a simulated decision based on automated risk scoring, '
             'not an official bank assessment.</p>'
             '</div></div>',

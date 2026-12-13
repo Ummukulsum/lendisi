@@ -64,7 +64,7 @@ def _ghost_landing_html() -> str:
     return (f'<div class="ln-ghost-inner">{hero_html()}'
             '<div class="ln-ghost-nav">'
             '<div><span>Applicant view</span>'
-            '<small>Check your loan odds, inspect key factors, and discover ways to improve approval rate.</small></div></div></div>')
+            '<small>Check where you stand, see the key factors, and discover ways to improve your eligibility.</small></div></div></div>')
 
 
 def _ghost_header_html(role, home=False) -> str:

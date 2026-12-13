@@ -299,7 +299,7 @@ ROLES = {
                ("inspect", "Understand your loan assessment",
                 "Get to know more about your results and understand it deeply."),
                ("assistant", "Explore alternative paths",
-                "Chat with the AI advisor and see what changes can be made to help you get approved.")],
+                "Chat with the AI advisor and see what changes could improve your result.")],
         go="Start my application", screen="form"),
     "analyst": dict(
         pill="Analyst view", pill_icon="chart",
@@ -334,9 +334,9 @@ def hero_html() -> str:
     return ('<div class="ln-landhero ln-stagger">'
             f'<div class="ln-hero-logo"><div class="ln-brandlock">{logo_html("white" if night else "forest", 64)}'
             '<span class="ln-kicker ln-tagline">Smart loan decision support</span></div></div>'
-            '<h1>See why your loan was declined, and what would change it.</h1>'
-            '<p>No more guessing why a loan was declined. Lendisi walks you through every factor behind '
-            'a decision and maps out the simplest path to getting approved.</p>'
+            '<h1>See what shapes your loan result, and what could change it.</h1>'
+            '<p>No more guessing. Lendisi walks you through every factor behind a result '
+            'and maps out the simplest changes that could improve it.</p>'
             '</div>')
 
 
@@ -354,7 +354,7 @@ def render(go_to):
             with st.container(key="ln_opt_applicant"):
                 if st.button("Applicant view", key="btn_applicant", width="stretch"):
                     _choose("applicant", go_to)
-                st.markdown('<p class="ln-opt-note">Check your loan odds, inspect key factors, and discover ways to improve approval rate.</p>',
+                st.markdown('<p class="ln-opt-note">Check where you stand, see the key factors, and discover ways to improve your eligibility.</p>',
                             unsafe_allow_html=True)
 
     with st.container(key="ln_about"):

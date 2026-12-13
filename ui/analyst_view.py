@@ -326,7 +326,14 @@ def render(go_to):
     # TAB 2: FAIRNESS METRICS
     # ============================================================
     with tabs[1]:
-        st.markdown("##### Fairness on the test set (Fairlearn)")
+        from model.model_version import is_v2 as _is_v2
+        _v2 = _is_v2()
+        if _v2:
+            _v2_fairness_section()
+            st.divider()
+            st.markdown("##### Repayment v1, used for car financing: fairness on its test set")
+        else:
+            st.markdown("##### Fairness on the test set (Fairlearn)")
         st.caption(
             "Audited on the held-out test set across demographic subgroups, with session-level "
             "prediction logging approximating live monitoring."
@@ -344,9 +351,11 @@ def render(go_to):
 
         df_m = fairness.get("summary_df", pd.DataFrame())
         if not df_m.empty:
+            if _v2:   # v2 wording: a position against a reference point, not a verdict
+                df_m = df_m.assign(status=df_m["status"].map({"PASS": "within", "FAIL": "outside"}).fillna(df_m["status"]))
             def _colour_status(val):
-                if val == "FAIL": return "color: " + chart_colour("bad") + "; font-weight: 600"
-                if val == "PASS": return "color: " + chart_colour("good") + "; font-weight: 600"
+                if val in ("FAIL", "outside"): return "color: " + chart_colour("bad") + "; font-weight: 600"
+                if val in ("PASS", "within"): return "color: " + chart_colour("good") + "; font-weight: 600"
                 return ""
             st.dataframe(
                 df_m.style.map(_colour_status, subset=["status"]),
@@ -387,7 +396,12 @@ Live Monitoring can only track DIR, because repayment outcomes are not known whe
     # TAB 3: GLOBAL SHAP
     # ============================================================
     with tabs[2]:
-        st.markdown("##### Which features matter most (mean |SHAP| on the test set)")
+        if _v2:
+            _v2_global_shap_section()
+            st.divider()
+            st.markdown("##### Repayment v1, used for car financing: which features matter most")
+        else:
+            st.markdown("##### Which features matter most (mean |SHAP| on the test set)")
         st.caption("Monitor which features influence the model's decisions most overall.")
 
         importance = _load_global_shap()
@@ -432,7 +446,7 @@ Live Monitoring can only track DIR, because repayment outcomes are not known whe
     # Live rows from X_test.csv — analyst picks any real case.
     # ============================================================
     with tabs[3]:
-        st.markdown("##### Audit a Test-Set Case")
+        st.markdown("##### Audit a Test-Set Case" + (" (repayment v1, used for car financing)" if _v2 else ""))
         st.caption(
             "These are Home Credit records held back from training, not people who applied on Lendisi. "
             "Each has a known outcome, so you can see where the repayment model was right or wrong, "
@@ -1172,6 +1186,87 @@ def _v2_models_section():
                "model/v2/approval_v2_report.md and model/v2/repay_v2_report.md. Fairness is reported there "
                "with 95% intervals; a result whose interval crosses the reference point is inconclusive. "
                "v1 figures were measured on different populations and are not directly comparable.")
+
+
+def _interval_label(lo, hi, ref, higher_is_better):
+    """The interval rule used in the v2 reports: a 95% interval that crosses the
+    reference point is inconclusive; otherwise within or outside it."""
+    if lo <= ref <= hi:
+        return "inconclusive"
+    inside = lo > ref if higher_is_better else hi < ref
+    return "within" if inside else "outside"
+
+
+def _v2_fairness_rows():
+    """v2 fairness on validation and on the one-time test, from the frozen CSVs."""
+    import ast
+    base = os.path.join(MODEL_DIR, "v2")
+    sources = [("Approval v2, cash loans", "cash_D", "approval_v2_fairness.csv", "test/approval_v2_test_fairness.csv", "set"),
+               ("Approval v2, credit cards", "card_D", "approval_v2_fairness.csv", "test/approval_v2_test_fairness.csv", "set"),
+               ("Repayment v2 (advisory)", "D1", "repay_v2_fairness.csv", "test/tables/T4_6_fairness.csv", None)]
+    names = {"gender": "Gender", "age_band": "Age band", "income_type_group": "Employment type"}
+    rows = []
+    for model, key, val_f, test_f, set_col in sources:
+        for part, f in (("validation", val_f), ("test", test_f)):
+            try:
+                d = pd.read_csv(os.path.join(base, f))
+            except Exception:
+                continue
+            col = set_col or ("set" if "set" in d.columns else "model")
+            d = d[d[col] == key]
+            for _, r in d.iterrows():
+                dlo, dhi = ast.literal_eval(r["DIR_ci"]); elo, ehi = ast.literal_eval(r["EOD_ci"])
+                rows.append({"model": model, "partition": part, "attribute": names.get(r["attribute"], r["attribute"]),
+                             "DIR (95% CI)": f"{r['DIR']:.3f} ({dlo:.3f}–{dhi:.3f})",
+                             "DIR vs 0.80": _interval_label(dlo, dhi, 0.80, True),
+                             "EOD (95% CI)": f"{r['EOD']:.3f} ({elo:.3f}–{ehi:.3f})",
+                             "EOD vs 0.10": _interval_label(elo, ehi, 0.10, False)})
+    return pd.DataFrame(rows)
+
+
+def _v2_fairness_section():
+    st.markdown("##### v2 models: fairness on validation and on the one-time test")
+    st.caption("Disparate impact ratio (DIR, reference 0.80) and equalized odds difference (EOD = the larger of the "
+               "true- and false-positive rate gaps, reference 0.10), each with a 95% bootstrap interval. A result "
+               "whose interval crosses the reference point is inconclusive. These are reference points, not pass "
+               "marks: no v2 model is described as having passed fairness testing.")
+    df = _v2_fairness_rows()
+    if df.empty:
+        st.info("The v2 fairness files in model/v2 could not be read.")
+        return
+    def _tone(v):
+        return {"outside": "color: " + chart_colour("bad") + "; font-weight: 600",
+                "within": "color: " + chart_colour("good") + "; font-weight: 600",
+                "inconclusive": "font-weight: 600"}.get(v, "")
+    st.dataframe(df.style.map(_tone, subset=["DIR vs 0.80", "EOD vs 0.10"]), width="stretch", hide_index=True)
+    st.caption("Sources: model/v2/approval_v2_fairness.csv, model/v2/test/approval_v2_test_fairness.csv, "
+               "model/v2/repay_v2_fairness.csv and model/v2/test/tables/T4_6_fairness.csv. The approval models "
+               "reproduce past lender decisions, including any disparity in them. Business v2 fairness is under "
+               "Model Performance › Business (MSME).")
+
+
+def _v2_global_shap_section():
+    st.markdown("##### Repayment v2 (D1): which inputs matter most")
+    try:
+        imp = pd.read_csv(os.path.join(MODEL_DIR, "v2", "repay_v2_D1_shap_importance.csv"), index_col=0).iloc[:, 0]
+    except Exception:
+        st.info("model/v2/repay_v2_D1_shap_importance.csv could not be read.")
+        return
+    from model.predict_v2 import REPAY_LABELS
+    labels = [REPAY_LABELS.get(k, k) for k in imp.index]
+    fig = go.Figure(go.Bar(x=imp.values, y=labels, orientation="h", marker_color=CHART["brand"],
+                           text=[f"{v:.3f}" for v in imp.values], textposition="outside",
+                           textfont=dict(color=CHART["ink"], size=11)))
+    fig.update_layout(xaxis=dict(title="Mean |SHAP value| (log-odds)", color="#5D6B62",
+                                 gridcolor="rgba(20,83,45,0.08)"),
+                      yaxis=dict(color=CHART["ink"], autorange="reversed"),
+                      plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                      font=dict(family="Schibsted Grotesk, sans-serif", color=CHART["ink"]),
+                      height=380, margin=dict(l=10, r=80, t=20, b=40))
+    st.plotly_chart(style_fig(fig), width="stretch")
+    st.caption("Mean absolute TreeSHAP value (log-odds), from the frozen file "
+               "model/v2/repay_v2_D1_shap_importance.csv (employment type and education one-hot columns grouped). "
+               "The approval models' explanations are shown per applicant on the result screen.")
 
 
 def _approval_model_section():
