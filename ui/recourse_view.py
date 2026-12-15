@@ -254,4 +254,15 @@ def _format_change_value(label: str, value: float) -> str:
     if any(token in label_lower for token in ["ratio", "gender", "employment", "education", "dependant"]):
         return f"{value:.2f}" if abs(value) < 10 else f"{value:,.0f}"
 
+        if "year" in label_lower and "(rm)" not in label_lower:
+        n = int(round(value))
+        return f"{n} year" if n == 1 else f"{n} years"
+
+    if "month" in label_lower and "(rm)" not in label_lower:
+        n = int(round(value))
+        return f"{n} month" if n == 1 else f"{n} months"
+
+    if "issuer" in label_lower:
+        return f"{value:,.0f}"
+
     return f"RM {value:,.0f}"
